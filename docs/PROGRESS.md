@@ -12,14 +12,17 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**9h2: Template depth, F1 +3 and F2 +2** (OPEN-QUESTIONS "Content
+**9h3: Template depth, F3 +1, F4 +2, F5 +2** (OPEN-QUESTIONS "Content
 push"): new templates from existing pieces only, each proven with
 diagonals (`checkFloor` does this by default) and listed in
 `NO_DAMAGE` (where it has enemies), `FAIR_OPENINGS` and `TIP_LINES`
-(`tests/floors.test.js`; 9h1). F1-2 are 5x5 and gentle (one mechanic
-each: folding and bridging, then plates and the Wasp). The "New layout"
-tag and the Layouts found count pick new templates up by themselves.
-Then 9h3-9h4, spirits (S0-S2) and endless (E0-E2), one drop per PR.
+(`tests/floors.test.js`; 9h1, 9h2). F3 is keys and locks (Card Brute),
+F4 plate + key (Creaseling), F5 pinning and stranding as the intended
+way (`needs: pin`). The "New layout" tag and the Layouts found count
+pick new templates up by themselves (Stats reads "n / 26" now).
+The next conversation continues in autonomous mode with 9h3 and 9h4,
+then a health-check/audit PR.
+Then spirits (S0-S2) and endless (E0-E2), one drop per PR.
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
 the Script property `READ_KEY`; then sessions can fetch events with
@@ -122,7 +125,7 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [ ] 9h Template depth: 4 per floor on F1-8 (32 total), existing
     pieces only, each proven with diagonals
     - [x] 9h1 F7 +3, F6 +2 (PR 54)
-    - [ ] 9h2 F1 +3, F2 +2
+    - [x] 9h2 F1 +3, F2 +2 (PR 55)
     - [ ] 9h3 F3 +1, F4 +2, F5 +2
     - [ ] 9h4 F8 +2, 2-3 new Great Crane arenas (stored lines)
   - [x] 9i Offline play: service worker for the app shell; queued play
@@ -146,37 +149,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     loop and floor in Stats
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 52: Phase 9j, Send Feedback / Report a Bug, Privacy page
-- User's choices (all the recommended ones; OPEN-QUESTIONS "Send
-  Feedback / Report a Bug"): Settings › About row and a pause menu entry;
-  kind (Bug / Idea / Something else) + one message (1,000 chars); no
-  contact field; install id only with "Share play data" on; "Thanks!"
-  (offline: sends later) and Back; Privacy as an in-game screen; Sheet
-  `feedback` tab and the `READ_KEY` read in one paste.
-- `telemetry/telemetry.js`: `ALWAYS_SEND` (`feedback`) and option
-  `alwaysTypes`: a disabled client still records, keeps (reload, turning
-  sharing off) and sends those, with `install: null`. `browser.js` passes
-  `[]` under `?telemetry=off`; adds `feedbackDevice()` (viewport,
-  orientation, pointer, standalone) and `online()`.
-- `telemetry/feedback.js` (pure): kinds, `cleanMessage` (trim, emails
-  removed, cap), `feedbackContext(floorTag, turn)`, `feedbackData`.
-  `main.js` `ctx.sendFeedback` queues and flushes.
-- `ui/feedback.js` (form, screen `feedback`; the draft survives Back and
-  Privacy), `ui/privacy.js` (`PRIVACY_SECTIONS`, screen `privacy`);
-  in a run both are sheets, tagged with the floor (`openFeedback` in the
-  floor screen). Settings Data row `privacy`.
-- `tools/telemetry-sheets/Code.gs`: feedback copied to a `feedback` tab
-  (objects as JSON, formula-looking text kept as text, in both sheets);
-  `doGet` with `?key=` (Script property `READ_KEY`) returns events in
-  pages. `tools/fetch-events.js` pages through it to NDJSON.
-- Tests: `tests/feedback.test.js` (data, sending with sharing off,
-  offline, privacy text names each field, Code.gs in a `vm` sandbox with
-  fake Sheets: tab, escaping, keyed read, paging). Checked in headless
-  Chromium against the local collector: title Settings and pause menu
-  forms, draft kept through Privacy, emails removed, an offline note sent
-  once back online with its floor context.
-- Changelog 0.9.9.
 
 ### PR 53: Phase 9g, Frog-proof and fair floors
 - Diagonal proofs: `checkFloor` proves each `needs` with diagonal creases
@@ -239,3 +211,22 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   (`LAYOUTS_9G`, core/layouts.js) as found, not every current layout, so
   the five new ones still get the tag.
 - Changelog 0.9.11.
+
+### PR 55: Phase 9h2, template depth on F1 and F2
+- Five gentle templates (`core/floors.js`), existing pieces only, each
+  the floor's lesson from a fresh angle (OPEN-QUESTIONS "Template depth,
+  F1 and F2"): `f1-river` (the void runs top to bottom: fold sideways and
+  ride across), `f1-ferry` (a two-row void: fold the exit down to you),
+  `f1-squash` (ride your rows up onto the Mite's row and pin it; the exit
+  is thick so it can't be ferried), `f2-raft` (stand on the plate and
+  ride it over the void to the gate), `f2-marks` (two plates, two gates,
+  told apart by their marks). F1 and F2 now have 4 each; all use Mites
+  (the Wasp stays in `f2-wasp`).
+- Proofs: every variant, `needs` with diagonals, a 1 HP line, fair
+  openings; all five in `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES`
+  (each tip's line at 1 HP with no hit), plus a test that you, the exit
+  and the plate really ride the folds the tips describe.
+- Hints: every F1 layout starts with `fold-drag`, so a new player's first
+  floor teaches the drag whichever layout comes up; the F2 tips all
+  mention riding (hintLine test). Stats reads "Layouts found n / 26".
+- Changelog 0.9.12.

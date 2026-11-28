@@ -3,6 +3,37 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 52: Phase 9j, Send Feedback / Report a Bug, Privacy page
+- User's choices (all the recommended ones; OPEN-QUESTIONS "Send
+  Feedback / Report a Bug"): Settings › About row and a pause menu entry;
+  kind (Bug / Idea / Something else) + one message (1,000 chars); no
+  contact field; install id only with "Share play data" on; "Thanks!"
+  (offline: sends later) and Back; Privacy as an in-game screen; Sheet
+  `feedback` tab and the `READ_KEY` read in one paste.
+- `telemetry/telemetry.js`: `ALWAYS_SEND` (`feedback`) and option
+  `alwaysTypes`: a disabled client still records, keeps (reload, turning
+  sharing off) and sends those, with `install: null`. `browser.js` passes
+  `[]` under `?telemetry=off`; adds `feedbackDevice()` (viewport,
+  orientation, pointer, standalone) and `online()`.
+- `telemetry/feedback.js` (pure): kinds, `cleanMessage` (trim, emails
+  removed, cap), `feedbackContext(floorTag, turn)`, `feedbackData`.
+  `main.js` `ctx.sendFeedback` queues and flushes.
+- `ui/feedback.js` (form, screen `feedback`; the draft survives Back and
+  Privacy), `ui/privacy.js` (`PRIVACY_SECTIONS`, screen `privacy`);
+  in a run both are sheets, tagged with the floor (`openFeedback` in the
+  floor screen). Settings Data row `privacy`.
+- `tools/telemetry-sheets/Code.gs`: feedback copied to a `feedback` tab
+  (objects as JSON, formula-looking text kept as text, in both sheets);
+  `doGet` with `?key=` (Script property `READ_KEY`) returns events in
+  pages. `tools/fetch-events.js` pages through it to NDJSON.
+- Tests: `tests/feedback.test.js` (data, sending with sharing off,
+  offline, privacy text names each field, Code.gs in a `vm` sandbox with
+  fake Sheets: tab, escaping, keyed read, paging). Checked in headless
+  Chromium against the local collector: title Settings and pause menu
+  forms, draft kept through Privacy, emails removed, an offline note sent
+  once back online with its floor context.
+- Changelog 0.9.9.
+
 ### PR 50: Less device data in `session.start` (2026-10-16 data review)
 - User's choice (OPEN-QUESTIONS "Offline: does feedback follow 'Share
   play data'?", same entry): `deviceInfo()` (`telemetry/browser.js`) no

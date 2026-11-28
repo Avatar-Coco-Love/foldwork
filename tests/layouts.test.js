@@ -47,6 +47,7 @@ test('layouts: a meta from before 9g counts every layout as found once a run is 
   assert.equal(isNewLayout(old, 'f5-press'), false);
   // Layouts added since 9g (9h1 on) are still new to them.
   assert.equal(isNewLayout(old, 'f7-garden'), true);
+  assert.equal(isNewLayout(old, 'f1-ferry'), true); // 9h2
   assert.ok(LAYOUTS_9G.every((id) => layoutIds().includes(id)), 'every 9g layout is still a template');
   assert.deepEqual(parseMeta({ v: 1, scraps: 0, earned: 0, runs: 0 }).layouts, []);
   // A new player's empty list stays empty after banking runs.
@@ -60,4 +61,5 @@ test('stats: "Layouts found: n / total" in the totals', () => {
   assert.equal(found(parseMeta({ v: 1, runs: 2 })), `${LAYOUTS_9G.length} / ${TOTAL}`);
   // A template added later (9h1) counts with no other change.
   assert.equal(found(seeLayout(createMeta(), 'f7-orchard').meta), `1 / ${TOTAL}`);
+  assert.equal(found(seeLayout(createMeta(), 'f2-marks').meta), `1 / ${TOTAL}`); // 9h2
 });

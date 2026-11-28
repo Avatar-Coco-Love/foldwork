@@ -13,6 +13,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.12', date: '2026-11-28', pr: 55,
+    title: 'More ways into the first floors',
+    notes: [
+      'Floor 1 has three new layouts: fold sideways across a river, fold the exit over a wide void to you, and pin a Mite with the very fold that carries you across.',
+      'Floor 2 has two: ride a plate over the void to its gate, and find your way through two gates, each opened by the plate with its mark.',
+      'Each new layout has its own hint, and Stats & History now counts 26 layouts to find.',
+    ],
+  },
+  {
     version: '0.9.11', date: '2026-11-28', pr: 54,
     title: 'Five new floor layouts',
     notes: [

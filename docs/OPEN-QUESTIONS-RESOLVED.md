@@ -4,6 +4,30 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Template depth, F1 and F2 (9h2, 2026-11-28, Claude's choices in
+  autonomous mode, following "Content push" below). Five gentle layouts,
+  one mechanic each, from existing pieces:
+  - **F1** (folding and bridging): `f1-river` (the void is a column, so
+    the crease runs sideways; you ride across), `f1-ferry` (tiles ride
+    the paper: fold the exit down to you over a two-row void) and
+    `f1-squash` (the crossing fold lands on the Mite's row and pins it).
+    `f1-squash`'s exit is thick card so the ferry fold can't shortcut the
+    lesson; it lists the `thick-stack` hint for that, after `fold-drag`.
+  - **F2** (plates): `f2-raft` (a plate rides a fold to its gate, still
+    pressed under you) and `f2-marks` (two plates, two gates: the marks
+    say which plate opens which).
+  - **Mites, not Wasps**, in all five: the Wasp's other disarms (a screen,
+    folding it out of line) needed fiddly boards and couldn't pass a fair
+    opening on 5x5 (its lines cross the void), so the Wasp stays in
+    `f2-wasp`, now 1 of 4 F2 layouts. Weights stay 1.
+  - **Hints:** every F1 layout lists `fold-drag` first (shown once per
+    player, at the start of whichever floor 1 comes up), then the bridge,
+    pin, bump and undo hints it can trigger. The lessons that can't be a
+    `needs` (riding, the exit or plate riding along, the pin) are in
+    `TIP_LINES` and a ride test.
+  - **What's proven:** as 9h1 (every variant, `needs` with diagonals, a
+    1 HP line, fair openings, the tip's line). Stats shows "Layouts
+    found: n / 26".
 - Template depth, F6 and F7 (9h1, 2026-11-28, Claude's choices in
   autonomous mode, following "Content push" below). Five layouts, each a
   lesson the floor's other templates don't give, from existing pieces:

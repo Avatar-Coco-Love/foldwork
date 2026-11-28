@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import { parseMap, transformRows } from '../src/core/maps.js';
-import { topLayer, stackHeight } from '../src/core/board.js';
+import { topLayer, stackHeight, findCreature } from '../src/core/board.js';
 import { TILE } from '../src/core/tiles.js';
 import { createFloorState, act, playerOf } from '../src/core/turn.js';
 import { validateFold } from '../src/core/fold.js';
@@ -62,7 +62,9 @@ test('templates: well-formed data covering floors 1–9', () => {
 // taking a hit (solvable at 1 HP), though the shortest line may take one.
 const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-gatehouse', 'f5-sweep', 'f5-press', 'f6-drop', 'f6-twin', 'f7-pocket', 'f8-crossing', 'f8-jaws',
   // 9h1
-  'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard']);
+  'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard',
+  // 9h2
+  'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks']);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -259,7 +261,8 @@ test('relaxedFloor: no enemies, gates open with a plate left, locks open with a 
 // Frog (2 HP) lost f3-vault on turn 3 and f4-relay on turn 4. Every
 // template added since (9h) is held to it too.
 const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
-  'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard'];
+  'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard',
+  'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks'];
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -311,6 +314,18 @@ const TIP_LINES = [
   { id: 'f7-sink', line: 'fh6b fh5a u l l l l l l u u', events: ['fall'], never: ['spawn'] },
   // Folding by turn 3 pins both Blooms before they sprout.
   { id: 'f7-orchard', line: 'l l fh5a u l u u', events: ['pin', 'pin'], never: ['spawn'] },
+  // 9h2, the onboarding floors: gentle lines with no hit taken.
+  // Fold sideways and ride across the river (position checked below).
+  { id: 'f1-river', line: 'u u u u fv2b r', events: ['fold'], never: ['damage'] },
+  // The exit rides the fold down to you (checked below).
+  { id: 'f1-ferry', line: 'fh2b u', events: ['fold'], never: ['damage'] },
+  // The crossing fold lands on the Mite's row and pins it.
+  { id: 'f1-squash', line: 'fh3a u', events: ['pin'], never: ['damage'] },
+  // The plate rides over to the gate under you (checked below).
+  { id: 'f2-raft', line: 'u u u u fv4a l l', events: ['gate'], never: ['damage'] },
+  // Triangle plate opens the triangle gate; inside, the dot plate opens
+  // the dot gate and the triangle gate shuts behind you.
+  { id: 'f2-marks', line: 'fh4a u u l u u r r', events: ['gate', 'gate', 'gate'] },
 ];
 
 for (const { id, line, events, never = [] } of TIP_LINES) {
@@ -340,4 +355,18 @@ test('template f7-orchard: folding after the Blooms sprout carries their Mites o
     .filter(({ top }) => top && top.creature && top.creature.kind === 'mite');
   assert.equal(mites.length, 2);
   assert.ok(mites.every((m) => m.row <= 4), 'the Mites rode the fold up with you');
+});
+
+// 9h2: what the F1-2 tips say the paper carries, it carries.
+test('templates f1-river, f1-ferry, f2-raft: you, the exit and the plate ride the fold', () => {
+  const at = (id, line) => replay(createFloorState(buildFloor(templateById(id))), line.split(' ')).state;
+  const where = (state) => { const p = findCreature(state.board, 'player'); return [p.col, p.row]; };
+  const river = at('f1-river', 'u u u u fv2b');
+  assert.deepEqual(where(river), [3, 0], 'you ride to the far bank');
+  const ferry = at('f1-ferry', 'fh2b');
+  assert.equal(topLayer(ferry.board, 2, 3).tile, TILE.EXIT, 'the exit lands in front of you');
+  const raft = at('f2-raft', 'u u u u fv4a');
+  assert.deepEqual(where(raft), [3, 0]);
+  assert.equal(topLayer(raft.board, 3, 0).tile, TILE.PLATE, 'you rode over on the plate');
+  assert.equal(topLayer(raft.board, 2, 0).tile, TILE.GATE_OPEN, 'and the gate beside you is open');
 });
