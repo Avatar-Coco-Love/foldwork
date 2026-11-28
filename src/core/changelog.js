@@ -13,6 +13,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.10', date: '2026-11-28', pr: 53,
+    title: 'Fairer floors, Frog included',
+    notes: [
+      'Every floor now holds up to diagonal folds: a Frog can\'t skip a floor\'s key, plate or pin with a corner crease any more. A few floors gained thicker card or a moved wall to make that so.',
+      'Gentler starts: on the vault with two Mites, the Creaseling relay and the twin Lockjaws, nothing can reach you before you\'ve had a few turns to look around.',
+      'A floor layout you haven\'t played before is tagged ✦ New layout when it comes up, and Stats & History counts the layouts you\'ve found.',
+    ],
+  },
+  {
     version: '0.9.9', date: '2026-10-18', pr: 52,
     title: 'Tell us what you think',
     notes: [

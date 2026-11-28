@@ -73,6 +73,19 @@ working. Read this at the start of every conversation (after
 - Floor `needs` ids: `fold`, `key`, `plate`, `pin` (pin/strand/drop is
   the only clean way). Designing a template: sketch it, then run
   `checkFloor` and a 1 HP `solve` on each variant before adding it.
+- `needs` are proven with diagonal creases (9g; `needHolds`), first on
+  the enemy-free `relaxedFloor`, then the full floor. A new NEEDS check
+  about enemies sets `relax: false`; a new way for enemies to help the
+  player (or a new key/gate kind) must be opened up in `relaxedFloor`,
+  or the proofs stop being sound. Thick card is what stops diagonals:
+  a thick exit row, lock or pillar can't move or be landed on.
+- Fair openings: floors with enemies near the start go in
+  `FAIR_OPENINGS` (`tests/floors.test.js`): no hit in the first 3 turns
+  of any move/wait line.
+- Seen layouts → `meta.layouts` (`core/layouts.js`: `seeLayout`,
+  `layoutsFound`); the floor screen tags a fresh one through
+  `ctx.seeLayout` and `hud.setTag`. Every `FLOOR_TEMPLATES` entry counts
+  toward "Layouts found".
 - A template too big to solve carries a stored `line` (replay codes);
   `checkFloor` replays it. Keep it to one variant.
 - Bosses → def flag `boss` + `core/boss.js`; a boss's own fold goes
