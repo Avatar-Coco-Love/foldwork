@@ -345,6 +345,38 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'The quick bridge would land on the Card Brute, and it\'s too heavy to pin. Bridge in two folds instead: the bottom row up, then the doubled paper over the void. Slip past the Brute while it rests.',
     hints: ['brute-heavy', 'key-lock', 'thick-stack'],
   },
+  // Floor 3 (9h3): two locks, a key for each. The key on your side opens
+  // the room's lock; the second key waits inside it, for the exit's lock.
+  // The Card Brute stands on the far bank where the bridge lands: ride
+  // over a little way off from it and slip into the room while it rests.
+  // Everything but the room and the far bank is thick card, so no fold
+  // can carry the exit, or you, past either lock.
+  {
+    id: 'f3-locks',
+    floor: 3,
+    charges: 2,
+    rows: [
+      '# # # # E #',
+      '# k . . L #',
+      '# # L # # #',
+      '. . . ? . ?',
+      'o o o o o o',
+      '. @ . k . .',
+    ],
+    under: thick([
+      'X X X X X X',
+      'X _ _ _ X X',
+      'X X X X X X',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'brute', count: 1 }],
+    needs: ['fold', 'key'],
+    tip: 'Each key opens one lock. Pick up the key on your side and ride your row over the void, landing away from the Brute. Open the room\'s lock, take the key inside, and carry it to the exit\'s lock.',
+    hints: ['key-lock', 'brute-heavy', 'thick-stack'],
+  },
   // Floor 4: plate + key, with the Creaseling. The exit row is thick card:
   // exit, lock and gate in a line with the plate beside the gate. Cross
   // the void for the key, then hold the plate, slip through the gate and
@@ -406,6 +438,65 @@ export const FLOOR_TEMPLATES = Object.freeze([
     needs: ['fold', 'key', 'plate'],
     tip: 'Fold the far rows down over the void, twice, to bring the key within reach. The plate is behind the lock this time: open the lock first, then hold the plate and step into the gate.',
     hints: ['creaseling-slide', 'key-lock', 'plate-gate', 'thick-stack'],
+  },
+  // Floor 4 (9h3): the pen. The plate is shut in the Creaseling's pen,
+  // out of your reach; the gate under it is the only way to the lock.
+  // Every fold slides the Creaseling along the crease toward you, so
+  // stand in the gate's column and fold a level crease: it slides the
+  // length of its pen, onto the plate, and holds the gate open. The
+  // doubled tile below the gate stops a diagonal crease from riding you
+  // past the wall.
+  {
+    id: 'f4-pen',
+    floor: 4,
+    charges: 2,
+    rows: [
+      '1 . . C # E',
+      '# # # # # L',
+      '. . . . . .',
+      'a # # # # #',
+      '. . . . . .',
+      '. . . k . @',
+    ],
+    under: [
+      ['_ _ _ _ . .', '. . . . . .', '_ _ _ _ _ _', '. . . . . .', '. _ _ _ _ _', '_ _ _ _ _ _'],
+      ['_ _ _ _ . .', '. . . . . .', '_ _ _ _ _ _', '. . . . . .', '_ _ _ _ _ _', '_ _ _ _ _ _'],
+    ],
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'key', 'plate'],
+    tip: 'You can\'t reach the plate, but the Creaseling can. Pick up the key, stand in the gate\'s column at the bottom, and fold your row up: the Creaseling slides along the crease toward you, right onto the plate. Then walk through the gate to the lock.',
+    hints: ['creaseling-slide', 'plate-gate', 'key-lock', 'thick-stack'],
+  },
+  // Floor 4 (9h3): lift the flap. The only fold that brings the key over
+  // lays the far rows across your side, plate and all, and a covered
+  // plate can't be pressed. Take the key, step off the flap, and fold the
+  // same crease from your side: the flap lifts back and the plate is clear.
+  // A Mite rides over with the key.
+  {
+    id: 'f4-lift',
+    floor: 4,
+    charges: 2,
+    rows: [
+      '? . . . . ?',
+      '. . k . . .',
+      'o o o o o o',
+      '. . 1 . . .',
+      '# # a # . @',
+      '# # L E # #',
+    ],
+    under: thick([
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      'X X X X _ _',
+      'X X X X X X',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold', 'key', 'plate'],
+    tip: 'Fold the far rows down over the void to bring the key across. That covers the plate, and a covered plate can\'t be pressed. Take the key, step off the folded paper, and fold the same crease from your side: the flap lifts back off the plate.',
+    hints: ['plate-gate', 'lift-flap', 'key-lock', 'thick-stack', 'mite-bump'],
   },
   // Floor 5: pinning and stranding as the solution. The Wasp watches the
   // bottom row you have to cross, and the Creaseling waits by the bridge.
@@ -470,6 +561,61 @@ export const FLOOR_TEMPLATES = Object.freeze([
     needs: ['fold', 'pin'],
     tip: 'Step up a row, then fold your row down onto the bottom row: it pins both enemies there, and the doubled paper you ride stands taller than the Wasp, so it can\'t see you. Then bridge the void.',
     hints: ['fold-enemies', 'pin', 'brute-heavy', 'thick-stack'],
+  },
+  // Floor 5 (9h3): the sinkhole. A Wasp holds the only gap in a thick
+  // wall and stings anyone who comes up to it. A void sits beside it, at
+  // the edge of the board: fold that edge column over and the void lands
+  // on the Wasp, which drops through. That leaves a hole in the gap, so
+  // lift the flap back, then bridge the void row and walk up. The doubled
+  // tiles at the board's edge keep a diagonal crease from carrying you
+  // over the wall.
+  {
+    id: 'f5-sink',
+    floor: 5,
+    charges: 3,
+    rows: [
+      '. E . . . .',
+      '. . . . . .',
+      '. . . . . .',
+      '# # # # W o',
+      'o o o o o o',
+      '@ . . . . .',
+    ],
+    under: [
+      ['_ . _ _ _ _', '_ _ _ _ _ .', '_ _ _ _ _ _', '. . . . _ _', '_ _ _ _ _ o', '_ _ _ _ _ _'],
+      ['_ . _ _ _ _', '_ _ _ _ _ _', '_ _ _ _ _ _', '. . . . _ _', '_ _ _ _ _ _', '_ _ _ _ _ _'],
+    ],
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'pin'],
+    tip: 'The Wasp in the gap stings anything that comes near. Fold the edge column over: the void beside the Wasp lands on it and it drops through. Lift the flap back to close the hole, then bridge the void and walk up through the gap.',
+    hints: ['wasp-sting', 'fold-enemies', 'lift-flap', 'thick-stack'],
+  },
+  // Floor 5 (9h3): crossfire. Two Wasps watch the far bank from both
+  // ends, and the only way up crosses their row. The quick bridge leaves
+  // you walking into their stings; ride the deeper fold instead, which
+  // lays your row down on theirs and pins them both as you land. The
+  // doubled void in the corner stops a diagonal crease from riding you
+  // around the wall.
+  {
+    id: 'f5-crossfire',
+    floor: 5,
+    charges: 2,
+    rows: [
+      '. . E . . .',
+      '# # . # # #',
+      'W . . . . W',
+      '# . . . . #',
+      'o o o o o o',
+      '. . . @ . .',
+    ],
+    under: [
+      ['_ _ . _ _ _', '. . _ . . .', '_ _ _ _ _ _', '_ _ _ _ _ _', '_ _ _ _ _ o', '_ _ _ _ _ _'],
+      ['_ _ . _ _ _', '. . _ . . .', '_ _ _ _ _ _', '_ _ _ _ _ _', '_ _ _ _ _ _', '_ _ _ _ _ _'],
+    ],
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'pin'],
+    tip: 'Both Wasps watch the far row, and the way up crosses it. Don\'t bridge and walk: drag from your tile up past the void\'s far edge. Your row flies over the void and lands on the Wasps\' row, pinning them both, right under the gap.',
+    hints: ['wasp-sting', 'fold-enemies', 'pin', 'thick-stack'],
   },
   // Floor 6: guarded keys. The only key is the one the Lockjaw holds, and
   // it guards the far edge of the void. Fighting it costs a bite once its

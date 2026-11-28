@@ -12,16 +12,13 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**9h3: Template depth, F3 +1, F4 +2, F5 +2** (OPEN-QUESTIONS "Content
-push"): new templates from existing pieces only, each proven with
-diagonals (`checkFloor` does this by default) and listed in
-`NO_DAMAGE` (where it has enemies), `FAIR_OPENINGS` and `TIP_LINES`
-(`tests/floors.test.js`; 9h1, 9h2). F3 is keys and locks (Card Brute),
-F4 plate + key (Creaseling), F5 pinning and stranding as the intended
-way (`needs: pin`). The "New layout" tag and the Layouts found count
-pick new templates up by themselves (Stats reads "n / 26" now).
-The next conversation continues in autonomous mode with 9h3 and 9h4,
-then a health-check/audit PR.
+**9h4: F8 +2, 2-3 new Great Crane arenas** (OPEN-QUESTIONS "Content
+push"): F8 templates from existing pieces, each proven with diagonals and
+listed in `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES`
+(`tests/floors.test.js`; 9h1-9h3). Crane arenas carry a stored `line`
+(one variant each; `checkFloor` replays it). Then a health-check/audit
+PR, then ask the user where 9k (1.0 checklist) falls relative to the
+spirits and endless drops (PROGRESS checklist note).
 Then spirits (S0-S2) and endless (E0-E2), one drop per PR.
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
@@ -126,7 +123,7 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     pieces only, each proven with diagonals
     - [x] 9h1 F7 +3, F6 +2 (PR 54)
     - [x] 9h2 F1 +3, F2 +2 (PR 55)
-    - [ ] 9h3 F3 +1, F4 +2, F5 +2
+    - [x] 9h3 F3 +1, F4 +2, F5 +2 (PR 56)
     - [ ] 9h4 F8 +2, 2-3 new Great Crane arenas (stored lines)
   - [x] 9i Offline play: service worker for the app shell; queued play
     data sent once back online (no beacon while offline, larger queue,
@@ -149,46 +146,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     loop and floor in Stats
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 53: Phase 9g, Frog-proof and fair floors
-- Diagonal proofs: `checkFloor` proves each `needs` with diagonal creases
-  allowed (`needHolds`, `withDiagonals`; `{ diagonal: false }` for the
-  old check). The full diagonal search ran past the caps on 7 templates,
-  so each check first tries `relaxedFloor` (no enemies; gates open while
-  a plate is left, locks open while a key is left): a superset of the
-  player's options, so "can't win there" proves "can't win". `pin` opts
-  out (`relax: false`). The full `npm test` got faster: about 1.5 min
-  here (was about 2.4).
-- With diagonals, 5 templates lost a lesson; retrofitted with thick card
-  and walls (no tile or rule changes): `f3-vault` and `f3-brute` thick
-  exit row (two diagonals swung the exit onto the lock's row);
-  `f3-ferry` thick lock and exit row; `f5-sweep` far row thick but the
-  exit column (a corner diagonal ferried you past both enemies);
-  `f5-press` the same plus thick pillars ending row 3 (it was 3 turns
-  with the Frog). `f4-gatehouse` already held: its 11-turn Frog line
-  still opens the lock, then holds the plate (the diagonal only fetches
-  the key in one fold), so it is re-proven, not changed (OPEN-QUESTIONS
-  "Frog-proof floors").
-- Fair openings: the losses couldn't be fetched (no `FOLDWORK_READ_KEY`
-  in this session), so they were rebuilt from the layouts with the turn
-  engine. `f3-vault`: following the tip (key first, "u l"), both Mites
-  reach you, and the 2-HP Frog dies on turn 3, as logged; the Mites now
-  wait across the void. `f4-relay`: the Creaseling anchor on your side
-  could hit by turn 2; it moved across the void. `f6-twin`: nothing hits
-  early, but the Mite met you at the first key right after the drop
-  fold; the Lockjaws stand one tile further in, so the keys land beside
-  you and the shortest line is clean. Test: no hit in the first 3 turns
-  of any move/wait line, every variant (`FAIR_OPENINGS`).
-- "New layout": `core/layouts.js` (`seeLayout`, `layoutsFound`),
-  `meta.layouts` (template ids seen; a pre-9g meta with banked runs counts
-  every current layout as found). The floor HUD shows "✦ New layout" on
-  the message line (`hud.setTag`) until the first action; `ctx.seeLayout`
-  (main.js) saves it, dev runs don't. Stats & History totals: "Layouts
-  found n / 16". Checked in headless Chromium (phone): tag on a new run's
-  floor 1, gone after Wait, saved in the meta.
-- Tests: diagonal needs (the pre-9g vault fails), `relaxedFloor`, fair
-  openings, layouts and the Stats row (tests/layouts.test.js).
-- Changelog 0.9.10.
 
 ### PR 54: Phase 9h1, template depth on F6 and F7
 - Five templates (`core/floors.js`), existing pieces only, each teaching
@@ -230,3 +187,22 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   floor teaches the drag whichever layout comes up; the F2 tips all
   mention riding (hintLine test). Stats reads "Layouts found n / 26".
 - Changelog 0.9.12.
+
+### PR 56: Phase 9h3, template depth on F3, F4 and F5
+- Five templates (`core/floors.js`), existing pieces only (OPEN-QUESTIONS
+  "Template depth, F3 to F5"): `f3-locks` (two locks, a key for each, a
+  Brute on the landing bank), `f4-pen` (fold from the gate's column: the
+  Creaseling slides onto the plate in its pen and holds the gate),
+  `f4-lift` (the key's fold covers the plate; lift the flap back),
+  `f5-sink` (fold the edge column so its void drops the Wasp in the gap,
+  lift the flap, bridge; `needs: pin`) and `f5-crossfire` (the deep ride
+  pins two Wasps at once; `needs: pin`). F3 now has 4, F4 and F5 4 each.
+- Proofs: every variant, `needs` with diagonals, a 1 HP line, fair
+  openings; all five in `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES`,
+  plus tests that either F3 key alone can't win, the Creaseling ends on
+  the plate, the flap covers and then clears the plate, and the quick
+  bridge on `f5-crossfire` gets you stung.
+- New hint `lift-flap`. Diagonal bypasses were closed with the fewest
+  extra sheets a search over stack heights found. Stats reads "Layouts
+  found n / 31".
+- Changelog 0.9.13.

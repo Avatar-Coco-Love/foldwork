@@ -64,7 +64,9 @@ const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-ga
   // 9h1
   'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard',
   // 9h2
-  'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks']);
+  'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks',
+  // 9h3
+  'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire']);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -262,7 +264,8 @@ test('relaxedFloor: no enemies, gates open with a plate left, locks open with a 
 // template added since (9h) is held to it too.
 const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard',
-  'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks'];
+  'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks',
+  'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire'];
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -326,6 +329,19 @@ const TIP_LINES = [
   // Triangle plate opens the triangle gate; inside, the dot plate opens
   // the dot gate and the triangle gate shuts behind you.
   { id: 'f2-marks', line: 'fh4a u u l u u r r', events: ['gate', 'gate', 'gate'] },
+  // 9h3, the middle floors.
+  // One key per lock: the room's lock, then the exit's; the Brute is left
+  // behind on the bank.
+  { id: 'f3-locks', line: 'r r r fh5a l l u u u l r r r u', events: ['unlock', 'unlock'], never: ['damage'] },
+  // The fold slides the Creaseling onto the plate in its pen (checked below).
+  { id: 'f4-pen', line: 'l l l l l fh5a u u r r r r r u u', events: ['slide', 'gate', 'unlock'], never: ['damage'] },
+  // The key comes over on a flap that covers the plate; lifting it back
+  // clears the plate (checked below).
+  { id: 'f4-lift', line: 'fh2b u u l d l l d r r d fh2a u l l d d r', events: ['fold', 'fold', 'gate', 'unlock'] },
+  // The edge column's void drops the Wasp; the flap lifts back; bridge.
+  { id: 'f5-sink', line: 'r r r fv5a fv5b r fh5a u u u u l l l', events: ['fall'], never: ['damage', 'pin'] },
+  // The deep ride lands on the Wasps' row and pins both.
+  { id: 'f5-crossfire', line: 'l fh4a u u', events: ['pin', 'pin'], never: ['damage'] },
 ];
 
 for (const { id, line, events, never = [] } of TIP_LINES) {
@@ -369,4 +385,37 @@ test('templates f1-river, f1-ferry, f2-raft: you, the exit and the plate ride th
   assert.deepEqual(where(raft), [3, 0]);
   assert.equal(topLayer(raft.board, 3, 0).tile, TILE.PLATE, 'you rode over on the plate');
   assert.equal(topLayer(raft.board, 2, 0).tile, TILE.GATE_OPEN, 'and the gate beside you is open');
+});
+
+// 9h3: what the F3-5 tips say happens, happens.
+test('template f3-locks: each key opens one lock, so either key alone is not enough', () => {
+  const built = buildFloor(templateById('f3-locks'));
+  for (const drop of [0, 1]) {
+    let n = -1;
+    const cells = built.board.cells.map((c) => ({ layers: c.layers.map((l) => (l.item && ++n === drop ? { ...l, item: null } : l)) }));
+    const one = withDiagonals({ ...built, board: { ...built.board, cells } });
+    assert.equal(solve(createFloorState(one), PROOF).solvable, false, `without key ${drop}`);
+  }
+});
+
+test('template f4-pen: the fold slides the Creaseling onto the plate in its pen, and it stays', () => {
+  const s = replay(createFloorState(buildFloor(templateById('f4-pen'))), 'l l l l l fh5a u u'.split(' ')).state;
+  assert.equal(topLayer(s.board, 0, 0).tile, TILE.PLATE);
+  assert.equal(topLayer(s.board, 0, 0).creature.kind, 'creaseling');
+  assert.equal(topLayer(s.board, 0, 3).tile, TILE.GATE_OPEN);
+});
+
+test('template f4-lift: the key\'s fold covers the plate, and lifting it back clears it', () => {
+  const at = (line) => replay(createFloorState({ ...buildFloor(templateById('f4-lift')), hp: 1 }), line.split(' ')).state;
+  const over = at('fh2b');
+  assert.equal(topLayer(over.board, 2, 3).tile, TILE.FLOOR, 'the plate is under the flap');
+  assert.equal(over.board.cells[3 * over.board.w + 2].layers[0].tile, TILE.PLATE);
+  const lifted = at('fh2b u u l d l l d r r d fh2a');
+  assert.equal(topLayer(lifted.board, 2, 3).tile, TILE.PLATE, 'the flap lifted off the plate');
+  assert.equal(topLayer(lifted.board, 2, 2).tile, TILE.VOID, 'and off the void');
+});
+
+test('template f5-crossfire: bridging and walking up the far row gets you stung', () => {
+  const r = replay(createFloorState({ ...buildFloor(templateById('f5-crossfire')), hp: 3 }), 'l fh5a u u u u'.split(' '));
+  assert.ok(playerOf(r.state).hp < 3);
 });

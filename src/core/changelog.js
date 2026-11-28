@@ -13,6 +13,16 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.13', date: '2026-11-28', pr: 56,
+    title: 'New layouts for the middle floors',
+    notes: [
+      'Floor 3 has a new layout with two locks and a key for each, past a Card Brute.',
+      'Floor 4 has two: let the Creaseling\'s slide press a plate you can\'t reach, and lift a fold back off a plate it covered.',
+      'Floor 5 has two: drop a Paper Wasp through a void and lift the flap to close the hole, and pin two Wasps with the fold that carries you across.',
+      'A new hint explains lifting a flap. Stats & History now counts 31 layouts to find.',
+    ],
+  },
+  {
     version: '0.9.12', date: '2026-11-28', pr: 55,
     title: 'More ways into the first floors',
     notes: [

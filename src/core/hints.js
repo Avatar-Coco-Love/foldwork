@@ -130,6 +130,11 @@ export const HINTS = Object.freeze({
     on: 'event:mark',
     match: { n: 2 },
   },
+  'lift-flap': {
+    title: 'Lift a flap',
+    text: 'Fold a crease again from the other side and only the flap you folded lifts back off; the paper underneath stays put. Step off the flap first, or you ride back with it.',
+    on: 'start',
+  },
   'key-fold': {
     title: 'Fold a key in',
     text: 'A fold that stacks a key straight onto a lock opens it too, no walking needed.',
