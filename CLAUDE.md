@@ -25,10 +25,12 @@ Foldwork is a browser-based, turn-based roguelike puzzle game. The player folds 
 - Build one phase at a time. Finish and test it before starting the next.
 - After each phase, summarize what works and what's next.
 - If a spec is ambiguous, ask before inventing mechanics. Log open questions in `docs/OPEN-QUESTIONS.md`.
+  (Autonomous mode, below: Claude decides with its recommended option and logs the decision in `docs/OPEN-QUESTIONS-RESOLVED.md` instead of asking.)
 - Keep commits small and descriptive.
 
 ## Session workflow (context management)
-- **One PR per conversation.** Phases are split into PR-sized chunks in `docs/PROGRESS.md`.
+- **Autonomous mode (since 2026-11-28, user's choice).** Up to 3 PRs per conversation. Claude picks the work (the "Next up" items, plus audits, health checks and design/planning rounds when it judges they're due), takes its own recommended option on every decision, uses subagents to keep the main context small, and merges each PR itself once the full `npm test` and CI are green. The user says "continue" in a fresh conversation to start the next batch. Things only the user can do (real-device checks, Apps Script deploys, playtests) stay listed under "Still waiting on the user" and never block other work.
+- Phases are split into PR-sized chunks in `docs/PROGRESS.md`.
 - At the start of a conversation, read `docs/PROGRESS.md` and `docs/CONVENTIONS.md`, then do the "Next up" item. Read only the spec docs that item needs.
 - Never delete history to save context: move it to an archive. A note that's out of date gets marked as settled (with when and why), not dropped.
 - Archives are for searching, not reading whole: `docs/PROGRESS-LOG.md` (older PR log entries) and `docs/OPEN-QUESTIONS-RESOLVED.md` (decisions; code cites them as OPEN-QUESTIONS "Name"). `docs/OPEN-QUESTIONS.md` holds only open questions.

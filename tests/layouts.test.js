@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { test } from './harness.js';
+import {
+  layoutIds, parseLayouts, isNewLayout, seeLayout, layoutsFound,
+} from '../src/core/layouts.js';
+import { FLOOR_TEMPLATES } from '../src/core/floors.js';
+import { createMeta, parseMeta, bankScraps } from '../src/core/meta.js';
+import { createMetaStore } from '../src/ui/metaStore.js';
+import { statsView } from '../src/core/stats.js';
+
+const TOTAL = FLOOR_TEMPLATES.length;
+const found = (meta) => statsView(meta).sections.find((s) => s.id === 'totals').rows.find((r) => r.label === 'Layouts found').value;
+
+test('layouts: a new player has found none; each template is new once', () => {
+  let meta = createMeta();
+  assert.deepEqual(meta.layouts, []);
+  assert.deepEqual(layoutsFound(meta), { found: 0, total: TOTAL });
+  assert.equal(isNewLayout(meta, 'f1-bridge'), true);
+  const first = seeLayout(meta, 'f1-bridge');
+  assert.equal(first.fresh, true);
+  meta = first.meta;
+  assert.deepEqual(meta.layouts, ['f1-bridge']);
+  const again = seeLayout(meta, 'f1-bridge');
+  assert.equal(again.fresh, false);
+  assert.equal(again.meta, meta, 'unchanged when already seen');
+  meta = seeLayout(meta, 'f3-vault').meta;
+  assert.deepEqual(layoutsFound(meta), { found: 2, total: TOTAL });
+  assert.equal(seeLayout(meta, null).fresh, false);
+});
+
+test('layouts: kept through storage; unknown ids kept but not counted; broken lists cleaned', () => {
+  const storage = new Map();
+  const store = createMetaStore({ getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) });
+  const meta = seeLayout(seeLayout(createMeta(), 'f2-plate').meta, 'f9-later').meta;
+  store.write(meta);
+  const back = store.load();
+  assert.deepEqual(back.layouts, ['f2-plate', 'f9-later']);
+  assert.deepEqual(layoutsFound(back), { found: 1, total: TOTAL });
+  assert.deepEqual(parseLayouts(['a', 'a', 3, '', null, 'b']), ['a', 'b']);
+  assert.deepEqual(parseMeta({ ...createMeta(), layouts: 'nope' }).layouts, []);
+});
+
+test('layouts: a meta from before 9g counts every layout as found once a run is banked', () => {
+  // OPEN-QUESTIONS "Layouts found: existing players".
+  const old = parseMeta({ v: 1, scraps: 4, earned: 40, runs: 15, unlocks: {}, daily: {} });
+  assert.deepEqual(old.layouts, layoutIds());
+  assert.equal(isNewLayout(old, 'f5-press'), false);
+  assert.deepEqual(parseMeta({ v: 1, scraps: 0, earned: 0, runs: 0 }).layouts, []);
+  // A new player's empty list stays empty after banking runs.
+  assert.deepEqual(parseMeta(bankScraps(createMeta(), 5)).layouts, []);
+});
+
+test('stats: "Layouts found: n / total" in the totals', () => {
+  assert.equal(found(createMeta()), `0 / ${TOTAL}`);
+  const meta = seeLayout(seeLayout(createMeta(), 'f1-bridge').meta, 'f2-wasp').meta;
+  assert.equal(found(meta), `2 / ${TOTAL}`);
+  assert.equal(found(parseMeta({ v: 1, runs: 2 })), `${TOTAL} / ${TOTAL}`);
+});

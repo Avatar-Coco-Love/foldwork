@@ -4,6 +4,36 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Frog-proof floors (9g, 2026-11-28, Claude's choices in autonomous
+  mode, following "Content push" below):
+  - **Diagonal proofs** run on a relaxed floor first (no enemies; gates
+    open while any plate is left; locks open while any key is left),
+    since the full diagonal search ran past the caps on 7 templates.
+    It only ever gives the player more, so it can prove a lesson but
+    never wrongly pass one; the full floor is searched when it can't.
+    `pin` checks always use the full floor.
+  - **Retrofits:** every template that lost a lesson with diagonals was
+    fixed, not only the three named ones: `f3-vault`, `f3-brute`,
+    `f3-ferry` (thick exit row; ferry's lock too), `f5-sweep`, `f5-press`
+    (far row thick but the exit column; press also gets thick pillars).
+    **`f4-gatehouse` keeps its layout:** it was flagged for a turn count
+    (Frog 11 turns vs 18-20), but its Frog line still takes the key,
+    opens the lock, then holds the plate; a diagonal just fetches the key
+    in one fold. Using diagonals well is the Frog's perk, so a Frog line
+    that is shorter but keeps every lesson is fine; only a skipped
+    lesson counts as a shortcut.
+  - **Fair opening, measured:** no enemy can hit the player in the first
+    3 turns of any move/wait line (falls into a void aside), on every
+    variant. The logged losses couldn't be fetched (no read key in the
+    session), so each floor was read from its layout and the turn
+    engine; see PROGRESS-LOG PR 53 for what each change answers.
+- Layouts found: existing players (9g, 2026-11-28, Claude's choice): a
+  meta from before 9g has no record of the layouts seen. If it has a
+  banked run, every layout in that build counts as found, so the "New
+  layout" tag marks content added from then on (9h) rather than floors
+  already played; a new player starts at 0. The tag sits on the HUD's
+  message line ("✦ New layout") until the floor's first action, so it
+  never crowds the meters on a phone. Dev runs don't save it.
 - Send Feedback / Report a Bug (9j, 2026-10-18, user's choices of the
   recommended options; was Open since P3 "About", deferred to the
   telemetry setup). Built on the same collector and offline queue, sent

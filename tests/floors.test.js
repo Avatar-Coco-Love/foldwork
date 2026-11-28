@@ -10,7 +10,7 @@ import { replay } from '../src/core/replay.js';
 import { HINTS } from '../src/core/hints.js';
 import {
   FLOOR_TEMPLATES, NEEDS, templateFloors, templatesFor, buildFloor, baseVariant, rollVariant,
-  allVariants, checkFloor, generateFloor, templateById,
+  allVariants, checkFloor, generateFloor, templateById, needHolds, relaxedFloor, withDiagonals,
 } from '../src/core/floors.js';
 import { createRng } from '../src/core/rng.js';
 
@@ -60,7 +60,7 @@ test('templates: well-formed data covering floors 1–9', () => {
 // proves every one, and that each floor really needs what it teaches.
 // Phase 5 floors also prove the new enemy can always be handled without
 // taking a hit (solvable at 1 HP), though the shortest line may take one.
-const NO_DAMAGE = new Set(['f2-wasp', 'f3-brute', 'f4-relay', 'f4-gatehouse', 'f5-sweep', 'f5-press', 'f6-drop', 'f6-twin', 'f7-pocket', 'f8-crossing', 'f8-jaws']);
+const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-gatehouse', 'f5-sweep', 'f5-press', 'f6-drop', 'f6-twin', 'f7-pocket', 'f8-crossing', 'f8-jaws']);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -205,4 +205,91 @@ test('solver noPins: lines skip folds that pin, strand or drop an enemy; `pin` n
   // A floor with nothing to pin doesn't teach it.
   const t = { id: 't', floor: 1, charges: 1, rows: ['E . .', 'o o o', '. @ .'], needs: ['pin'] };
   assert.equal(checkFloor(buildFloor(t), PROOF).reason, 'needless:pin');
+});
+
+// 9g (OPEN-QUESTIONS "Content push"): `needs` are proven with diagonal
+// creases allowed, since the Frog folds diagonally. f3-vault before 9g
+// (thin exit row) taught keys only to straight folds: two diagonal creases
+// swung its exit onto the lock's row, so the key wasn't needed.
+test('checkFloor: needs are proven with diagonal creases (the pre-9g f3-vault fails)', () => {
+  const t = {
+    id: 'old-vault', floor: 3, charges: 2, needs: ['fold', 'key'],
+    rows: ['. . . E . .', '# # L # # #', '. . . . . .', 'o o o o o o', 'm . k . . m', '. . . @ . .'],
+    under: [0, 1].map(() => ['. . . . . .', '. . _ . . .', '_ _ _ _ _ _', '_ _ _ _ _ _', '_ _ _ _ _ _', '_ _ _ _ _ _']
+      .map((r, i) => (i === 0 ? '_ _ _ _ _ _' : r))),
+  };
+  const built = buildFloor(t);
+  assert.equal(checkFloor(built, PROOF, { diagonal: false }).ok, true, 'straight folds only: the lesson holds');
+  assert.equal(checkFloor(built, PROOF).reason, 'needless:key');
+  const keyless = NEEDS.key(built).built;
+  const line = solve(createFloorState(withDiagonals(keyless)), PROOF);
+  assert.ok(line.solvable && line.actions.some((a) => a.type === 'fold' && (a.fold.axis === 'd' || a.fold.axis === 'a')));
+  // The retrofit (thick exit row) holds with diagonals.
+  assert.equal(needHolds(buildFloor(templateById('f3-vault')), 'key', PROOF), true);
+});
+
+// The enemy-free relaxed floor stands in for the full search: it must give
+// the player every option the real floor does (no enemies, gates open while
+// a plate exists, locks open while a key exists), and keep what a check
+// takes away.
+test('relaxedFloor: no enemies, gates open with a plate left, locks open with a key left', () => {
+  const tiles = (built) => built.board.cells.flatMap((c) => c.layers.map((l) => l.tile));
+  const relay = buildFloor(templateById('f4-relay'));
+  const loose = relaxedFloor(relay);
+  assert.deepEqual(loose.enemies, []);
+  assert.ok(!tiles(loose).includes(TILE.GATE) && !tiles(loose).includes(TILE.LOCK));
+  assert.ok(tiles(relay).includes(TILE.GATE) && tiles(relay).includes(TILE.LOCK), 'the floor itself is untouched');
+  // Without the key, the lock stays shut; without the plate, the gate does.
+  assert.ok(tiles(relaxedFloor(NEEDS.key(relay).built)).includes(TILE.LOCK));
+  assert.ok(tiles(relaxedFloor(NEEDS.plate(relay).built)).includes(TILE.GATE));
+  // A key a Lockjaw holds counts as a key left; once NEEDS.key takes it, it doesn't.
+  const drop = buildFloor(templateById('f6-drop'));
+  assert.ok(!tiles(relaxedFloor(drop)).includes(TILE.LOCK));
+  assert.ok(tiles(relaxedFloor(NEEDS.key(drop).built)).includes(TILE.LOCK));
+  // `pin` is about enemies: never relaxed. f5-sweep proves it on the full floor.
+  assert.equal(NEEDS.pin(drop).relax, false);
+  assert.equal(needHolds(buildFloor(templateById('f5-sweep')), 'pin', PROOF), true);
+});
+
+// Fair openings (9g): on the floors with logged early losses, nothing can
+// hit the player in the first FAIR_TURNS turns, whatever they do with
+// moves and waits (stepping into a void aside), on every variant. The
+// Frog (2 HP) lost f3-vault on turn 3 and f4-relay on turn 4.
+const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin'];
+const FAIR_TURNS = 3;
+const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
+
+/** Move/wait lines of up to `turns` that take a hit from the start. */
+function openingHits(start, turns) {
+  const hp = playerOf(start).hp;
+  const hits = [];
+  const walk = (s, depth) => {
+    if (depth === turns) return;
+    for (const a of PLAIN) {
+      const r = act(s, a);
+      if (!r.ok || !playerOf(r.state)) continue; // refused, or fell
+      if (playerOf(r.state).hp < hp) hits.push(depth + 1);
+      else if (r.state.status === 'playing') walk(r.state, depth + 1);
+    }
+  };
+  walk(start, 0);
+  return hits;
+}
+
+for (const id of FAIR_OPENINGS) {
+  test(`template ${id}: a fair opening (no hit in the first ${FAIR_TURNS} turns, every variant)`, () => {
+    const t = templateById(id);
+    for (const v of allVariants(t)) {
+      const start = createFloorState({ ...withDiagonals(buildFloor(t, v)), hp: 2 });
+      assert.deepEqual(openingHits(start, FAIR_TURNS), [], `${id} ${JSON.stringify(v)}`);
+    }
+  });
+}
+
+test('fair openings: the check catches the pre-9g f3-vault (two Mites by the key)', () => {
+  const t = { ...templateById('f3-vault'), rows: ['% . . E . %', '# # L # # #', '. . . . . .', 'o o o o o o', '? . k . . ?', '. . . @ . .'] };
+  assert.ok(openingHits(createFloorState({ ...buildFloor(t), hp: 2 }), 2).length > 0);
+  // f6-twin: the plain shortest line is also a clean one.
+  const twin = buildFloor(templateById('f6-twin'));
+  assert.equal(solve(createFloorState(twin), PROOF).turns, solve(createFloorState({ ...twin, hp: 1 }), PROOF).turns);
 });

@@ -1,7 +1,8 @@
 # Foldwork — Progress Log
 
 **Start every new conversation here**, then read `docs/CONVENTIONS.md`.
-One PR per conversation keeps context small. At the end of each
+Autonomous mode (CLAUDE.md, since 2026-11-28): up to 3 PRs per
+conversation, each merged by Claude once tests and CI are green. At the end of each
 conversation, update this file in the same PR, and add a player-facing
 entry at the top of `src/core/changelog.js` (that entry is the version
 bump: `0.<phase>.<n>`, see its header).
@@ -11,20 +12,19 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**9g: Frog-proof and fair floors** (decided 2026-10-18, OPEN-QUESTIONS
-"Content push"; the first content drop): `needs` proofs allow diagonal
-creases; retrofit `f5-press`, `f3-ferry`, `f4-gatehouse` (thick card,
-moved walls); re-prove every floor; replay the logged losses on
-`f3-vault`, `f4-relay`, `f6-twin` and soften their openings (no hit
-before the first real choice); a "New layout" tag on a template's first
-sight and "Layouts found: n / total" in Stats & History. No tile or rule
-changes. The player isn't asked to test ("surprise her").
-Then 9h1-9h4, spirits (S0-S2) and endless (E0-E2), one drop per PR.
+**9h1: Template depth, F7 +3 and F6 +2** (OPEN-QUESTIONS "Content
+push"): new templates from existing pieces only, each proven with
+diagonals (`checkFloor` now does this by default; 9g) and with a fair
+opening where it has enemies near the start (`FAIR_OPENINGS` in
+`tests/floors.test.js`). The "New layout" tag and the Layouts found
+count pick new templates up by themselves.
+Then 9h2-9h4, spirits (S0-S2) and endless (E0-E2), one drop per PR.
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
 the Script property `READ_KEY`; then sessions can fetch events with
 `FOLDWORK_READ_KEY=... node tools/fetch-events.js > events.ndjson`
-(the 9c data, and the losses 9g replays) instead of a CSV export.
+(the 9c data, and the logged losses, to confirm 9g's reading of them:
+PR 53) instead of a CSV export.
 Still waiting on the user: playtest data for 9c, Great Crane notes (9d),
 the 9f device checks (`?fps=1` on a phone and a tablet, home-screen
 install), and an offline check on a real device (open once online, then
@@ -112,12 +112,12 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     a requirement (PR 46)
   - [x] Workflow housekeeping: smaller start-up docs, `test:fast`, CI
     (PR 48)
-  - [ ] 9g Frog-proof and fair floors (decided 2026-10-18: prove with
+  - [x] 9g Frog-proof and fair floors (decided 2026-10-18: prove with
     diagonals): `needs` proofs allow diagonal creases; retrofit
     `f5-press`, `f3-ferry`, `f4-gatehouse`; re-prove every floor; replay
     the logged losses on `f3-vault`, `f4-relay`, `f6-twin` and soften their
     openings (no hit before the first real choice); "New layout" tag on
-    first sight and "Layouts found: n / total" in Stats
+    first sight and "Layouts found: n / total" in Stats (PR 53)
   - [ ] 9h Template depth: 4 per floor on F1-8 (32 total), existing
     pieces only, each proven with diagonals
     - [ ] 9h1 F7 +3, F6 +2
@@ -132,7 +132,8 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [ ] 9k 1.0 checklist, then launch (where it falls relative to the
     spirits and endless drops is not decided yet; ask after 9h)
 - [ ] **Content push** (2026-10-18, user's choices; OPEN-QUESTIONS
-  "Content push"). Order: 9j (done, PR 52), 9g, 9h1-9h4 above, then:
+  "Content push"). Order: 9j (done, PR 52), 9g (done, PR 53), 9h1-9h4
+  above, then:
   - [ ] S0 Spirits design round: Claude drafts 3-4 concepts (name, HP,
     perk, how it changes folding); the user picks two (questions, no code)
   - [ ] S1 First new spirit (unlock cost; every floor still proves with it)
@@ -144,27 +145,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     loop and floor in Stats
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 48: Workflow housekeeping (smaller start-up reading, fast tests, CI)
-- Audit: tests green (470), changelog one entry per PR 1-47 with
-  versions in order, `sw.js` VERSION matches, checklist matches the log.
-  One stale note: OPEN-QUESTIONS still listed telemetry as off (on since
-  PR 42); it moved to the resolved file as settled, not deleted.
-- Context: this file keeps Next up, the checklist and the last 3 log
-  entries (93 KB to about 11 KB). Older entries moved, newest first, to
-  `docs/PROGRESS-LOG.md`; "Conventions worth remembering" (was buried
-  between PR 19 and PR 20) is now `docs/CONVENTIONS.md`, read at every
-  start. Resolved questions moved to `docs/OPEN-QUESTIONS-RESOLVED.md`
-  (43 KB to about 3 KB of open ones); OPEN-QUESTIONS "Name" citations
-  in code now mean either file. Content moved unchanged (checked line
-  by line; only rewritten headers differ). CLAUDE.md: archive, never
-  delete.
-- Tests: `npm run test:fast` (`tests/run.js --fast`) skips
-  `floors.test.js` (122 s of the 143 s run), about 17 s; full `npm test`
-  before every PR.
-- CI: `.github/workflows/test.yml` runs `npm test` on PRs and main.
-- CLAUDE.md session workflow updated to match.
-- Changelog 0.9.7.
 
 ### PR 50: Less device data in `session.start` (2026-10-16 data review)
 - User's choice (OPEN-QUESTIONS "Offline: does feedback follow 'Share
@@ -206,3 +186,43 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   forms, draft kept through Privacy, emails removed, an offline note sent
   once back online with its floor context.
 - Changelog 0.9.9.
+
+### PR 53: Phase 9g, Frog-proof and fair floors
+- Diagonal proofs: `checkFloor` proves each `needs` with diagonal creases
+  allowed (`needHolds`, `withDiagonals`; `{ diagonal: false }` for the
+  old check). The full diagonal search ran past the caps on 7 templates,
+  so each check first tries `relaxedFloor` (no enemies; gates open while
+  a plate is left, locks open while a key is left): a superset of the
+  player's options, so "can't win there" proves "can't win". `pin` opts
+  out (`relax: false`). The full `npm test` got faster: about 1.5 min
+  here (was about 2.4).
+- With diagonals, 5 templates lost a lesson; retrofitted with thick card
+  and walls (no tile or rule changes): `f3-vault` and `f3-brute` thick
+  exit row (two diagonals swung the exit onto the lock's row);
+  `f3-ferry` thick lock and exit row; `f5-sweep` far row thick but the
+  exit column (a corner diagonal ferried you past both enemies);
+  `f5-press` the same plus thick pillars ending row 3 (it was 3 turns
+  with the Frog). `f4-gatehouse` already held: its 11-turn Frog line
+  still opens the lock, then holds the plate (the diagonal only fetches
+  the key in one fold), so it is re-proven, not changed (OPEN-QUESTIONS
+  "Frog-proof floors").
+- Fair openings: the losses couldn't be fetched (no `FOLDWORK_READ_KEY`
+  in this session), so they were rebuilt from the layouts with the turn
+  engine. `f3-vault`: following the tip (key first, "u l"), both Mites
+  reach you, and the 2-HP Frog dies on turn 3, as logged; the Mites now
+  wait across the void. `f4-relay`: the Creaseling anchor on your side
+  could hit by turn 2; it moved across the void. `f6-twin`: nothing hits
+  early, but the Mite met you at the first key right after the drop
+  fold; the Lockjaws stand one tile further in, so the keys land beside
+  you and the shortest line is clean. Test: no hit in the first 3 turns
+  of any move/wait line, every variant (`FAIR_OPENINGS`).
+- "New layout": `core/layouts.js` (`seeLayout`, `layoutsFound`),
+  `meta.layouts` (template ids seen; a pre-9g meta with banked runs counts
+  every current layout as found). The floor HUD shows "✦ New layout" on
+  the message line (`hud.setTag`) until the first action; `ctx.seeLayout`
+  (main.js) saves it, dev runs don't. Stats & History totals: "Layouts
+  found n / 16". Checked in headless Chromium (phone): tag on a new run's
+  floor 1, gone after Wait, saved in the meta.
+- Tests: diagonal needs (the pre-9g vault fails), `relaxedFloor`, fair
+  openings, layouts and the Stats row (tests/layouts.test.js).
+- Changelog 0.9.10.

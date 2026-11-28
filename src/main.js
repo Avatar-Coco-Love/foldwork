@@ -63,6 +63,7 @@ import { createSaveStore } from './ui/saveStore.js';
 import { createMetaStore } from './ui/metaStore.js';
 import { bankScraps, createMeta } from './core/meta.js';
 import { recordRun, metaSummary } from './core/stats.js';
+import { seeLayout } from './core/layouts.js';
 import {
   owns, ownedIds, unlockCost, buyUnlock, relicPool, newlyAffordable,
 } from './core/unlocks.js';
@@ -184,6 +185,19 @@ const ctx = {
     metaStore.write(ctx.meta);
     applySettings();
     return true;
+  },
+  /**
+   * A floor layout (template id) comes up (9g): true the first time, so
+   * the floor shows its "New layout" tag. Saved in the meta; dev runs
+   * save nothing.
+   */
+  seeLayout(id) {
+    const { meta, fresh } = seeLayout(ctx.meta, id);
+    if (fresh && !devRun) {
+      ctx.meta = meta;
+      metaStore.write(ctx.meta);
+    }
+    return fresh;
   },
   /** The relics a run on the player's own unlocks may offer. */
   relicPool() {

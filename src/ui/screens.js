@@ -748,6 +748,7 @@ export const floorScreen = {
     // Hint button presses on this floor, kept through Restart Floor and saves.
     let hintCount = restartHints ?? (resume ? savedHints(resume, info) : 0);
     let shownBoard = state.board; // what the renderer shows (lags during playback)
+    let newLayout = false; // tagged "New layout" until the first action (set once the HUD exists)
     let preview = null;
     let queued = null; // one action pressed during playback (docs/04 input buffer)
 
@@ -830,6 +831,10 @@ export const floorScreen = {
       ctx.renderer.setScene({
         board: shownBoard, preview, hint: hintMark, creases, traps: state.traps, compass: !!state.rules.compass,
       });
+      if (newLayout && actionLog.length) {
+        newLayout = false;
+        hud.setTag(null);
+      }
       const me = playerOf(state);
       hud.setHp(me ? me.hp : 0, me ? me.maxHp : CREATURE_DEFS.player.hp);
       hud.setCharges(state.charges, state.maxCharges);
@@ -857,6 +862,11 @@ export const floorScreen = {
       onPocket: state.rules.pocket ? () => togglePocket() : null,
       onReserve: (reserve) => ctx.renderer.setReserve(reserve),
     });
+
+    // "New layout" (9g): a run floor whose template the player hasn't
+    // seen before is tagged until the first action.
+    newLayout = inRun && !!info.templateId && !!ctx.seeLayout?.(info.templateId);
+    if (newLayout) hud.setTag('✦ New layout');
 
     // Pocket Fold: a mode, so a drag can fold one lane or a whole half.
     let pocketMode = false;

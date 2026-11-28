@@ -36,6 +36,7 @@
 import { BOSS_FLOOR } from './run.js';
 import { spiritDef, SPIRIT_DEFS } from './spirits.js';
 import { dailyDate, dailyLabel, dailyResultText, dayNumber } from './daily.js';
+import { layoutsFound } from './layouts.js';
 
 /** How many runs the recent list keeps. */
 export const RECENT_RUNS = 20;
@@ -189,6 +190,7 @@ export function statsView(meta, now = Date.now()) {
   const s = parseStats(meta.stats);
   const older = Math.max(0, count(meta.runs) - (s.won + s.lost));
   const streaks = dailyStreaks(meta.daily, now);
+  const layouts = layoutsFound(meta);
   const sections = [];
 
   sections.push({
@@ -200,6 +202,7 @@ export function statsView(meta, now = Date.now()) {
       { label: 'Torn', value: String(s.lost) },
       { label: 'Given up', value: String(s.abandoned) },
       { label: 'Floors cleared', value: String(s.cleared) },
+      { label: 'Layouts found', value: `${layouts.found} / ${layouts.total}` },
       { label: 'Fold kills', value: String(s.foldKills) },
       { label: 'Great Crane beaten', value: String(s.crane) },
       { label: 'Paper scraps earned', value: String(count(meta.earned)) },

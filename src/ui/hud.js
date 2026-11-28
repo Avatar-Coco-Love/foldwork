@@ -150,6 +150,7 @@ export function createHud(root, {
 
   let foldText = null;
   let note = null; // transient { text, invalid }, e.g. why a move was refused
+  let tag = null; // standing info text under the meters ("New layout"), lowest priority
   let noteTimer = 0;
   let overlay = null;
   let hintCard = null;
@@ -185,7 +186,7 @@ export function createHud(root, {
   }
 
   function syncMessage() {
-    const shown = foldText || note;
+    const shown = foldText || note || tag;
     message.textContent = shown ? shown.text : '';
     message.toggleAttribute('data-invalid', !!shown && shown.invalid);
     // Portrait: the relic row and this text share the bar's second line.
@@ -215,6 +216,15 @@ export function createHud(root, {
     /** Relic defs ({ id, name, text, glyph }) the run holds. */
     setRelics(list) {
       relics.set(list);
+    },
+    /**
+     * A standing tag on the message line (9g: "New layout" on a floor
+     * layout's first sight), or null to clear it. Fold previews and
+     * notices show over it.
+     */
+    setTag(text) {
+      tag = text == null ? null : { text, invalid: false };
+      syncMessage();
     },
     /** Preview summary text, or null when no fold is being previewed. */
     setFoldStatus(text, invalid = false) {
