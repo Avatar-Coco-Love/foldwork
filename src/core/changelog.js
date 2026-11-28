@@ -13,6 +13,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.11', date: '2026-11-28', pr: 54,
+    title: 'Five new floor layouts',
+    notes: [
+      'Floor 6 has two new layouts: fold a lock onto a walled-in Lockjaw to open it with its own key, and pin a Lockjaw that blocks the only way through, then walk right over it.',
+      'Floor 7 has three: let a Spore Bloom\'s Mite hold a plate down for you, drop a Bloom through the void before it can sprout, and beat two Blooms that sprout together.',
+      'Each new layout has its own hint, and Stats & History now counts 21 layouts to find.',
+    ],
+  },
+  {
     version: '0.9.10', date: '2026-11-28', pr: 53,
     title: 'Fairer floors, Frog included',
     notes: [

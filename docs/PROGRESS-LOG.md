@@ -3,6 +3,16 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 50: Less device data in `session.start` (2026-10-16 data review)
+- User's choice (OPEN-QUESTIONS "Offline: does feedback follow 'Share
+  play data'?", same entry): `deviceInfo()` (`telemetry/browser.js`) no
+  longer sends `ua` or `tzOffset`; no analysis used them. `session.start`
+  is now `dv: 2`; `dv: 1` rows in the Sheet still carry both.
+- docs/07 data dictionary updated; `tools/queue-size.js` sample matches
+  (sizes unchanged in practice, about 30 KB a full run).
+- Test: `deviceInfo()` with stubbed browser globals has neither field.
+- Changelog 0.9.8.
+
 ### PR 48: Workflow housekeeping (smaller start-up reading, fast tests, CI)
 - Audit: tests green (470), changelog one entry per PR 1-47 with
   versions in order, `sw.js` VERSION matches, checklist matches the log.
