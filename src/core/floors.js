@@ -73,6 +73,73 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'The void splits the floor. Drag across the board so one half folds over it: folded paper covers a void, and you can walk across.',
     hints: ['fold-drag', 'fold-bridge', 'mite-bump', 'undo'],
   },
+  // Floor 1 (9h2): the river. The void runs top to bottom, so the crease
+  // does too: fold your side over sideways and ride it to the far bank.
+  {
+    id: 'f1-river',
+    floor: 1,
+    charges: 2,
+    rows: [
+      '. . o ? E',
+      '. . o . .',
+      '. . o . .',
+      '. . o . ?',
+      '@ . o . .',
+    ],
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold'],
+    tip: 'The void runs top to bottom, so fold sideways. Walk up to the exit\'s row, then drag from your side across the void: the paper you stand on folds over it and carries you to the far bank.',
+    hints: ['fold-drag', 'fold-bridge', 'pin', 'mite-bump', 'undo'],
+  },
+  // Floor 1 (9h2): the ferry. A wide void, two rows deep, keeps the exit
+  // away. Folding the exit's side down brings the exit to you: tiles ride
+  // the paper too. (Riding your own rows up works as well.)
+  {
+    id: 'f1-ferry',
+    floor: 1,
+    charges: 2,
+    rows: [
+      '? . E . ?',
+      'o o o o o',
+      'o o o o o',
+      '. . . . .',
+      '. . @ . .',
+    ],
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold'],
+    tip: 'You don\'t have to go to the exit: bring it to you. Drag from the exit\'s row down across the void. The top rows fold over it, and the exit rides the paper down to land right in front of you.',
+    hints: ['fold-drag', 'fold-bridge', 'mite-bump', 'undo'],
+  },
+  // Floor 1 (9h2): the squash. The Mite waits across the void, by the
+  // exit. Ride your two rows up over the void: they land on the Mite's row
+  // and pin it. The exit is thick card, so it can't be folded down to you
+  // (that's f1-ferry's lesson).
+  {
+    id: 'f1-squash',
+    floor: 1,
+    charges: 2,
+    rows: [
+      '# . E . #',
+      '. ? . ? .',
+      'o o o o o',
+      '. . . . .',
+      '. . @ . .',
+    ],
+    under: thick([
+      '_ _ X _ _',
+      '_ _ _ _ _',
+      '_ _ _ _ _',
+      '_ _ _ _ _',
+      '_ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold'],
+    tip: 'Drag from your own tile up across the void\'s edge: your two rows fold over it, carry you across, and land on the Mite\'s row. Paper folded onto a Mite pins it, so it can\'t bite. Then step into the exit.',
+    hints: ['fold-drag', 'fold-bridge', 'pin', 'thick-stack', 'mite-bump', 'undo'],
+  },
   // Floor 2: pressure plates. The exit and its gate are thick card (3
   // high), so no fold can move them or cover the gate: the way in is
   // through the gate while the plate beside it is held. Cross the void
@@ -130,6 +197,61 @@ export const FLOOR_TEMPLATES = Object.freeze([
     needs: ['fold', 'plate'],
     tip: 'Ride your row across the void: drag from your own tile up across its edge. The Wasp watches the way up, so before you climb, fold your row on up onto the Wasp\'s row: paper folded onto it pins it, and a pinned Wasp can\'t sting.',
     hints: ['wasp-sting', 'plate-gate', 'thick-stack'],
+  },
+  // Floor 2 (9h2): the raft. The plate is on your side, the gate across
+  // the void (thick card, with the exit). Stand on the plate and fold its
+  // column over the void: you and the plate ride over to the gate together,
+  // and it stays pressed under you.
+  {
+    id: 'f2-raft',
+    floor: 2,
+    charges: 2,
+    rows: [
+      '. E a o 1',
+      '# # # o .',
+      '? . . o .',
+      '. . . o .',
+      '. ? . o @',
+    ],
+    under: thick([
+      '_ X X _ _',
+      'X X X _ _',
+      '_ _ _ _ _',
+      '_ _ _ _ _',
+      '_ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipV'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold', 'plate'],
+    tip: 'The plate is on your side and the gate is across the void. Stand on the plate, then fold your column over the void: the plate rides along with you, right beside the gate, and stays pressed. Step into the gate, then the exit.',
+    hints: ['plate-gate', 'thick-stack', 'mite-bump', 'pin'],
+  },
+  // Floor 2 (9h2): two marks. Two plates, two gates: each plate opens only
+  // the gate with its mark. Plate 2 lets you into the room, plate 1 inside
+  // it opens the way to the exit. Everything but the plates is thick card.
+  {
+    id: 'f2-marks',
+    floor: 2,
+    charges: 2,
+    rows: [
+      '. 1 a E #',
+      '# b # # #',
+      '. 2 . ? ?',
+      'o o o o o',
+      '. . @ . .',
+    ],
+    under: thick([
+      '_ _ X X X',
+      'X X X X X',
+      '_ _ _ _ _',
+      '_ _ _ _ _',
+      '_ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold', 'plate'],
+    tip: 'Each plate opens only the gate with the same mark (the shape in its corner). Ride your row over the void, stand on the triangle plate and step into the triangle gate: it can\'t close on you. Inside, the dot plate opens the dot gate to the exit.',
+    hints: ['plate-gate', 'thick-stack', 'mite-bump', 'pin'],
   },
   // Floor 3: keys and locks. A thick wall with one lock splits the board.
   // Bridge the void to reach the key, then walk it to the lock. 9g: the
