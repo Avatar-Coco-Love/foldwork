@@ -5,11 +5,19 @@
 // `meta.layouts`: template ids, in the order first seen.
 //
 // A meta from before 9g has no list. If that player has finished a run,
-// every layout in this build counts as found (OPEN-QUESTIONS "Layouts
-// found: existing players"): the tag is for content added from now on,
-// not for floors they have already played. A new player starts empty.
+// every layout 9g shipped (LAYOUTS_9G) counts as found (OPEN-QUESTIONS
+// "Layouts found: existing players"): the tag is for content added from
+// 9g on, not for floors they have already played. A new player starts
+// empty. The list is frozen (9h1), so a pre-9g player who updates later
+// still gets the tag on layouts added since.
 
 import { FLOOR_TEMPLATES } from './floors.js';
+
+/** The templates 9g shipped: what a pre-9g player has already played. */
+export const LAYOUTS_9G = Object.freeze([
+  'f1-bridge', 'f2-plate', 'f2-wasp', 'f3-vault', 'f3-ferry', 'f3-brute', 'f4-relay', 'f4-gatehouse',
+  'f5-sweep', 'f5-press', 'f6-drop', 'f6-twin', 'f7-pocket', 'f8-crossing', 'f8-jaws', 'f9-crane',
+]);
 
 /** Template ids that count toward the total, in template order. */
 export function layoutIds(templates = FLOOR_TEMPLATES) {
@@ -22,7 +30,7 @@ export function layoutIds(templates = FLOOR_TEMPLATES) {
  * runs, for a meta that has no list yet.
  */
 export function parseLayouts(data, runs = 0) {
-  if (!Array.isArray(data)) return runs > 0 ? layoutIds() : [];
+  if (!Array.isArray(data)) return runs > 0 ? [...LAYOUTS_9G] : [];
   return [...new Set(data.filter((id) => typeof id === 'string' && id))];
 }
 
