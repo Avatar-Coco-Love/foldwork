@@ -415,6 +415,72 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'Both Lockjaws stand on the void\'s far edge. One fold of the void row up onto them drops them both, and their keys land nearby. Then collect both keys, minding the Mite.',
     hints: ['lockjaw-guard', 'key-lock', 'thick-stack'],
   },
+  // Floor 6 (9h1): the lock goes to the guard. This Lockjaw is walled in
+  // and there's no void to drop it into, so its key only works the other
+  // way docs/03 gives: fold the lock onto it. The thick card on the left
+  // stays put (it clips), so folding the thin middle columns right carries
+  // the lock onto the Lockjaw (the key opens it as they meet; the guard is
+  // pinned under the door) and the exit lands beside it. Stand on the thin
+  // paper to ride along. The wall above the Lockjaw and the one beside it
+  // are 2-high, so no diagonal crease can clear the first: otherwise the
+  // Frog folds the Lockjaw's own paper over the lock and fights it there.
+  {
+    id: 'f6-keyhole',
+    floor: 6,
+    charges: 2,
+    rows: [
+      '# # # E # # #',
+      '. . . L . # J',
+      '. . . . . ? #',
+      '. . . . . . ?',
+      '. . . . . . .',
+      '. . . . . . .',
+      '. @ . . . . .',
+    ],
+    under: [
+      ['. . . _ _ _ #', '. . . _ _ # _', '. . . _ _ _ _', '. . . _ _ _ _', '. . . _ _ _ _', '. . . _ _ _ _', '. . . _ _ _ _'],
+      ['. . . _ _ _ _', '. . . _ _ _ _', '. . . _ _ _ _', '. . . _ _ _ _', '. . . _ _ _ _', '. . . _ _ _ _', '. . . _ _ _ _'],
+    ],
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold', 'key'],
+    tip: 'This Lockjaw is walled in, with no void to drop it into. Fold the lock onto it instead: its key opens the lock as they meet, and the exit comes along. Stand on the thin middle columns first so you ride with them.',
+    hints: ['lockjaw-guard', 'key-fold', 'thick-stack'],
+  },
+  // Floor 6 (9h1): the gauntlet. The Lockjaw stands in the only gap of a
+  // two-row wall, and its jaws open as you step up to it, so fighting it
+  // costs a bite. Fold the paper below up over it instead: pinned, it
+  // can't bite, and you walk over it. The far side is thick card, so the
+  // fold can only land on the wall rows. No lock: the lesson is the pin
+  // (`needs: pin`, proven at 1 HP with no pinning fold allowed).
+  {
+    id: 'f6-gauntlet',
+    floor: 6,
+    charges: 2,
+    rows: [
+      '. . . E . . .',
+      '. . . . . . .',
+      '. ? . . . ? .',
+      '# # # J # # #',
+      '# # # . # # #',
+      'o . . . . @ o',
+      'o o . . . o o',
+    ],
+    under: thick([
+      'X X X X X X X',
+      'X X X X X X X',
+      'X X X X X X X',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['pin'],
+    tip: 'This Lockjaw blocks the only gap, and its jaws open as you step up to it. Fold the paper below up over it instead: pinned, it can\'t bite, and you can walk right over it.',
+    hints: ['lockjaw-guard', 'pin', 'thick-stack'],
+  },
   // Floor 7: time pressure. You start in a pocket with a Spore Bloom, so
   // it counts down from the first turn, and its Mites follow you over the
   // bridge to the plate. The quick bridge (rows 5-6 up) takes a bite; fold
@@ -450,6 +516,108 @@ export const FLOOR_TEMPLATES = Object.freeze([
     needs: ['fold'],
     tip: 'The Bloom keeps sprouting Mites, so be quick. Bridging with your two rows at once takes a bite. Fold your bottom row onto the row above first, then ride the doubled paper over the void.',
     hints: ['bloom-spawn', 'plate-gate', 'thick-stack'],
+  },
+  // Floor 7 (9h1): the garden. The plate is in the Bloom's walled garden,
+  // across the void and far from the gate, so you can't hold it and walk
+  // through. Its Mites can: fold the garden over to your side (the Bloom
+  // gets a path to you and starts counting), let a Mite walk onto the
+  // plate, then lift the flap back. The Mite rides home with it, stranded
+  // on the plate, and holds the gate open for good. The exit and gate are
+  // thick card behind thick walls, so no fold covers or moves them.
+  {
+    id: 'f7-garden',
+    floor: 7,
+    charges: 2,
+    rows: [
+      'E # . . o . S',
+      'a # . . o # .',
+      '. . . . o # .',
+      '. . . . o # 1',
+      '. . . . o # .',
+      '. . . . o # .',
+      '. . . @ o . .',
+    ],
+    under: thick([
+      'X X _ _ _ _ _',
+      'X X _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'plate'],
+    tip: 'You can\'t hold the plate and walk through the gate, but a Mite can. Fold the Bloom\'s garden over to your side, let a Mite step onto the plate, then fold the garden back: stranded there, it keeps the gate open.',
+    hints: ['bloom-spawn', 'plate-gate', 'strand', 'thick-stack'],
+  },
+  // Floor 7 (9h1): sink it first. The Bloom sits on the bottom row beside
+  // a void, one row below you. Fold your row down onto the bottom row and
+  // the void lands on it: it drops through, and no more Mites come. Then
+  // fold the bottom row up over the void and walk to the plate. Crossing
+  // first carries the Bloom over with you. The plate, gate and exit are
+  // thick card. `needs` lists 'fold' and 'plate' (the plate proof runs on
+  // the enemy-free relaxed floor, 9g).
+  {
+    id: 'f7-sink',
+    floor: 7,
+    charges: 2,
+    rows: [
+      'E # . . . . .',
+      'a # . . . . .',
+      '1 . . . . . .',
+      'o o o o o o o',
+      'o o o o o o o',
+      'o o o o . . @',
+      'o o o S . . .',
+    ],
+    under: thick([
+      'X X _ _ _ _ _',
+      'X X _ _ _ _ _',
+      'X _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'plate'],
+    tip: 'Drop the Bloom before you cross. Fold your row down onto the bottom row: the void beside you lands on the Bloom and it falls through. Then fold the bottom row up over the void and head for the plate.',
+    hints: ['bloom-spawn', 'plate-gate', 'thick-stack'],
+  },
+  // Floor 7 (9h1): two Blooms, one count. They stand by the void with
+  // you between them, and both sprout on turn 3. Fold the bottom rows up
+  // over the void by then: the paper pins both Blooms (a pinned Bloom
+  // doesn't count) and carries you across. Fold later and the pair of
+  // Mites rides over with you. A plate proof doesn't hold here (fold the
+  // void rows down and a diagonal can swing the thick corner onto the
+  // emptied cells), so `needs` lists only 'fold', as f7-pocket does.
+  {
+    id: 'f7-orchard',
+    floor: 7,
+    charges: 2,
+    rows: [
+      'E # . . . . .',
+      'a # . . . . .',
+      '1 . . . . . .',
+      'o o o o o o o',
+      'o S . . . S o',
+      'o . . . . . o',
+      'o . . @ . . o',
+    ],
+    under: thick([
+      'X X _ _ _ _ _',
+      'X X _ _ _ _ _',
+      'X _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold'],
+    tip: 'Two Blooms, one count: on your third turn they sprout a pair of Mites. Fold the bottom rows up over the void before then: the paper pins both Blooms and carries you across. Wait too long and the Mites ride over with you.',
+    hints: ['bloom-spawn', 'plate-gate', 'pin', 'thick-stack'],
   },
   // Floor 8: everything at once, two charges. The F4 exit row (exit, lock,
   // gate, plate) is thick card across the void; the key sits behind a

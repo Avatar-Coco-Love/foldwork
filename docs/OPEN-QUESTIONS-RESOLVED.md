@@ -4,6 +4,30 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Template depth, F6 and F7 (9h1, 2026-11-28, Claude's choices in
+  autonomous mode, following "Content push" below). Five layouts, each a
+  lesson the floor's other templates don't give, from existing pieces:
+  - **F6:** `f6-keyhole` (fold the lock onto a walled-in Lockjaw: its
+    key opens the lock as they meet; the other use docs/03 gives a
+    Lockjaw) and `f6-gauntlet` (pin the Lockjaw in a wall's only gap and
+    walk over it; `needs: pin`, so a bite is the only other way).
+  - **F7:** `f7-garden` (a Bloom's Mite holds the plate: fold its garden
+    over, let a Mite step on the plate, lift the flap back and it stays
+    there, stranded), `f7-sink` (drop the Bloom through a void before
+    crossing) and `f7-orchard` (two Blooms sprout together on turn 3:
+    pin both with the crossing fold before then).
+  - **What's proven:** every variant solvable, a 1 HP line, `needs` with
+    diagonals, a fair opening (all five are in `FAIR_OPENINGS`), and each
+    tip's own line replayed at 1 HP with the events it promises. The
+    Bloom lessons themselves aren't `needs`: a Bloom that can reach you
+    can always be outrun or bumped, so "you must pin/drop it" can't be
+    proven; the tips and the tip-line tests carry them (as `f7-pocket`
+    does). `f7-orchard` claims only `fold`: its plate falls to a diagonal
+    swing of the thick corner, as `f7-pocket`'s does.
+  - **Layouts found for pre-9g players:** the "every layout counts as
+    found" rule (below) now uses the 16 layouts 9g shipped
+    (`LAYOUTS_9G`), so a pre-9g player who updates now still gets the
+    tag on the five new ones. Stats shows "Layouts found: n / 21".
 - Frog-proof floors (9g, 2026-11-28, Claude's choices in autonomous
   mode, following "Content push" below):
   - **Diagonal proofs** run on a relaxed floor first (no enemies; gates
@@ -29,7 +53,8 @@ Search this file for the entry you need; don't read it whole.
     engine; see PROGRESS-LOG PR 53 for what each change answers.
 - Layouts found: existing players (9g, 2026-11-28, Claude's choice): a
   meta from before 9g has no record of the layouts seen. If it has a
-  banked run, every layout in that build counts as found, so the "New
+  banked run, every layout in that build counts as found (9h1: the 16
+  that 9g shipped, a frozen list), so the "New
   layout" tag marks content added from then on (9h) rather than floors
   already played; a new player starts at 0. The tag sits on the HUD's
   message line ("✦ New layout") until the floor's first action, so it

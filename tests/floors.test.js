@@ -6,7 +6,7 @@ import { TILE } from '../src/core/tiles.js';
 import { createFloorState, act, playerOf } from '../src/core/turn.js';
 import { validateFold } from '../src/core/fold.js';
 import { solve, isPinEvent } from '../src/core/solver.js';
-import { replay } from '../src/core/replay.js';
+import { replay, decodeAction } from '../src/core/replay.js';
 import { HINTS } from '../src/core/hints.js';
 import {
   FLOOR_TEMPLATES, NEEDS, templateFloors, templatesFor, buildFloor, baseVariant, rollVariant,
@@ -60,7 +60,9 @@ test('templates: well-formed data covering floors 1–9', () => {
 // proves every one, and that each floor really needs what it teaches.
 // Phase 5 floors also prove the new enemy can always be handled without
 // taking a hit (solvable at 1 HP), though the shortest line may take one.
-const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-gatehouse', 'f5-sweep', 'f5-press', 'f6-drop', 'f6-twin', 'f7-pocket', 'f8-crossing', 'f8-jaws']);
+const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-gatehouse', 'f5-sweep', 'f5-press', 'f6-drop', 'f6-twin', 'f7-pocket', 'f8-crossing', 'f8-jaws',
+  // 9h1
+  'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard']);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -254,8 +256,10 @@ test('relaxedFloor: no enemies, gates open with a plate left, locks open with a 
 // Fair openings (9g): on the floors with logged early losses, nothing can
 // hit the player in the first FAIR_TURNS turns, whatever they do with
 // moves and waits (stepping into a void aside), on every variant. The
-// Frog (2 HP) lost f3-vault on turn 3 and f4-relay on turn 4.
-const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin'];
+// Frog (2 HP) lost f3-vault on turn 3 and f4-relay on turn 4. Every
+// template added since (9h) is held to it too.
+const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
+  'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard'];
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -292,4 +296,48 @@ test('fair openings: the check catches the pre-9g f3-vault (two Mites by the key
   // f6-twin: the plain shortest line is also a clean one.
   const twin = buildFloor(templateById('f6-twin'));
   assert.equal(solve(createFloorState(twin), PROOF).turns, solve(createFloorState({ ...twin, hp: 1 }), PROOF).turns);
+});
+
+// 9h1 (OPEN-QUESTIONS "Content push"): each new layout's tip works as
+// written, at 1 HP on the base variant, and does what the tip says.
+const TIP_LINES = [
+  // The lock folds onto the Lockjaw: its key opens it, the guard is pinned.
+  { id: 'f6-keyhole', line: 'r r fv5b u u u u u u', events: ['unlock', 'pin'] },
+  // Paper folded over the guard in the gap pins it; you walk over it.
+  { id: 'f6-gauntlet', line: 'fh6b l fh5a u u u l', events: ['pin'] },
+  // The garden folds over, a Mite opens the gate, the garden folds back.
+  { id: 'f7-garden', line: 'l fv5a u u u d fv5b u u l l u u', events: ['spawn', 'gate', 'strand'] },
+  // The void lands on the Bloom: it falls, and nothing ever sprouts.
+  { id: 'f7-sink', line: 'fh6b fh5a u l l l l l l u u', events: ['fall'], never: ['spawn'] },
+  // Folding by turn 3 pins both Blooms before they sprout.
+  { id: 'f7-orchard', line: 'l l fh5a u l u u', events: ['pin', 'pin'], never: ['spawn'] },
+];
+
+for (const { id, line, events, never = [] } of TIP_LINES) {
+  test(`template ${id}: the tip's line wins at 1 HP (${events.join(', ')})`, () => {
+    const r = replay(createFloorState({ ...buildFloor(templateById(id)), hp: 1 }), line.split(' '));
+    assert.deepEqual(r.refused, []);
+    assert.equal(r.state.status, 'won');
+    let s = createFloorState({ ...buildFloor(templateById(id)), hp: 1 });
+    const seen = [];
+    for (const code of line.split(' ')) {
+      const step = act(s, decodeAction(code));
+      s = step.state;
+      seen.push(...step.events.map((e) => e.type));
+    }
+    for (const type of new Set(events)) {
+      assert.ok(seen.filter((t) => t === type).length >= events.filter((t) => t === type).length, `${id}: ${type}`);
+    }
+    for (const type of never) assert.ok(!seen.includes(type), `${id}: no ${type}`);
+  });
+}
+
+test('template f7-orchard: folding after the Blooms sprout carries their Mites over with you', () => {
+  const s = createFloorState(buildFloor(templateById('f7-orchard')));
+  const r = replay(s, ['w', 'w', 'w', 'fh5a']);
+  const { w } = r.state.board;
+  const mites = r.state.board.cells.map((c, i) => ({ top: c.layers[c.layers.length - 1], row: Math.floor(i / w) }))
+    .filter(({ top }) => top && top.creature && top.creature.kind === 'mite');
+  assert.equal(mites.length, 2);
+  assert.ok(mites.every((m) => m.row <= 4), 'the Mites rode the fold up with you');
 });

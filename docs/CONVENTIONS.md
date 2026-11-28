@@ -81,11 +81,14 @@ working. Read this at the start of every conversation (after
   a thick exit row, lock or pillar can't move or be landed on.
 - Fair openings: floors with enemies near the start go in
   `FAIR_OPENINGS` (`tests/floors.test.js`): no hit in the first 3 turns
-  of any move/wait line.
+  of any move/wait line. Every new template (9h on) goes in it, and in
+  `TIP_LINES`: its tip's own line, replayed at 1 HP, with the events the
+  tip promises.
 - Seen layouts → `meta.layouts` (`core/layouts.js`: `seeLayout`,
   `layoutsFound`); the floor screen tags a fresh one through
   `ctx.seeLayout` and `hud.setTag`. Every `FLOOR_TEMPLATES` entry counts
-  toward "Layouts found".
+  toward "Layouts found". A pre-9g meta counts `LAYOUTS_9G` as found
+  (frozen; never add to it).
 - A template too big to solve carries a stored `line` (replay codes);
   `checkFloor` replays it. Keep it to one variant.
 - Bosses → def flag `boss` + `core/boss.js`; a boss's own fold goes

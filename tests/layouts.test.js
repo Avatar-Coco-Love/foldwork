@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
-  layoutIds, parseLayouts, isNewLayout, seeLayout, layoutsFound,
+  layoutIds, parseLayouts, LAYOUTS_9G, isNewLayout, seeLayout, layoutsFound,
 } from '../src/core/layouts.js';
 import { FLOOR_TEMPLATES } from '../src/core/floors.js';
 import { createMeta, parseMeta, bankScraps } from '../src/core/meta.js';
@@ -43,8 +43,11 @@ test('layouts: kept through storage; unknown ids kept but not counted; broken li
 test('layouts: a meta from before 9g counts every layout as found once a run is banked', () => {
   // OPEN-QUESTIONS "Layouts found: existing players".
   const old = parseMeta({ v: 1, scraps: 4, earned: 40, runs: 15, unlocks: {}, daily: {} });
-  assert.deepEqual(old.layouts, layoutIds());
+  assert.deepEqual(old.layouts, [...LAYOUTS_9G]);
   assert.equal(isNewLayout(old, 'f5-press'), false);
+  // Layouts added since 9g (9h1 on) are still new to them.
+  assert.equal(isNewLayout(old, 'f7-garden'), true);
+  assert.ok(LAYOUTS_9G.every((id) => layoutIds().includes(id)), 'every 9g layout is still a template');
   assert.deepEqual(parseMeta({ v: 1, scraps: 0, earned: 0, runs: 0 }).layouts, []);
   // A new player's empty list stays empty after banking runs.
   assert.deepEqual(parseMeta(bankScraps(createMeta(), 5)).layouts, []);
@@ -54,5 +57,7 @@ test('stats: "Layouts found: n / total" in the totals', () => {
   assert.equal(found(createMeta()), `0 / ${TOTAL}`);
   const meta = seeLayout(seeLayout(createMeta(), 'f1-bridge').meta, 'f2-wasp').meta;
   assert.equal(found(meta), `2 / ${TOTAL}`);
-  assert.equal(found(parseMeta({ v: 1, runs: 2 })), `${TOTAL} / ${TOTAL}`);
+  assert.equal(found(parseMeta({ v: 1, runs: 2 })), `${LAYOUTS_9G.length} / ${TOTAL}`);
+  // A template added later (9h1) counts with no other change.
+  assert.equal(found(seeLayout(createMeta(), 'f7-orchard').meta), `1 / ${TOTAL}`);
 });
