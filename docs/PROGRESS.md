@@ -1,7 +1,8 @@
 # Foldwork — Progress Log
 
 **Start every new conversation here**, then read `docs/CONVENTIONS.md`.
-One PR per conversation keeps context small. At the end of each
+Autonomous mode (CLAUDE.md, since 2026-11-28): up to 3 PRs per
+conversation, each merged by Claude once tests and CI are green. At the end of each
 conversation, update this file in the same PR, and add a player-facing
 entry at the top of `src/core/changelog.js` (that entry is the version
 bump: `0.<phase>.<n>`, see its header).
