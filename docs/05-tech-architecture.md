@@ -68,7 +68,7 @@
 - Floors are built from handcrafted templates: board layout, key/door/plate relationships, and anchor spots for enemies and relics.
 - Seeded variation: mirror/rotate the template, jitter enemy placement among allowed anchors, vary void and wall positions within template-defined options.
 - **Solver:** a BFS/IDDFS search over (board state, player position, charges) that confirms at least one solution exists within fold charges. Reject and reroll variations that fail. Cap search depth for performance, and precompute validated variants if needed.
-  - Built (3b): BFS over `act()` (`core/solver.js`), deduped by a state key. Variants are finite, so the test suite enumerates every variant of every template and proves it solvable, and that it needs what it teaches (`needs`: fold, key, plate). Runtime then picks any variant instantly. Templates with too many variants to enumerate set `checkAtRuntime` and are solved (capped) and rerolled at floor start.
+  - Built (3b): BFS over `act()` (`core/solver.js`), deduped by a state key. Variants are finite, so the test suite enumerates every variant of every template and proves it solvable, and that it needs what it teaches (`needs`: fold, key, plate, pin), with diagonal creases allowed (9g; a relaxed, enemy-free search first keeps that inside the caps). Runtime then picks any variant instantly. Templates with too many variants to enumerate set `checkAtRuntime` and are solved (capped) and rerolled at floor start.
   - Layout anchors: a 3-high stack can't take a landing and can only fold onto an empty cell, so templates use "thick" stacks to pin parts of a puzzle in place.
 - Daily seed: seed derived from the UTC date (`YYYY-MM-DD`), so everyone gets the same run.
 

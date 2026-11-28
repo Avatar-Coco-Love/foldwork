@@ -132,7 +132,10 @@ export const FLOOR_TEMPLATES = Object.freeze([
     hints: ['wasp-sting', 'plate-gate', 'thick-stack'],
   },
   // Floor 3: keys and locks. A thick wall with one lock splits the board.
-  // Bridge the void to reach the key, then walk it to the lock.
+  // Bridge the void to reach the key, then walk it to the lock. 9g: the
+  // exit row is thick card too, so no diagonal crease can carry the exit
+  // over the wall; the Mites wait across the void (they used to start
+  // beside the key and could hit twice before the first fold).
   {
     id: 'f3-vault',
     floor: 3,
@@ -140,13 +143,13 @@ export const FLOOR_TEMPLATES = Object.freeze([
     rows: [
       '% . . E . %',
       '# # L # # #',
-      '. . . . . .',
+      '? . . . . ?',
       'o o o o o o',
-      '? . k . . ?',
+      '. . k . . .',
       '. . . @ . .',
     ],
     under: thick([
-      '_ _ _ _ _ _',
+      'X X X X X X',
       'X X _ X X X',
       '_ _ _ _ _ _',
       '_ _ _ _ _ _',
@@ -157,11 +160,13 @@ export const FLOOR_TEMPLATES = Object.freeze([
     vary: { '%': ['.', '#'] },
     enemies: [{ kind: 'mite', count: 2 }],
     needs: ['fold', 'key'],
-    tip: 'Pick up the key on your side first. Then ride your row across the void (drag from your tile up across its edge) and walk the key into the lock.',
+    tip: 'Pick up the key on your side first: the Mites can\'t cross until you bridge. Then ride your row across the void (drag from your tile up across its edge); paper landing on a Mite pins it. Walk the key into the lock.',
     hints: ['key-lock', 'thick-stack'],
   },
   // Floor 3 (alternate): the key is across the void at the top. Fold it
   // over to your side, then carry it down to the lock in the thick wall.
+  // 9g: the lock and the exit row are thick card as well, so a diagonal
+  // crease can't cover the lock or swing the exit out from behind it.
   {
     id: 'f3-ferry',
     floor: 3,
@@ -179,8 +184,8 @@ export const FLOOR_TEMPLATES = Object.freeze([
       '_ _ _ _ _ _',
       '_ _ _ _ _ _',
       '_ X _ _ _ _',
-      'X X X X _ X',
-      '_ _ _ _ _ _',
+      'X X X X X X',
+      'X X X X X X',
     ]),
     transforms: ['id', 'flipH'],
     enemies: [{ kind: 'mite', count: 1 }],
@@ -191,7 +196,7 @@ export const FLOOR_TEMPLATES = Object.freeze([
   // Floor 3 (alternate): the Card Brute waits by the lock across the void.
   // The quick bridge (fold the bottom two rows up) would land on it, and
   // it's too heavy to pin, so the bridge takes two folds; then slip past
-  // it while it rests.
+  // it while it rests. 9g: thick exit row, as on f3-vault.
   {
     id: 'f3-brute',
     floor: 3,
@@ -205,7 +210,7 @@ export const FLOOR_TEMPLATES = Object.freeze([
       '. . . @ . .',
     ],
     under: thick([
-      '_ _ _ _ _ _',
+      'X X X X X X',
       'X X _ X X X',
       '_ _ _ _ _ _',
       '_ _ _ _ _ _',
@@ -222,16 +227,18 @@ export const FLOOR_TEMPLATES = Object.freeze([
   // exit, lock and gate in a line with the plate beside the gate. Cross
   // the void for the key, then hold the plate, slip through the gate and
   // unlock the exit. Every fold makes the Creaseling slide along the
-  // crease toward you, so pick creases that leave it behind.
+  // crease toward you, so pick creases that leave it behind. 9g: every
+  // anchor is across the void (the one on your side could hit you before
+  // your first fold).
   {
     id: 'f4-relay',
     floor: 4,
     charges: 2,
     rows: [
       '? . . k . ?',
-      '. . . . . .',
-      'o o o o o o',
       '. . ? . . .',
+      'o o o o o o',
+      '. . . . . .',
       '# # # . . .',
       'E L a 1 @ .',
     ],
@@ -282,7 +289,9 @@ export const FLOOR_TEMPLATES = Object.freeze([
   // bottom row you have to cross, and the Creaseling waits by the bridge.
   // Step down, then fold row 4 onto row 5: you ride it, the paper pins the
   // Wasp, and the emptied row cuts the Creaseling off. Walk the row and
-  // bridge the void with what's left.
+  // bridge the void with what's left. 9g: the far row is thick card but
+  // for the exit's column, so a diagonal crease can't ferry you from the
+  // corner past both enemies.
   {
     id: 'f5-sweep',
     floor: 5,
@@ -297,7 +306,7 @@ export const FLOOR_TEMPLATES = Object.freeze([
     ],
     under: thick([
       'X X X X X X',
-      '_ _ _ _ _ _',
+      '_ X X X X X',
       '_ _ _ _ _ _',
       '_ _ _ X _ _',
       '_ _ _ _ _ _',
@@ -312,7 +321,9 @@ export const FLOOR_TEMPLATES = Object.freeze([
   // a Wasp watches your side of the void and a Brute the far side. One
   // fold of row 4 down onto row 5 pins both row-mates, and the doubled
   // paper you ride stands taller than the Wasp, so it can't see you on
-  // the walk to the bridge.
+  // the walk to the bridge. 9g: the far row is thick card but for the
+  // exit's column, and thick pillars end the Wasp's row, so a diagonal
+  // crease from your corner can't bridge the void past your row-mates.
   {
     id: 'f5-press',
     floor: 5,
@@ -321,15 +332,15 @@ export const FLOOR_TEMPLATES = Object.freeze([
       'E # # # # #',
       '. . . . B .',
       'o o o o o o',
-      '. . . W . .',
+      '# . . W . #',
       '. . . . . .',
       '. m . . C @',
     ],
     under: thick([
       'X X X X X X',
+      '_ X X X X X',
       '_ _ _ _ _ _',
-      '_ _ _ _ _ _',
-      '_ _ _ _ _ _',
+      'X _ _ _ _ X',
       '_ _ _ _ _ _',
       '_ _ _ _ _ _',
     ]),
@@ -373,7 +384,9 @@ export const FLOOR_TEMPLATES = Object.freeze([
   },
   // Floor 6 (alternate): two locks in a row, two Lockjaws, two keys. Both
   // guards stand on the void's far edge, so the right bridging fold drops
-  // them both; then collect both keys while dealing with the Mite.
+  // them both; then collect both keys while dealing with the Mite. 9g: the
+  // guards stand one tile further in, so their keys land beside you and
+  // the Mite arrives after you have them, not as you land.
   {
     id: 'f6-twin',
     floor: 6,
@@ -383,7 +396,7 @@ export const FLOOR_TEMPLATES = Object.freeze([
       '# # # L # # #',
       '? . . . . . ?',
       '. . . . . . .',
-      '. J . . . J .',
+      '. . J . J . .',
       'o o o o o o o',
       '. . . @ . . .',
     ],
@@ -555,7 +568,10 @@ function thick(mask) {
  * What a floor teaches, as checks: each turns a built floor into the same
  * floor without that tool (or solver options that forbid it). If that
  * version can still be won, the tool isn't needed and the floor doesn't
- * teach it.
+ * teach it. The checks run with diagonal creases allowed (9g, OPEN-QUESTIONS
+ * "Content push": the Frog folds diagonally, so a lesson must hold for her
+ * too). `relax: false` marks a check that is about enemies, so the cheaper
+ * enemy-free search (relaxedFloor) can't stand in for it.
  */
 export const NEEDS = Object.freeze({
   fold: (built) => ({ built, solveOpts: { noFolds: true } }),
@@ -569,8 +585,39 @@ export const NEEDS = Object.freeze({
   // Pinning and stranding as the intended solution (docs/03 F5): with no
   // hit to spare, the floor can't be won without a fold that pins, strands
   // or void-drops an enemy.
-  pin: (built) => ({ built: { ...built, hp: 1 }, solveOpts: { noPins: true } }),
+  pin: (built) => ({ built: { ...built, hp: 1 }, solveOpts: { noPins: true }, relax: false }),
 });
+
+/** The same floor with diagonal creases allowed (the Frog's rules). */
+export function withDiagonals(built) {
+  return { ...built, rules: { ...(built.rules || {}), diagonal: true } };
+}
+
+/**
+ * A looser version of a floor for proving it can't be won (9g): every
+ * enemy is gone; when any plate is left, every gate is plain floor (always
+ * open); when any key is left (on the floor or held by an enemy), every
+ * lock is an open door. The player can do everything here they could do on
+ * the real floor (enemies only ever block, hurt, hold plates or carry
+ * keys), so if this can't be won, neither can the real one. It is a much
+ * smaller search (no enemy positions or HP), which keeps diagonal proofs
+ * inside the caps. Not for checks about enemies (`pin`).
+ */
+export function relaxedFloor(built) {
+  const layers = built.board.cells.flatMap((c) => c.layers);
+  const plates = layers.some((l) => l.tile === TILE.PLATE);
+  const keys = layers.some((l) => l.item === ITEM.KEY)
+    || built.enemies.some((e) => (e.item !== undefined ? e.item === ITEM.KEY : creatureDef(e.kind).carry === ITEM.KEY));
+  const open = (l) => {
+    if (plates && (l.tile === TILE.GATE || l.tile === TILE.GATE_OPEN)) {
+      const { link, ...rest } = l;
+      return { ...rest, tile: TILE.FLOOR };
+    }
+    if (keys && l.tile === TILE.LOCK) return { ...l, tile: TILE.DOOR };
+    return l;
+  };
+  return { ...withLayers(built, open), enemies: [] };
+}
 
 function withLayers(built, fn) {
   const cells = built.board.cells.map((c) => ({ layers: c.layers.map(fn) }));
@@ -661,15 +708,31 @@ export function allVariants(template) {
  * template's `needs` essential. Returns { ok, solution, reason }; reason is
  * 'unsolvable', 'capped' (not proven either way) or 'needless:<id>'.
  */
-export function checkFloor(built, solveOpts = RUNTIME_SOLVE, { needs = true } = {}) {
+export function checkFloor(built, solveOpts = RUNTIME_SOLVE, { needs = true, diagonal = true } = {}) {
   const solution = built.template.line ? replayLine(built) : solve(createFloorState(built), solveOpts);
   if (!solution.solvable) return { ok: false, solution, reason: solution.capped ? 'capped' : 'unsolvable' };
   for (const id of needs ? built.template.needs || [] : []) {
-    const without = NEEDS[id](built);
-    const result = solve(createFloorState(without.built), { ...solveOpts, ...without.solveOpts });
-    if (result.solvable || result.capped) return { ok: false, solution, reason: `needless:${id}` };
+    if (!needHolds(built, id, solveOpts, { diagonal })) return { ok: false, solution, reason: `needless:${id}` };
   }
   return { ok: true, solution, reason: null };
+}
+
+/**
+ * Whether the floor can't be won without need `id` (NEEDS), with diagonal
+ * creases allowed unless `diagonal` is false. The enemy-free relaxedFloor
+ * is tried first: when it can't be won, the floor can't; otherwise (it can,
+ * or it ran past the caps) the full floor is searched.
+ */
+export function needHolds(built, id, solveOpts = RUNTIME_SOLVE, { diagonal = true } = {}) {
+  const without = NEEDS[id](built);
+  const floor = diagonal ? withDiagonals(without.built) : without.built;
+  const opts = { ...solveOpts, ...without.solveOpts };
+  if (without.relax !== false) {
+    const loose = solve(createFloorState(relaxedFloor(floor)), opts);
+    if (!loose.solvable && !loose.capped) return true;
+  }
+  const result = solve(createFloorState(floor), opts);
+  return !result.solvable && !result.capped;
 }
 
 /**
