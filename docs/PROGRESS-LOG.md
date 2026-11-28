@@ -3,6 +3,46 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 53: Phase 9g, Frog-proof and fair floors
+- Diagonal proofs: `checkFloor` proves each `needs` with diagonal creases
+  allowed (`needHolds`, `withDiagonals`; `{ diagonal: false }` for the
+  old check). The full diagonal search ran past the caps on 7 templates,
+  so each check first tries `relaxedFloor` (no enemies; gates open while
+  a plate is left, locks open while a key is left): a superset of the
+  player's options, so "can't win there" proves "can't win". `pin` opts
+  out (`relax: false`). The full `npm test` got faster: about 1.5 min
+  here (was about 2.4).
+- With diagonals, 5 templates lost a lesson; retrofitted with thick card
+  and walls (no tile or rule changes): `f3-vault` and `f3-brute` thick
+  exit row (two diagonals swung the exit onto the lock's row);
+  `f3-ferry` thick lock and exit row; `f5-sweep` far row thick but the
+  exit column (a corner diagonal ferried you past both enemies);
+  `f5-press` the same plus thick pillars ending row 3 (it was 3 turns
+  with the Frog). `f4-gatehouse` already held: its 11-turn Frog line
+  still opens the lock, then holds the plate (the diagonal only fetches
+  the key in one fold), so it is re-proven, not changed (OPEN-QUESTIONS
+  "Frog-proof floors").
+- Fair openings: the losses couldn't be fetched (no `FOLDWORK_READ_KEY`
+  in this session), so they were rebuilt from the layouts with the turn
+  engine. `f3-vault`: following the tip (key first, "u l"), both Mites
+  reach you, and the 2-HP Frog dies on turn 3, as logged; the Mites now
+  wait across the void. `f4-relay`: the Creaseling anchor on your side
+  could hit by turn 2; it moved across the void. `f6-twin`: nothing hits
+  early, but the Mite met you at the first key right after the drop
+  fold; the Lockjaws stand one tile further in, so the keys land beside
+  you and the shortest line is clean. Test: no hit in the first 3 turns
+  of any move/wait line, every variant (`FAIR_OPENINGS`).
+- "New layout": `core/layouts.js` (`seeLayout`, `layoutsFound`),
+  `meta.layouts` (template ids seen; a pre-9g meta with banked runs counts
+  every current layout as found). The floor HUD shows "✦ New layout" on
+  the message line (`hud.setTag`) until the first action; `ctx.seeLayout`
+  (main.js) saves it, dev runs don't. Stats & History totals: "Layouts
+  found n / 16". Checked in headless Chromium (phone): tag on a new run's
+  floor 1, gone after Wait, saved in the meta.
+- Tests: diagonal needs (the pre-9g vault fails), `relaxedFloor`, fair
+  openings, layouts and the Stats row (tests/layouts.test.js).
+- Changelog 0.9.10.
+
 ### PR 52: Phase 9j, Send Feedback / Report a Bug, Privacy page
 - User's choices (all the recommended ones; OPEN-QUESTIONS "Send
   Feedback / Report a Bug"): Settings › About row and a pause menu entry;

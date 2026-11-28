@@ -4,6 +4,38 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Template depth, F3 to F5 (9h3, 2026-11-28, Claude's choices in
+  autonomous mode, following "Content push" below). Five layouts from
+  existing pieces, each a lesson its floor's others don't give:
+  - **F3:** `f3-locks` (two locks, one key each: the key on your side opens
+    the room, the key inside opens the exit). The Card Brute waits where
+    the bridge lands; at 1 HP you land away from it. Either key alone
+    can't win (test).
+  - **F4:** `f4-pen` (the plate is in the Creaseling's pen, out of reach:
+    any level fold made from the gate's column slides it onto the plate,
+    and penned, it holds the gate for good) and `f4-lift` (the only fold
+    that brings the key lays a flap over the plate; lift the flap back to
+    clear it). `f4-lift` uses a Mite, not a Creaseling: a Creaseling
+    rides over with the key and its slide puts it beside you on that small
+    near side, so no clean line existed. F4 keeps its Creaseling lesson in
+    `f4-pen`, `f4-relay` and `f4-gatehouse`.
+  - **F5** (`needs: pin`): `f5-sink` (a Wasp holds the only gap; fold the
+    edge column so its void drops the Wasp, lift the flap back to close
+    the hole, then bridge: 3 charges) and `f5-crossfire` (two Wasps watch
+    the far row from both ends; the deep ride pins both). The Card Brute
+    can't carry a `pin` lesson: it is slow enough to beat by bumping at
+    1 HP, so "you must drop it" can't be proven; and Mites leave any gap
+    they start in.
+  - **New hint** `lift-flap` (on start, on `f4-lift` and `f5-sink`): the
+    only lift hint was the Crane's.
+  - **Thick card by search:** the diagonal bypasses were closed with the
+    fewest extra sheets a search over stack heights found (a doubled tile
+    below the gate on `f4-pen`, doubled edge tiles on `f5-sink`, a doubled
+    void in the corner of `f5-crossfire`), each kept only if the tip's
+    line still wins at 1 HP.
+  - **What's proven:** as 9h1 (every variant, `needs` with diagonals, a
+    1 HP line, fair openings, the tip's line). Stats shows "Layouts
+    found: n / 31".
 - Template depth, F1 and F2 (9h2, 2026-11-28, Claude's choices in
   autonomous mode, following "Content push" below). Five gentle layouts,
   one mechanic each, from existing pieces:
