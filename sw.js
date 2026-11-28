@@ -16,7 +16,7 @@
 // index.html and src/main.js. `node tools/shell-files.js` prints it;
 // tests/offline.test.js fails when it's out of date.
 
-const VERSION = '0.9.9';
+const VERSION = '0.9.10';
 const CACHE_PREFIX = 'foldwork-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -42,6 +42,7 @@ const SHELL = [
   'src/core/foldHistory.js',
   'src/core/hintLine.js',
   'src/core/hints.js',
+  'src/core/layouts.js',
   'src/core/maps.js',
   'src/core/meta.js',
   'src/core/relics.js',
