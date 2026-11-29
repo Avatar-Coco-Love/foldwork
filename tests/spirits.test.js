@@ -13,7 +13,7 @@ const HOOKS = ['gain', 'setup', 'rules'];
 const diag = { type: 'fold', fold: { axis: 'd', index: 4, side: 'before' } }; // 5x5 main diagonal
 
 test('spirits: defs are well-formed data', () => {
-  assert.deepEqual(Object.keys(SPIRIT_DEFS), ['fox', 'frog', 'turtle', 'crab']);
+  assert.deepEqual(Object.keys(SPIRIT_DEFS), ['fox', 'frog', 'turtle', 'crab', 'heron']);
   for (const [id, def] of Object.entries(SPIRIT_DEFS)) {
     assert.equal(def.id, id);
     assert.ok(def.name && def.perk && def.glyph, id);
@@ -27,7 +27,7 @@ test('spirits: defs are well-formed data', () => {
 });
 
 test('spirits: a run starts with the spirit\'s HP; no spirit keeps 3', () => {
-  for (const [id, hp] of [['fox', 3], ['frog', 2], ['turtle', 4]]) {
+  for (const [id, hp] of [['fox', 3], ['frog', 2], ['turtle', 4], ['crab', 3], ['heron', 3]]) {
     const run = createRun({ seed: 's', spirit: id });
     assert.deepEqual([run.spirit, run.hp, run.maxHp], [id, hp, hp]);
     assert.equal(runTag(run).spirit, id);
@@ -49,6 +49,9 @@ test('spirits: perks reach the floor through floorSetupFor', () => {
   assert.equal(floor('turtle', ['spring-crease']).rules.undoDepth, 2);
   assert.deepEqual([playerOf(floor('turtle')).hp, playerOf(floor('frog')).maxHp], [4, 2]);
   assert.equal(floor(null).rules.diagonal, false);
+  assert.equal(floor('heron').rules.pinDamage, 1);
+  assert.equal(floor('heron', ['sharp-edge']).rules.pinDamage, 1);
+  assert.equal(floor(null).rules.pinDamage, 0);
   // A telemetry loadout rebuilds the same floor (tools/replay-check.js).
   const loadout = { spirit: 'frog', relics: [], hp: 2, maxHp: 2 };
   assert.equal(createFloorState(floorSetupFor(loadout, setup)).rules.diagonal, true);
@@ -103,7 +106,7 @@ test('solver: diagonal candidates only with rules.diagonal; Frog floors stay win
 });
 
 test('offers skip relics the spirit already covers', () => {
-  for (const [spirit, covered] of [['frog', 'diagonal-crease'], ['turtle', 'spring-crease']]) {
+  for (const [spirit, covered] of [['frog', 'diagonal-crease'], ['turtle', 'spring-crease'], ['heron', 'sharp-edge']]) {
     for (let n = 0; n < 40; n++) {
       const run = createRun({ seed: `cover-${n}`, spirit });
       assert.ok(!rollOffer(run, 1).relics.includes(covered), `${spirit} seed ${n}`);
@@ -141,4 +144,18 @@ test('crab: lifting a flap back takes no turn; a new fold still does', () => {
   assert.equal(both.uses.echo, 0);
   const echoFirst = act(act(createFloorState({ board: createBoard(5, 5), charges: 3, rules: { quickLifts: true, echoFolds: 2 } }), fold).state, lift).state;
   assert.equal(echoFirst.uses.echo, 1);
+});
+
+// S2: the Heron's folds spear what they pin (rules.pinDamage 1): a pinned
+// Mite (1 HP) is gone; without the perk it is only pinned.
+test('heron: an enemy your fold pins takes 1 damage', () => {
+  const fold = { type: 'fold', fold: { axis: 'v', index: 1, side: 'after' } }; // the right flap lands on col 0
+  const start = (rules = {}) => createFloorState({
+    board: createBoard(5, 5), player: { col: 2, row: 4 }, charges: 2, rules, enemies: [{ kind: 'mite', col: 0, row: 0 }],
+  });
+  const heron = act(start(spiritDef('heron').hooks.rules({ pinDamage: 0 })), fold);
+  assert.equal(heron.ok, true);
+  assert.equal(findCreature(heron.state.board, 'mite-0'), null, 'speared');
+  const plain = act(start(), fold);
+  assert.ok(findCreature(plain.state.board, 'mite-0'), 'only pinned');
 });

@@ -53,7 +53,7 @@ A giant paper crane that refolds the arena itself. The player must out-fold it.
 | Frog | 2 | Diagonal creases unlocked from the start. |
 | Turtle | 4 | Can undo the last two folds for free instead of one. |
 | Crab | 3 | Lifting a flap back is instant: enemies don't get a turn (S1). |
-| Heron | 2 | Pocket Fold's one-lane folds from the start (S2, planned). |
+| Heron | 3 | An enemy your fold pins takes 1 damage (S2; OPEN-QUESTIONS "Heron rework"). |
 
 - Fox is available from the start; Frog and Turtle unlock early using paper scraps (cheap).
 - Crab (60 scraps) and Heron (80) are the two new spirits (S0, OPEN-QUESTIONS "New spirits"); Rabbit (free first step) and Koi (Scout's Eye) stay ideas.

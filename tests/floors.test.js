@@ -93,8 +93,9 @@ for (const template of FLOOR_TEMPLATES) {
 // lesson (`needs`) still holds with the spirit's own rules on, diagonals
 // only when the spirit has them (relic combos are not proven, as with
 // Echo Fold: the Crab with Diagonal Crease can skip f5-sink's pin). Boss
-// arenas keep their stored lines. S1: the Crab's instant lifts.
-const SPIRIT_RULES = { crab: { quickLifts: true } };
+// arenas keep their stored lines. S1: the Crab's instant lifts; S2: the
+// Heron's spearing pins.
+const SPIRIT_RULES = { crab: { quickLifts: true }, heron: { pinDamage: 1 } };
 for (const template of FLOOR_TEMPLATES.filter((t) => (t.needs || []).length && !t.line)) {
   for (const [spirit, rules] of Object.entries(SPIRIT_RULES)) {
     test(`template ${template.id}: still needs ${template.needs.join(' + ')} as the ${spirit}`, () => {
@@ -106,6 +107,25 @@ for (const template of FLOOR_TEMPLATES.filter((t) => (t.needs || []).length && !
     });
   }
 }
+// ...and the arenas' stored lines still beat the Crane with each spirit's
+// rules on. An instant lift (the Crab) is followed by a Wait, which gives
+// the enemies the turn the lift used to take.
+test('templates: every boss arena\'s stored line still wins as each new spirit', () => {
+  for (const t of FLOOR_TEMPLATES.filter((t) => t.line)) {
+    for (const [spirit, rules] of Object.entries(SPIRIT_RULES)) {
+      const built = buildFloor(t);
+      let state = createFloorState({ ...built, hp: 1, rules: { ...(built.rules || {}), ...rules } });
+      for (const action of t.line.map(decodeAction)) {
+        if (state.status !== 'playing') break;
+        const r = act(state, action);
+        assert.ok(r.ok, `${t.id} as the ${spirit}: ${r.reason}`);
+        state = r.state;
+        if (state.status === 'playing' && r.events.some((e) => e.type === 'echo' && e.lift)) state = act(state, { type: 'wait' }).state;
+      }
+      assert.equal(state.status, 'won', `${t.id} as the ${spirit}`);
+    }
+  }
+});
 
 // The boss arenas (6a; 9h4 added three): each stored line wins by killing
 // the Crane, with no hit taken, so at any HP; every hit is a fold (no-fold
