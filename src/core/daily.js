@@ -145,6 +145,7 @@ export function dailyResultText(rec) {
   if (rec.outcome === 'won') return 'Won';
   if (rec.outcome === 'lost') return `Torn on floor ${rec.floor}`;
   if (rec.outcome === 'abandoned') return `Given up on floor ${rec.floor}`;
+  if (rec.outcome === 'endless') return `Endless: loop ${rec.loop}, floor ${rec.floor}`;
   return 'Not finished';
 }
 

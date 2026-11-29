@@ -4,6 +4,20 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Endless records (E3, PR 67, 2026-11-29, Claude's choice (creative
+  lead)): how an endless end counts in Stats & History.
+  - Not a run, win or loss (the Crane win already counted), but its
+    floors, fold kills and Cranes since the win join the totals (Great
+    Crane beaten counts every Crane), and "Endless runs" counts them.
+  - **Deepest** compares loop, then floor; a loss counts the floor it
+    was lost on, End here the last loop's floor 9. Kept overall (with
+    spirit, twists held and date) and per spirit (By spirit row).
+  - Endless ends go in Recent runs (outcome `endless`). Abandoning an
+    endless run still records nothing.
+  - `run.end` dv 2 adds `endless` (null or `{ loop, floor, twists }`);
+    the Privacy page says how far each run got is sent. `session.start`'s
+    meta summary is unchanged.
+  - A records feature counts as new to play: version 1.3.0.
 - Endless twists build (E2, PR 66, 2026-11-29, Claude's choice
   (creative lead)): what the E0 spec left open.
   - **Taking a twist is how a loop begins** while any are left (no
