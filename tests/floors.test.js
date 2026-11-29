@@ -66,7 +66,9 @@ const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-ga
   // 9h2
   'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks',
   // 9h3
-  'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire']);
+  'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire',
+  // 9h4
+  'f8-twofold', 'f8-paperweight']);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -265,7 +267,8 @@ test('relaxedFloor: no enemies, gates open with a plate left, locks open with a 
 const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard',
   'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks',
-  'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire'];
+  'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire',
+  'f8-twofold', 'f8-paperweight'];
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -342,6 +345,11 @@ const TIP_LINES = [
   { id: 'f5-sink', line: 'r r r fv5a fv5b r fh5a u u u u l l l', events: ['fall'], never: ['damage', 'pin'] },
   // The deep ride lands on the Wasps' row and pins both.
   { id: 'f5-crossfire', line: 'l fh4a u u', events: ['pin', 'pin'], never: ['damage'] },
+  // 9h4, floor 8.
+  // One fold drops the Lockjaw and slides the Creaseling onto the plate.
+  { id: 'f8-twofold', line: 'l l l fh5a r r r r u u u', events: ['fall', 'slide', 'gate', 'unlock'], never: ['damage'] },
+  // The Brute steps onto the plate as you reach the gate (checked below).
+  { id: 'f8-paperweight', line: 'u l u r fh6a d fh4a u u l l l', events: ['fold', 'fold', 'gate', 'unlock'], never: ['damage'] },
 ];
 
 for (const { id, line, events, never = [] } of TIP_LINES) {
@@ -418,4 +426,27 @@ test('template f4-lift: the key\'s fold covers the plate, and lifting it back cl
 test('template f5-crossfire: bridging and walking up the far row gets you stung', () => {
   const r = replay(createFloorState({ ...buildFloor(templateById('f5-crossfire')), hp: 3 }), 'l fh5a u u u u'.split(' '));
   assert.ok(playerOf(r.state).hp < 3);
+});
+
+// 9h4: what the F8 tips say happens, happens.
+test('template f8-twofold: one fold from the plate\'s side drops the Lockjaw and pens the Creaseling on the plate', () => {
+  const at = (line) => replay(createFloorState(buildFloor(templateById('f8-twofold'))), line.split(' ')).state;
+  const wrong = at('fh5a');
+  assert.ok(!topLayer(wrong.board, 0, 0).creature, 'folded from the start column: no slide');
+  assert.equal(topLayer(wrong.board, 4, 1).tile, TILE.GATE);
+  const right = at('l l l fh5a');
+  assert.equal(topLayer(right.board, 0, 0).creature.kind, 'creaseling');
+  assert.equal(topLayer(right.board, 4, 1).tile, TILE.GATE_OPEN);
+  assert.ok(!right.board.cells.some((c) => c.layers.some((l) => l.creature && l.creature.kind === 'lockjaw')), 'the Lockjaw dropped');
+  const later = at('l l l fh5a r r r r u');
+  assert.equal(topLayer(later.board, 0, 0).creature.kind, 'creaseling', 'penned, it stays on the plate');
+});
+
+test('template f8-paperweight: the Brute holds the plate as you reach the gate; a one-fold bridge is too early', () => {
+  const built = buildFloor(templateById('f8-paperweight'));
+  const s = replay(createFloorState(built), 'u l u r fh6a d fh4a u u'.split(' ')).state;
+  assert.equal(topLayer(s.board, 5, 0).creature.kind, 'brute', 'the Brute is on the plate');
+  assert.equal(topLayer(s.board, 2, 0).tile, TILE.GATE_OPEN);
+  const quick = replay(createFloorState({ ...built, hp: 1 }), 'l u fh5a u u r u u'.split(' ')).state;
+  assert.equal(quick.status, 'lost', 'it passed the plate, and reached you, first');
 });

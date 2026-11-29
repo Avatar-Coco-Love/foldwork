@@ -956,6 +956,79 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'A Lockjaw\'s jaws open when you step next to it: keep moving and it can\'t bite. Get the key, then fold the row above down onto the near Lockjaw: pinned, it can\'t bite while you cross. The doubled paper bridges the void on your second fold.',
     hints: ['fold-enemies', 'lockjaw-guard', 'key-lock', 'plate-gate'],
   },
+  // Floor 8 (9h4): one fold, two jobs. The only key is the Lockjaw's, on
+  // the void's far edge, and the plate is shut in the Creaseling's pen,
+  // out of reach. Walk to the plate's side of the board and fold the void
+  // row up: the Lockjaw drops through and leaves its key, and the same
+  // crease slides the Creaseling along its pen onto the plate, where it
+  // holds the gate open for good (penned, it has no path to you). Fold
+  // from further over and it doesn't slide; the spare charge can still
+  // fix that. The top three rows are thick card, so no crease, straight
+  // or diagonal, can move the pen, the plate, the lock or the exit.
+  {
+    id: 'f8-twofold',
+    floor: 8,
+    charges: 2,
+    rows: [
+      '1 . C # E # #',
+      '# # # # a # #',
+      '# # # # L # #',
+      '? . . . . . ?',
+      '. J . . . . .',
+      'o o o o o o o',
+      '. . . @ . . .',
+    ],
+    under: thick([
+      'X X X X X X X',
+      'X X X X X X X',
+      'X X X X X X X',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold', 'key', 'plate'],
+    tip: 'Make one fold do two jobs. Walk to the plate\'s side of the bottom row, then fold the void row up onto the Lockjaw: it drops through and leaves its key, and the Creaseling slides along the crease onto the plate. Take the key, then head up through the lock and the gate.',
+    hints: ['lockjaw-guard', 'creaseling-slide', 'plate-gate', 'key-lock', 'thick-stack'],
+  },
+  // Floor 8 (9h4): the paperweight. The plate is on the Card Brute's way
+  // along the top row, three tiles from the gate, so you can't hold it
+  // and get through. The Brute can: once the void is bridged it comes
+  // for you over the plate, so be by the gate when it steps on, and slip
+  // in before it steps off (a gate can't close on you). Bridge in one fold
+  // and you land too far off: it is past the plate, and on you, before
+  // you get there. Fold the bottom row up first, then the doubled paper
+  // rides you to the top of the far bank, two steps from the gate. The
+  // exit row and the wall under it are thick card.
+  {
+    id: 'f8-paperweight',
+    floor: 8,
+    charges: 2,
+    rows: [
+      'E L a . . 1 B',
+      '# # # . # # #',
+      '. . . . . . .',
+      'o o o o o o o',
+      '. . . . . . .',
+      '. . k . . . .',
+      '. . . @ . . .',
+    ],
+    under: thick([
+      'X X X X X X X',
+      'X X X _ X X X',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'key', 'plate'],
+    tip: 'You can\'t hold the plate and reach the gate, but the Brute walks right over it, and it sets off the moment the void is bridged. So bridge late and land near the gate: take the key, step up to the void\'s edge, fold the bottom row up, then stand on the doubled row and ride it across. Step into the gate while the Brute is on the plate.',
+    hints: ['brute-heavy', 'plate-gate', 'key-lock', 'thick-stack'],
+  },
   // Floor 9: the Great Crane (docs/03; rules in core/boss.js). No exit:
   // the floor is won when the Crane dies. Bumps only startle it, so every
   // point of damage is a void dropped on it (2 each, 3 drops). The voids
