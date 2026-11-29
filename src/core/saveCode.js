@@ -25,6 +25,11 @@
 //   daily 1 (version 5+: 1 = a daily run, then day 16 (days since
 //   1970-01-01, core/daily.js dayNumber) and practice 1; its seed field
 //   is 0, the seed being the day's date) |
+//   endless 1 (version 6+: 1 = an endless run (core/endless.js), then
+//   loop 5, gate 1 (on the loop screen), cleared at the win 4 and fold
+//   kills at the win 6 (capped at 63); its cleared field is then the
+//   floors cleared in this loop (floor - 1), the total being derived, and
+//   its fold kills field counts those since the win) |
 //   hint floors 4, then floor 4 + presses 6 each (capped at 63) |
 //   CRC-10 of everything before it | zero padding to a whole character
 //
@@ -34,7 +39,7 @@
 // (no fold kills) still read, with 0 fold kills; version 1 and 2 codes
 // (no pool bit) read as the loading device's own unlocks. Before version
 // 4 no relic gave rewinds, so older codes read 0. Before version 5
-// there were no daily runs.
+// there were no daily runs, before version 6 no endless runs.
 //
 // Room to grow: 6 bits per relic index (64 relics) and a 5-bit relic
 // count (31 held). Content past that takes a new version with wider
@@ -47,8 +52,9 @@ import { RELIC_DEFS } from './relics.js';
 import { SPIRIT_DEFS } from './spirits.js';
 import { templateFloors } from './floors.js';
 import { isDailyDate, dayNumber, dateOfDay } from './daily.js';
+import { FIRST_LOOP } from './endless.js';
 
-export const SAVE_CODE_VERSION = 5;
+export const SAVE_CODE_VERSION = 6;
 
 /**
  * Code order for spirits and relics. Append only: an id's position is
@@ -85,13 +91,22 @@ export function encodeSaveCode(run) {
   const hints = Object.entries(run.hints || {})
     .map(([floor, n]) => [Number(floor), Math.min(MAX_HINTS, n)])
     .filter(([floor, n]) => n > 0 && floor >= 1 && floor < 16);
+  const { endless } = run;
+  const won = endless && endless.won;
+  // An endless run's totals are derived from its loop (toRun); its fields
+  // hold the floors cleared this loop and the fold kills since the win.
+  const cleared = endless ? run.floor - 1 : run.cleared;
+  const kills = (run.foldKills || 0) - (won ? won.foldKills : 0);
+  if (endless && run.cleared !== won.cleared + (endless.loop - FIRST_LOOP) * run.lastFloor + run.floor - 1) return null;
   const fields = [
     [SAVE_CODE_VERSION, 4], [daily ? 0 : Number(run.seed), 32], [spirit, 3], [run.floor, 4], [run.lastFloor, 4],
-    [run.hp, 4], [run.maxHp, 4], [run.landings || 0, 3], [run.cleared, 4], [run.offer ? 1 : 0, 1],
-    [run.clean ? 1 : 0, 1], [Math.min(MAX_FOLD_KILLS, run.foldKills || 0), 6],
+    [run.hp, 4], [run.maxHp, 4], [run.landings || 0, 3], [cleared, 4], [run.offer ? 1 : 0, 1],
+    [run.clean ? 1 : 0, 1], [Math.min(MAX_FOLD_KILLS, kills), 6],
     [Array.isArray(run.pool) ? 0 : 1, 1], [relics.length, 5], ...relics.map((r) => [r, 6]),
     [run.rewinds || 0, 2],
     [daily ? 1 : 0, 1], ...(daily ? [[dayNumber(run.daily), 16], [run.practice ? 1 : 0, 1]] : []),
+    [endless ? 1 : 0, 1],
+    ...(endless ? [[endless.loop, 5], [endless.gate ? 1 : 0, 1], [won.cleared, 4], [Math.min(MAX_FOLD_KILLS, won.foldKills), 6]] : []),
     [hints.length, 4], ...hints.flatMap(([floor, n]) => [[floor, 4], [n, 6]]),
   ];
   // Anything that doesn't fit (or is unknown) means no code, never a wrong one.
@@ -146,6 +161,9 @@ export function decodeSaveCode(text, { floors = templateFloors(), pool = RELIC_P
     f.relics = Array.from({ length: read(5) }, () => read(6));
     f.rewinds = version >= 4 ? read(2) : 0;
     f.daily = version >= 5 && read(1) ? { day: read(16), practice: read(1) } : null;
+    f.endless = version >= 6 && read(1) ? {
+      loop: read(5), gate: read(1), cleared: read(4), foldKills: read(6),
+    } : null;
     f.hints = Array.from({ length: read(4) }, () => [read(4), read(6)]);
     const sum = crc10(bits.slice(0, at));
     if (read(CRC_BITS) !== sum) return { ok: false, reason: 'check' };
@@ -174,6 +192,9 @@ function toRun(f, floors) {
   }
   const daily = f.daily && dateOfDay(f.daily.day);
   if (f.daily && (f.seed || !isDailyDate(daily))) return null;
+  const e = f.endless;
+  if (e && (daily || f.lastFloor !== BOSS_FLOOR || e.loop < FIRST_LOOP || e.cleared > f.lastFloor
+    || (e.gate && (f.floor !== 1 || f.offer)))) return null;
   const run = {
     v: RUN_VERSION,
     seed: daily || String(f.seed),
@@ -186,14 +207,19 @@ function toRun(f, floors) {
     pool: !daily && Array.isArray(f.pool) ? f.pool.slice() : RELIC_POOL_ALL,
     landings: f.landings,
     rewinds: f.rewinds,
-    cleared: f.cleared,
-    foldKills: f.foldKills,
+    cleared: e ? e.cleared + (e.loop - FIRST_LOOP) * f.lastFloor + f.floor - 1 : f.cleared,
+    foldKills: e ? e.foldKills + f.foldKills : f.foldKills,
     offer: null,
     clean: !!f.clean,
     ...(f.hints.length ? { hints } : {}),
     status: 'playing',
     cause: null,
     ...(daily ? { daily, practice: !!f.daily.practice } : {}),
+    ...(e ? {
+      endless: {
+        loop: e.loop, twists: [], ...(e.gate ? { gate: true } : {}), won: { cleared: e.cleared, foldKills: e.foldKills },
+      },
+    } : {}),
   };
   // The offer waiting after the floor before this one (core/run.js finishFloor).
   if (f.offer) run.offer = rollOffer(run, f.floor - 1);

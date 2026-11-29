@@ -31,7 +31,9 @@
 //                 which is also the seed
 //     practice,   daily runs only: true for a practice run (the day's
 //                 scored run was already played; no paper scraps)
-//     status,     'playing' | 'won' | 'lost'
+//     endless,    endless runs only (core/endless.js): { loop, twists,
+//                 gate?, won }; absent: loop 1, the normal run
+//     status,     'playing' | 'won' | 'lost' | 'ended' (End here, endless)
 //     cause,      why it was lost ('hp', 'fall'), else null
 //   }
 //
@@ -187,7 +189,12 @@ export function finishFloor(run, floorState) {
     clean,
   };
   next = runHooks(next.relics, 'cleared', next);
-  if (run.floor >= run.lastFloor) return { ...next, status: 'won' };
+  if (run.floor >= run.lastFloor) {
+    // Endless (core/endless.js): a Crane win wraps to the next loop's
+    // loop screen; nothing is offered after floor 9.
+    if (run.endless) return { ...next, floor: 1, offer: null, endless: { ...run.endless, loop: run.endless.loop + 1, gate: true } };
+    return { ...next, status: 'won' };
+  }
   return { ...next, floor: run.floor + 1, offer: rollOffer(next, run.floor) };
 }
 
@@ -196,12 +203,15 @@ export function finishFloor(run, floorState) {
  * relics' `offer` hooks make it) from the run's pool (in RELIC_DEFS
  * order, so a pool's own order never matters), weighted by rarity, none already owned
  * or covered by the spirit's perk, and no repeats, from the run seed's
- * own stream (`offers-<floor>`), so a seed always offers the same. `rest` adds the rest option (REST_FLOORS).
+ * own stream (`offers-<floor>`; `loop-<L>-offers-<floor>` in endless
+ * loops), so a seed always offers the same. `rest` adds the rest option (REST_FLOORS).
  * Fewer relics are offered once the pool runs low.
  */
 export function rollOffer(run, floor) {
   const { count } = runHooks(run.relics, 'offer', { count: OFFER_SIZE });
-  const rng = fork(createRng(run.seed), `offers-${floor}`);
+  // Endless loops past the first draw their own offers (loop 1 unchanged).
+  const loop = (run.endless && run.endless.loop) || 1;
+  const rng = fork(createRng(run.seed), loop > 1 ? `loop-${loop}-offers-${floor}` : `offers-${floor}`);
   const covered = run.spirit ? spiritDef(run.spirit).covers : [];
   const pool = poolIds(run.pool).filter((id) => !run.relics.includes(id) && !covered.includes(id));
   const relics = [];

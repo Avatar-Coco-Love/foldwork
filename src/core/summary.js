@@ -11,6 +11,7 @@ import { relicDef } from './relics.js';
 import { spiritDef } from './spirits.js';
 import { shopKind } from './unlocks.js';
 import { dailyLabel } from './daily.js';
+import { endlessReach, loopLabel } from './endless.js';
 
 /** How a lost run ended, by the floor's defeat cause (core/turn.js). */
 const LOSS_TEXT = {
@@ -27,6 +28,7 @@ const LOSS_TEXT = {
  * scraps row.
  */
 export function runSummary(run, scraps = null) {
+  if (run.endless) return endlessSummary(run, scraps);
   const won = run.status === 'won';
   const boss = run.lastFloor === BOSS_FLOOR;
   let title;
@@ -76,4 +78,35 @@ function scrapsRow({
 function unlocksRow(items) {
   const lines = items.map((it) => `${it.def.name} (${shopKind(it.kind)?.noun || it.kind}): ${it.cost} scraps`);
   return { id: 'unlocks', label: 'Now affordable', value: `${items.length} in Unlocks`, items: lines };
+}
+
+/**
+ * An endless run's summary (E1): lost, or ended on the loop screen (End
+ * here). Neither is a second win or a loss; the summary shows how deep it
+ * went and what it earned since the win.
+ */
+function endlessSummary(run, scraps) {
+  const reach = endlessReach(run);
+  const lost = run.status === 'lost';
+  const say = LOSS_TEXT[run.cause];
+  const spirit = run.spirit ? spiritDef(run.spirit) : null;
+  const relics = run.relics.map((id) => relicDef(id).name);
+  const since = run.cleared - run.endless.won.cleared;
+  return {
+    outcome: lost ? 'lost' : 'won',
+    title: lost ? 'Torn, deep in the folds' : 'Folded away',
+    text: lost
+      ? `${say ? say(run.floor) : `The run ended on floor ${run.floor}.`} Endless reached loop ${reach.loop}.`
+      : `You set the paper down after loop ${reach.loop}. The endless run is over.`,
+    rows: [
+      { id: 'endless', label: 'Deepest', value: loopLabel(reach.loop, reach.floor) },
+      { id: 'spirit', label: 'Spirit', value: spirit ? `${spirit.glyph} ${spirit.name}` : 'None' },
+      { id: 'floors', label: 'Floors cleared', value: `${run.cleared} (${since} since the win)` },
+      { id: 'hp', label: 'HP', value: `${lost ? 0 : run.hp} / ${run.maxHp}` },
+      { id: 'relics', label: 'Relics', value: relics.length ? String(relics.length) : 'None', items: relics },
+      ...(scraps ? [scrapsRow(scraps)] : []),
+      ...(scraps && scraps.affordable && scraps.affordable.length ? [unlocksRow(scraps.affordable)] : []),
+      { id: 'seed', label: 'Seed', value: run.seed },
+    ],
+  };
 }

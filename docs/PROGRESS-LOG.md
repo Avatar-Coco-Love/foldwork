@@ -3,6 +3,26 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 62: S2 the Heron
+- The planned Heron (Pocket Fold from the start) failed the spirit proof
+  rule: 9 of 32 lessons broke outright and 11 more capped; own-lane,
+  other-lane and once-per-floor forms still broke 4-13 (OPEN-QUESTIONS
+  "Heron rework", Claude's choice as creative lead). Reworked: **any
+  enemy your fold pins takes 1 damage** (`pinDamage: 1`, as Sharp Edge,
+  which it covers), 3 HP, 80 scraps, glyph ∥. No new rule or
+  `LOGIC_VERSION` bump.
+- `heron` appended to `CODE_SPIRITS`; `SPIRIT_RULES` has `{ pinDamage: 1 }`
+  (all 32 lessons hold, ~1 s). New test: the boss arenas' stored lines
+  still win with each new spirit's rules on. It caught a PR 61 gap: as
+  the Crab, `f9-crane`'s line has a lift that no longer gives the Crane
+  its turn; lift + Wait does, so the check adds a Wait after instant
+  lifts (the Crab can always play it that way).
+- Spirit select with 5 cards checked in Chromium at 360x740, 320x568 and
+  740x360 (deviceScaleFactor 1): two columns on a phone (the Heron alone
+  on the third row, reached by scrolling), five across in landscape, no
+  horizontal scroll, locked costs readable.
+- Changelog 0.9.19.
+
 ### PR 61: S0 spirits design round; S1 the Crab
 - S0 (OPEN-QUESTIONS "New spirits", Claude's choice as creative lead):
   four concepts (Crab, Heron, Rabbit, Koi); chosen Crab (S1) and Heron

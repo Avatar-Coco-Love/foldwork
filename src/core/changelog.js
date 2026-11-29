@@ -20,6 +20,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.1.0', date: '2026-11-29', pr: 65,
+    title: 'Endless: keep folding',
+    notes: [
+      'Beat the Great Crane and the run summary now offers Keep folding: the same run goes on, loop after loop. Each loop is floors 1 to 9 again, drawn from deeper layouts, with a different Crane arena each time.',
+      'Your spirit, relics and HP carry on. Each loop starts on its own screen, where from loop 3 you can End here and keep what you earned.',
+      'Endless earns paper scraps for every floor and fold kill after the win, and 25 more for each Crane you beat again. Daily runs still end at the Crane.',
+    ],
+  },
+  {
     version: '1.0.1', date: '2026-11-29', pr: 64,
     title: 'What comes next',
     notes: [

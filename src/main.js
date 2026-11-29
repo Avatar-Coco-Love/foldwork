@@ -15,6 +15,9 @@
 //                   open dev board
 //   ?floor=2        start the floor screen on this floor (with ?screen=floor)
 //   ?screen=offer&cleared=4   the relic offer after clearing that floor
+//   ?screen=summary&won=1     a won run's summary (Keep folding, endless)
+//   ?screen=loop&loop=3       an endless loop screen (?screen=floor&loop=3
+//                   plays that loop's ?floor=)
 //   ?relics=extra-crease,spring-crease   start runs with these relics
 //                   (core/relics.js ids, or 'all')
 //   ?spirit=frog    spirit for runs started without the select screen
@@ -40,7 +43,7 @@ import { createRouter } from './ui/router.js';
 import { createBackButton } from './ui/backButton.js';
 import {
   titleScreen, floorScreen, howToScreen, offerScreen, spiritScreen,
-  summaryScreen, settingsScreen, saveCodeScreen,
+  summaryScreen, settingsScreen, saveCodeScreen, loopScreen,
 } from './ui/screens.js';
 import { unlocksScreen } from './ui/unlocks.js';
 import { statsScreen } from './ui/stats.js';
@@ -52,7 +55,9 @@ import { challengeSeed, CHALLENGE_PARAM } from './ui/share.js';
 import { setupTelemetry, telemetryActive } from './telemetry/browser.js';
 import { feedbackData } from './telemetry/feedback.js';
 import { TELEMETRY } from './config.js';
-import { createRun, runTag, rollOffer, RELIC_POOL_ALL } from './core/run.js';
+import {
+  createRun, runTag, rollOffer, RELIC_POOL_ALL, BOSS_FLOOR,
+} from './core/run.js';
 import { RELIC_DEFS, isRelic } from './core/relics.js';
 import { isSpirit } from './core/spirits.js';
 import {
@@ -68,6 +73,9 @@ import {
   owns, ownedIds, unlockCost, buyUnlock, relicPool, newlyAffordable,
 } from './core/unlocks.js';
 import { runScraps } from './core/scraps.js';
+import {
+  atGate, canKeepFolding, enterEndless, loopOf, FIRST_LOOP,
+} from './core/endless.js';
 import { claimDaily, finishDaily } from './core/daily.js';
 import { createAudio } from './audio/sfx.js';
 import { createMusic } from './audio/music.js';
@@ -136,6 +144,8 @@ const ctx = {
   run: null,
   /** The run that just ended, won or lost (run summary screen), or null. */
   lastRun: null,
+  /** ctx.lastRun's telemetry run id (Keep folding goes on under it). */
+  lastRunId: null,
   /**
    * Paper scraps for ctx.lastRun: { earned (core/scraps.js), total (the
    * bank after it), banked (false for dev runs, which never bank) }.
@@ -331,7 +341,8 @@ const ctx = {
     ctx.telemetry.track('run.resume', {
       ...runTag(ctx.run), cleared: ctx.run.cleared, lastFloor: ctx.run.lastFloor, offer: !!ctx.run.offer, savedMs: Date.now() - save.at,
     });
-    if (ctx.run.offer) ctx.router.go('offer', { floor: ctx.run.floor });
+    if (atGate(ctx.run)) ctx.router.go('loop');
+    else if (ctx.run.offer) ctx.router.go('offer', { floor: ctx.run.floor });
     else ctx.router.go('floor', { floor: ctx.run.floor, resume: save });
     return true;
   },
@@ -339,6 +350,23 @@ const ctx = {
    * Give up the run in progress, or the saved one, to start a new run:
    * reported as abandoned, save cleared.
    */
+  /**
+   * Keep folding (run summary, core/endless.js): the run just won goes on
+   * as loop 2, under the same telemetry run id, saved on its loop screen.
+   */
+  keepFolding() {
+    const run = ctx.lastRun;
+    if (!canKeepFolding(run) || ctx.run) return false;
+    ctx.run = enterEndless(run);
+    ctx.seed = run.seed;
+    ctx.runId = ctx.lastRunId || newRunId();
+    ctx.lastRun = null;
+    ctx.telemetry.setRun(ctx.runId);
+    ctx.telemetry.track('run.endless', { ...runTag(ctx.run), loop: loopOf(ctx.run) });
+    ctx.saveRun();
+    ctx.router.go('loop');
+    return true;
+  },
   abandonRun() {
     const save = !ctx.run && ctx.savedRun();
     if (save) {
@@ -359,10 +387,31 @@ const ctx = {
     if (!devRun) saves.clear();
     const run = ctx.run;
     if (!run) return;
+    ctx.lastRunId = ctx.runId;
     ctx.run = null;
     ctx.runId = null;
     let scraps = 0;
-    if (outcome !== 'abandoned') {
+    // An endless run (core/endless.js) was banked as a win already: its end
+    // (a loss or End here) banks the scraps earned since, as 'endless', and
+    // counts as neither a win nor a loss. Abandoning it earns nothing.
+    if (run.endless && outcome !== 'abandoned') outcome = 'endless';
+    if (run.endless) {
+      if (outcome === 'endless') {
+        const earned = runScraps(run);
+        scraps = earned.total;
+        let unlocks = [];
+        if (!devRun) {
+          const before = ctx.meta;
+          ctx.meta = bankScraps(ctx.meta, scraps);
+          metaStore.write(ctx.meta);
+          unlocks = newlyAffordable(before, ctx.meta);
+        }
+        ctx.lastRun = run;
+        ctx.lastScraps = {
+          earned, total: ctx.meta.scraps, banked: !devRun, affordable: unlocks, practice: false,
+        };
+      }
+    } else if (outcome !== 'abandoned') {
       const earned = run.practice ? { lines: [], total: 0 } : runScraps(run);
       scraps = earned.total;
       let unlocks = [];
@@ -506,6 +555,7 @@ ctx.router
   .register('howto', howToScreen)
   .register('settings', settingsScreen)
   .register('summary', summaryScreen)
+  .register('loop', loopScreen)
   .register('unlocks', unlocksScreen)
   .register('stats', statsScreen)
   .register('whatsnew', whatsNewScreen)
@@ -589,6 +639,24 @@ if (params.screen === 'offer') {
   const cleared = Number(params.cleared) || 1;
   ctx.startRun({ floor: cleared + 1 });
   ctx.run = { ...ctx.run, cleared, offer: rollOffer(ctx.run, cleared) };
+}
+// Dev: a won run's summary (Keep folding), or an endless loop screen
+// (?screen=loop&loop=3; ?screen=floor&loop=3 plays that loop's floor).
+if (params.screen === 'summary' && params.won === '1') {
+  ctx.startRun({ floor: BOSS_FLOOR });
+  ctx.run = { ...ctx.run, cleared: BOSS_FLOOR, status: 'won' };
+  ctx.endRun('won');
+}
+if ((params.screen === 'loop' || params.screen === 'floor') && Number(params.loop) >= FIRST_LOOP) {
+  if (!ctx.run) ctx.startRun({ floor: 1 });
+  const loop = Math.floor(Number(params.loop));
+  ctx.run = {
+    ...ctx.run,
+    cleared: BOSS_FLOOR * (loop - 1),
+    endless: {
+      loop, twists: [], ...(params.screen === 'loop' ? { gate: true } : {}), won: { cleared: BOSS_FLOOR, foldKills: 0 },
+    },
+  };
 }
 const startScreen = ctx.router.has(params.screen) ? params.screen : 'title';
 ctx.router.go(startScreen, {

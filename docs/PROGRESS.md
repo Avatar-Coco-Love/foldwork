@@ -13,19 +13,19 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.0.0 launched (PR 63). The post-1.0 plan (PR 64,
-docs/08-roadmap.md "After 1.0: the plan"): 1.1 endless (E1-E4), then
-solver speed (H1), then the 2.0 level editor and Puzzle mode (D0 on).
-Releases are `1.<m>.<p>` (header of `src/core/changelog.js`).
-1. **E1 Endless loops** (spec: docs/08-roadmap.md "Endless mode (1.1)"):
-   a pure `core/endless.js` (loop template picks from `loop-<L>`: floors
-   k..min(8, k + L - 1), no repeats in a loop, Crane arena not the last
-   loop's), `run.endless = { loop, twists: [] }`, `finishFloor` wrapping
-   floor 9 to the next loop, Keep folding on the win summary (not for
-   daily runs), "Loop L · Floor k" in the HUD, the endless summary
-   (deepest loop and floor, scraps since the win, +25 per Crane again),
-   save resume and save-code bits. Loop 1 must stay byte-identical
-   (test). Something playable: endless with no twists yet. Version 1.1.0.
+Foldwork 1.1.0: endless loops are playable (PR 65). The post-1.0 plan
+(PR 64, docs/08-roadmap.md "After 1.0: the plan"): finish 1.1 endless
+(E2-E4), then solver speed (H1), then the 2.0 level editor and Puzzle
+mode (D0 on). Releases are `1.<m>.<p>` (header of `src/core/changelog.js`).
+1. **E2 Twists** (spec: docs/08-roadmap.md "Endless mode (1.1)"):
+   `TWIST_DEFS` (new `core/twists.js`, hooks like relics) with the six
+   safe twists; the pick (1 of 3 from `twists-<L>`, fewer once few are
+   left) goes on the loop screen (`loopScreen`, which already has
+   Begin / End here / Menu); held twists fill `run.endless.twists`, add
+   +2 scraps per floor cleared each (`runScraps`), show in the HUD tray
+   and the Relics page, go into the floor loadout (replays) and the
+   save code (v7: a twist bit list). Rule fields default off; no
+   `LOGIC_VERSION` bump.
 Smaller follow-ups from the PR 58 audit are now H1 (after E4).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
@@ -154,9 +154,9 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     direction round (PR 64)
 - [ ] **1.x after launch** (OPEN-QUESTIONS "Post-1.0 direction";
   docs/08-roadmap.md "After 1.0: the plan")
-  - [ ] E1 Endless loops: Keep folding after the Crane, loop template
+  - [x] E1 Endless loops: Keep folding after the Crane, loop template
     window, Crane arena rotation, HUD loop label, endless summary and
-    scraps, save and save code (1.1.0)
+    scraps, save and save code (1.1.0) (PR 65)
   - [ ] E2 Twists: `TWIST_DEFS` with the six safe twists, the twist
     screen at each loop (1 of 3, or End here), +2 scraps per floor per
     twist, twists in the HUD, Relics page and save code
@@ -174,26 +174,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     and Puzzle of the Day; split into PR chunks
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 62: S2 the Heron
-- The planned Heron (Pocket Fold from the start) failed the spirit proof
-  rule: 9 of 32 lessons broke outright and 11 more capped; own-lane,
-  other-lane and once-per-floor forms still broke 4-13 (OPEN-QUESTIONS
-  "Heron rework", Claude's choice as creative lead). Reworked: **any
-  enemy your fold pins takes 1 damage** (`pinDamage: 1`, as Sharp Edge,
-  which it covers), 3 HP, 80 scraps, glyph ∥. No new rule or
-  `LOGIC_VERSION` bump.
-- `heron` appended to `CODE_SPIRITS`; `SPIRIT_RULES` has `{ pinDamage: 1 }`
-  (all 32 lessons hold, ~1 s). New test: the boss arenas' stored lines
-  still win with each new spirit's rules on. It caught a PR 61 gap: as
-  the Crab, `f9-crane`'s line has a lift that no longer gives the Crane
-  its turn; lift + Wait does, so the check adds a Wait after instant
-  lifts (the Crab can always play it that way).
-- Spirit select with 5 cards checked in Chromium at 360x740, 320x568 and
-  740x360 (deviceScaleFactor 1): two columns on a phone (the Heron alone
-  on the third row, reached by scrolling), five across in landscape, no
-  horizontal scroll, locked costs readable.
-- Changelog 0.9.19.
 
 ### PR 63: 9k the 1.0 checklist; Foldwork 1.0.0
 - Checklist written (docs/08-roadmap.md "1.0 checklist"; OPEN-QUESTIONS
@@ -228,3 +208,23 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   under a newer `LOGIC_VERSION`, levels in `localStorage`. Open now:
   materials and fold verbs only.
 - No game code changes. Changelog 1.0.1 (a docs PR bumps p).
+
+### PR 65: E1 endless loops (1.1.0)
+- `core/endless.js`: `loopPlan(seed, L)` picks every floor of loop L
+  from the run seed's `loop-<L>` stream (floor k from floors
+  k..min(8, k+L-1), no repeats, floor 9 a Crane arena other than the last
+  loop's); `loopFloor` builds it (`generateFloor` gained `template` and
+  `stream` options; `info.floor` is now the run's floor). Loop 1 is
+  untouched (tested: same floors, same offer streams).
+- Run flow: Keep folding on a won run's summary (not daily) reopens it
+  as loop 2 on the new loop screen (`loop`; Begin loop, End here from
+  loop 3, Menu). An endless Crane win wraps to the next loop screen.
+  HUD and pause read "Loop 2 · Floor 3"; the title's Continue line too.
+- Ending: a loss or End here banks the scraps since the win (+25 per
+  Crane beaten again) and shows the endless summary (Deepest loop and
+  floor). No stats yet (E3). Saves keep `run.endless`; save codes v6.
+- Dev URLs `?screen=summary&won=1`, `?screen=loop&loop=3`,
+  `?screen=floor&loop=3&floor=k`. Checked in Chromium at 320x568 and
+  740x360: no horizontal scroll, the HUD label fits with 5 HP and 3
+  charges. Decisions: OPEN-QUESTIONS "Endless build details".
+- Changelog 1.1.0.

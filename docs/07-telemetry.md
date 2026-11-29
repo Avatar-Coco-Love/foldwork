@@ -95,7 +95,7 @@ the oldest within a tier. Tiers are data (`TRIM_TIERS` in
 |---|---|
 | 0 (first to go) | `session.hide`, `screen.view`, `hint.dismiss` |
 | 1 | `hint.show`, `hint.ask`, `floor.start`, `floor.rewind`, `floor.takeback`, `relic.offer`, `settings.change`, `share`, `error` |
-| 2 (default) | everything else: `session.start`, `run.start`, `run.resume`, `run.load`, `spirit.pick`, `relic.pick`, `unlock.buy`, `progress.reset` |
+| 2 (default) | everything else: `session.start`, `run.start`, `run.resume`, `run.endless`, `run.load`, `spirit.pick`, `relic.pick`, `unlock.buy`, `progress.reset` |
 | 3 | `floor.end`, `run.end` |
 | never (`NEVER_TRIM`) | `feedback` (9j) |
 
@@ -238,6 +238,7 @@ Run events share a run tag: `seed`, `floor`, `hp`, `maxHp`, `relics`,
 | `screen.view` | Every screen change | `name`, `floor` |
 | `run.start` | New Run, or Daily Seed | run tag, `daily` (the daily's date, else null), `practice` (a daily run after the day's scored one), `challenge` (on a friend's challenge seed), `retry` (Retry this seed on the run summary), `lastFloor` |
 | `run.end` | Run won, lost, or given up (`abandoned`: a new run started over it; Menu no longer ends a run, it stays saved) | run tag, `outcome`, `cause`, `cleared`, `lastFloor`, `foldKills`, `scraps` (earned; 0 when abandoned or practice), `daily`, `practice` (as in `run.start`) |
+| `run.endless` | Keep folding on a won run's summary (1.1): the same run goes on as loop 2, under the same run id; its later `run.end` has `outcome` `endless` (lost, or End here on a loop screen; scraps are those since the win) | run tag, `loop` |
 | `run.resume` | Continue Run on the title screen (the session's later events carry the run's saved id) | run tag, `cleared`, `lastFloor`, `offer` (resumed on a relic offer), `savedMs` (age of the save) |
 | `run.load` | Load run pressed in Settings > Data > Save code (title screen). Loaded: a new run id, the run starts at its floor's start or on its offer; any run in progress ends as `abandoned` first | `ok`; when loaded, run tag, `cleared`, `lastFloor`, `offer`; when refused, `reason` (`empty`, `format`, `check`, `version`, `data`) |
 | `spirit.pick` | Spirit chosen on the select screen (the run starts right after) | run tag, `index` (card position), `offered` [spirit ids, in card order] |
