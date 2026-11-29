@@ -947,6 +947,11 @@ body {
 .offer-card.rarity-rest {
   border-style: dashed;
 }
+/* Endless twists: a burden, so dotted (shape, not color alone). */
+.offer-card.rarity-twist {
+  border-style: dotted;
+  border-width: 3px;
+}
 .offer-key {
   position: absolute;
   top: 6px;

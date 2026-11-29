@@ -5,7 +5,8 @@
 //
 //   run.endless = {
 //     loop,    the loop being played (2+; a run without endless is loop 1)
-//     twists,  twist ids held (E2; [] until then)
+//     twists,  twist ids held, in the order taken (core/twists.js)
+//     twistFloors, floors cleared times twists held then (+2 scraps each)
 //     gate,    true while the run waits on the loop screen before its
 //              floor 1 (Begin loop / End here), else absent
 //     won,     { cleared, foldKills } at the win: scraps since the win
@@ -20,6 +21,7 @@
 import { FLOOR_TEMPLATES, templatesFor, templateById, generateFloor } from './floors.js';
 import { BOSS_FLOOR, RUN_FLOORS } from './run.js';
 import { createRng, fork, pickWeighted } from './rng.js';
+import { twistChoices, addTwist } from './twists.js';
 
 /** The first endless loop (loop 1 is the normal run). */
 export const FIRST_LOOP = 2;
@@ -94,16 +96,28 @@ export function enterEndless(run) {
     offer: null,
     clean: false,
     endless: {
-      loop: FIRST_LOOP, twists: [], gate: true, won: { cleared: run.cleared, foldKills: run.foldKills || 0 },
+      loop: FIRST_LOOP, twists: [], twistFloors: 0, gate: true, won: { cleared: run.cleared, foldKills: run.foldKills || 0 },
     },
   };
 }
 
-/** Leave the loop screen: floor 1 of the loop starts. */
-export function beginLoop(run) {
+/** The twists the loop screen offers now (core/twists.js twistChoices). */
+export function loopTwists(run) {
+  return atGate(run) ? twistChoices(run, run.endless.loop) : [];
+}
+
+/**
+ * Leave the loop screen with `twist` taken: floor 1 of the loop starts.
+ * While twists are offered one must be taken (anything else is refused:
+ * the run comes back unchanged); with none left, `twist` is null.
+ */
+export function beginLoop(run, twist = null) {
   if (!atGate(run)) return run;
+  const offered = loopTwists(run);
+  if (offered.length ? !offered.includes(twist) : twist != null) return run;
   const { gate, ...endless } = run.endless;
-  return { ...run, endless };
+  const next = { ...run, endless };
+  return twist ? addTwist(next, twist) : next;
 }
 
 /** Whether the run waits on the loop screen. */

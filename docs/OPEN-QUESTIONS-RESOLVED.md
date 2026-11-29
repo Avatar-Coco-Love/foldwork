@@ -4,6 +4,23 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Endless twists build (E2, PR 66, 2026-11-29, Claude's choice
+  (creative lead)): what the E0 spec left open.
+  - **Taking a twist is how a loop begins** while any are left (no
+    skipping; End here is the way out). Choices are TWIST_DEFS shuffled
+    by `twists-<L>`, minus those held.
+  - **Sharp Teeth** adds 1 to every enemy hit on the player: bumps,
+    shots and the Crane's swat (not falls, spikes or Soft Landing
+    catches). The four Crane arenas' stored lines still win at 1 HP
+    with it (tested).
+  - **Quiet Spirits** removes the Hint button and its H key (rule field
+    `noHints`, UI only). Lean Offers applies after relics (Origami Luck's
+    4 becomes 3).
+  - Twist scraps are tracked as `run.endless.twistFloors` (floors
+    cleared times twists held then), saved in the code (v7, capped at
+    1023) rather than derived. Telemetry: `twist.pick`, and
+    `loadout.twists` on floor events (optional field, like `spirit`
+    once was: no dv bump).
 - Endless build details (E1, PR 65, 2026-11-29, Claude's choice
   (creative lead)): what the E0 spec left open.
   - **A loop screen before every loop**, loop 2 included (Begin loop L,

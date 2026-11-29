@@ -12,6 +12,7 @@ import { spiritDef } from './spirits.js';
 import { shopKind } from './unlocks.js';
 import { dailyLabel } from './daily.js';
 import { endlessReach, loopLabel } from './endless.js';
+import { twistsOf, twistDef } from './twists.js';
 
 /** How a lost run ended, by the floor's defeat cause (core/turn.js). */
 const LOSS_TEXT = {
@@ -92,6 +93,7 @@ function endlessSummary(run, scraps) {
   const spirit = run.spirit ? spiritDef(run.spirit) : null;
   const relics = run.relics.map((id) => relicDef(id).name);
   const since = run.cleared - run.endless.won.cleared;
+  const twists = twistsOf(run).map((id) => twistDef(id).name);
   return {
     outcome: lost ? 'lost' : 'won',
     title: lost ? 'Torn, deep in the folds' : 'Folded away',
@@ -104,6 +106,7 @@ function endlessSummary(run, scraps) {
       { id: 'floors', label: 'Floors cleared', value: `${run.cleared} (${since} since the win)` },
       { id: 'hp', label: 'HP', value: `${lost ? 0 : run.hp} / ${run.maxHp}` },
       { id: 'relics', label: 'Relics', value: relics.length ? String(relics.length) : 'None', items: relics },
+      { id: 'twists', label: 'Twists', value: twists.length ? String(twists.length) : 'None', items: twists },
       ...(scraps ? [scrapsRow(scraps)] : []),
       ...(scraps && scraps.affordable && scraps.affordable.length ? [unlocksRow(scraps.affordable)] : []),
       { id: 'seed', label: 'Seed', value: run.seed },

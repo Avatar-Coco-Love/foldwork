@@ -29,7 +29,9 @@
 //   loop 5, gate 1 (on the loop screen), cleared at the win 4 and fold
 //   kills at the win 6 (capped at 63); its cleared field is then the
 //   floors cleared in this loop (floor - 1), the total being derived, and
-//   its fold kills field counts those since the win) |
+//   its fold kills field counts those since the win; version 7+ then
+//   adds twist count 4, 4 per twist (CODE_TWISTS index) in order taken,
+//   and twist floors 10 (capped at 1023)) |
 //   hint floors 4, then floor 4 + presses 6 each (capped at 63) |
 //   CRC-10 of everything before it | zero padding to a whole character
 //
@@ -39,7 +41,8 @@
 // (no fold kills) still read, with 0 fold kills; version 1 and 2 codes
 // (no pool bit) read as the loading device's own unlocks. Before version
 // 4 no relic gave rewinds, so older codes read 0. Before version 5
-// there were no daily runs, before version 6 no endless runs.
+// there were no daily runs, before version 6 no endless runs, before
+// version 7 no twists (read: none held).
 //
 // Room to grow: 6 bits per relic index (64 relics) and a 5-bit relic
 // count (31 held). Content past that takes a new version with wider
@@ -53,8 +56,9 @@ import { SPIRIT_DEFS } from './spirits.js';
 import { templateFloors } from './floors.js';
 import { isDailyDate, dayNumber, dateOfDay } from './daily.js';
 import { FIRST_LOOP } from './endless.js';
+import { TWIST_DEFS } from './twists.js';
 
-export const SAVE_CODE_VERSION = 6;
+export const SAVE_CODE_VERSION = 7;
 
 /**
  * Code order for spirits and relics. Append only: an id's position is
@@ -68,6 +72,12 @@ export const CODE_RELICS = Object.freeze([
   'sharp-edge', 'echo-fold', 'crease-trap', 'pocket-fold', 'sticky-tape', 'scouts-eye', 'lucky-scrap',
   'compass', 'rewind-charm',
 ]);
+
+/** Code order for endless twists (core/twists.js). Append only. */
+export const CODE_TWISTS = Object.freeze([
+  'brittle-paper', 'no-rest', 'glass-heart', 'lean-offers', 'sharp-teeth', 'quiet-spirits',
+]);
+const MAX_TWIST_FLOORS = 1023;
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const PREFIX = 'FW';
@@ -106,7 +116,11 @@ export function encodeSaveCode(run) {
     [run.rewinds || 0, 2],
     [daily ? 1 : 0, 1], ...(daily ? [[dayNumber(run.daily), 16], [run.practice ? 1 : 0, 1]] : []),
     [endless ? 1 : 0, 1],
-    ...(endless ? [[endless.loop, 5], [endless.gate ? 1 : 0, 1], [won.cleared, 4], [Math.min(MAX_FOLD_KILLS, won.foldKills), 6]] : []),
+    ...(endless ? [
+      [endless.loop, 5], [endless.gate ? 1 : 0, 1], [won.cleared, 4], [Math.min(MAX_FOLD_KILLS, won.foldKills), 6],
+      [endless.twists.length, 4], ...endless.twists.map((id) => [CODE_TWISTS.indexOf(id), 4]),
+      [Math.min(MAX_TWIST_FLOORS, endless.twistFloors || 0), 10],
+    ] : []),
     [hints.length, 4], ...hints.flatMap(([floor, n]) => [[floor, 4], [n, 6]]),
   ];
   // Anything that doesn't fit (or is unknown) means no code, never a wrong one.
@@ -164,6 +178,10 @@ export function decodeSaveCode(text, { floors = templateFloors(), pool = RELIC_P
     f.endless = version >= 6 && read(1) ? {
       loop: read(5), gate: read(1), cleared: read(4), foldKills: read(6),
     } : null;
+    if (f.endless) {
+      f.endless.twists = version >= 7 ? Array.from({ length: read(4) }, () => read(4)) : [];
+      f.endless.twistFloors = version >= 7 ? read(10) : 0;
+    }
     f.hints = Array.from({ length: read(4) }, () => [read(4), read(6)]);
     const sum = crc10(bits.slice(0, at));
     if (read(CRC_BITS) !== sum) return { ok: false, reason: 'check' };
@@ -195,6 +213,8 @@ function toRun(f, floors) {
   const e = f.endless;
   if (e && (daily || f.lastFloor !== BOSS_FLOOR || e.loop < FIRST_LOOP || e.cleared > f.lastFloor
     || (e.gate && (f.floor !== 1 || f.offer)))) return null;
+  const twists = e ? e.twists.map((t) => CODE_TWISTS[t]) : [];
+  if (twists.some((id) => !id || !TWIST_DEFS[id]) || new Set(twists).size !== twists.length) return null;
   const run = {
     v: RUN_VERSION,
     seed: daily || String(f.seed),
@@ -217,7 +237,7 @@ function toRun(f, floors) {
     ...(daily ? { daily, practice: !!f.daily.practice } : {}),
     ...(e ? {
       endless: {
-        loop: e.loop, twists: [], ...(e.gate ? { gate: true } : {}), won: { cleared: e.cleared, foldKills: e.foldKills },
+        loop: e.loop, twists, twistFloors: e.twistFloors, ...(e.gate ? { gate: true } : {}), won: { cleared: e.cleared, foldKills: e.foldKills },
       },
     } : {}),
   };
