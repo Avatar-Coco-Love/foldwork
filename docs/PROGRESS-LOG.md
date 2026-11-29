@@ -3,6 +3,26 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 57: Phase 9h4, F8 layouts and three Great Crane arenas
+- Two F8 templates (`core/floors.js`), existing pieces only, where an
+  enemy holds the plate for you (both older F8s have you hold it):
+  `f8-twofold` (one fold from the plate's side drops the key-holding
+  Lockjaw and slides the Creaseling onto the plate in its pen) and
+  `f8-paperweight` (the Card Brute walks over the plate: bridge late, by
+  the gate, and slip in while it stands there). F8 now has 4.
+- Three Crane arenas (`f9-rift`, `f9-screen`, `f9-roost`), floor/void/wall
+  only, 7 charges, one variant each with a stored `line` (found by a beam
+  search; an exact search finds no clean win in 6 turns). Unlike
+  `f9-crane` each has a fair opening. Floor 9 picks among the four.
+- Tests: the old `f9-crane` test is now one per floor-9 template, plus a
+  shape test (one Crane, no exit, a line); all five new ids in
+  `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES` (Crane lines use
+  `never: ['swat']`: `damage` fires for the Crane's own hits), plus
+  checks of what the tips promise. Stats reads "Layouts found n / 36".
+- Found, not changed: with diagonal creases the Frog beats `f9-crane` in
+  3 turns (OPEN-QUESTIONS "Great Crane vs diagonal folds").
+- Changelog 0.9.14.
+
 ### PR 56: Phase 9h3, template depth on F3, F4 and F5
 - Five templates (`core/floors.js`), existing pieces only (OPEN-QUESTIONS
   "Template depth, F3 to F5"): `f3-locks` (two locks, a key for each, a

@@ -12,10 +12,17 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**Ask the user where 9k (1.0 checklist) falls** relative to the spirits
-and endless drops (PROGRESS checklist note): before them, between, or
-after. Then S0 (spirits design round: Claude drafts 3-4 concepts, the
-user picks two), S1-S2, E0-E2, one drop per PR, in the order chosen.
+Release order decided (OPEN-QUESTIONS "Release order", Claude's choice as
+creative lead, CLAUDE.md): **spirits, then 1.0, then endless as 1.x.**
+1. S0 spirits design round: Claude drafts 3-4 concepts and picks two
+   itself (logged in OPEN-QUESTIONS-RESOLVED); can share a conversation
+   with S1.
+2. S1, S2: one new spirit per PR.
+3. 9k: 1.0 checklist, then launch (1.0.0). User-only checks go on the
+   checklist as "waiting on the user"; they don't hold the launch.
+4. A direction round after 1.0: review the roadmap and its open questions
+   (docs/08-roadmap.md, OPEN-QUESTIONS "Roadmap") and settle what comes
+   next, then E0-E2 in that light.
 Smaller follow-ups from the PR 58 audit, any time: `reachField` speedup
 (`enemies.js`; ~5-10% of solver time, helps phone hint searches), the
 f3-locks key test could try `relaxedFloor` first (~8 s), and
@@ -27,7 +34,8 @@ the Script property `READ_KEY`; then sessions can fetch events with
 `FOLDWORK_READ_KEY=... node tools/fetch-events.js > events.ndjson`
 (the 9c data, and the logged losses, to confirm 9g's reading of them:
 PR 53) instead of a CSV export.
-Still waiting on the user: playtest data for 9c, Great Crane notes (9d),
+Still waiting on the user (the Apps Script step needs their PC: the
+editor doesn't display properly on their Android phone): playtest data for 9c, Great Crane notes (9d),
 the 9f device checks (`?fps=1` on a phone and a tablet, home-screen
 install), and an offline check on a real device (open once online, then
 airplane mode, open from the home screen, play, send a feedback note, go
@@ -131,13 +139,13 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     trim low-value events first, flush on focus) (PR 47)
   - [x] 9j Send Feedback / Report a Bug (same collector and offline
     queue, privacy note), Privacy page in Settings (PR 52)
-  - [ ] 9k 1.0 checklist, then launch (where it falls relative to the
-    spirits and endless drops is not decided yet; ask after 9h)
+  - [ ] 9k 1.0 checklist, then launch (after S1-S2, before E0-E2:
+    OPEN-QUESTIONS "Release order", PR 60)
 - [ ] **Content push** (2026-10-18, user's choices; OPEN-QUESTIONS
   "Content push"). Order: 9j (done, PR 52), 9g (done, PR 53), 9h1-9h4
   above, then:
   - [ ] S0 Spirits design round: Claude drafts 3-4 concepts (name, HP,
-    perk, how it changes folding); the user picks two (questions, no code)
+    perk, how it changes folding) and picks two (creative lead, PR 60)
   - [ ] S1 First new spirit (unlock cost; every floor still proves with it)
   - [ ] S2 Second new spirit
   - [ ] E0 Endless design round: the twist list and the curve past floor 9
@@ -147,26 +155,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     loop and floor in Stats
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 57: Phase 9h4, F8 layouts and three Great Crane arenas
-- Two F8 templates (`core/floors.js`), existing pieces only, where an
-  enemy holds the plate for you (both older F8s have you hold it):
-  `f8-twofold` (one fold from the plate's side drops the key-holding
-  Lockjaw and slides the Creaseling onto the plate in its pen) and
-  `f8-paperweight` (the Card Brute walks over the plate: bridge late, by
-  the gate, and slip in while it stands there). F8 now has 4.
-- Three Crane arenas (`f9-rift`, `f9-screen`, `f9-roost`), floor/void/wall
-  only, 7 charges, one variant each with a stored `line` (found by a beam
-  search; an exact search finds no clean win in 6 turns). Unlike
-  `f9-crane` each has a fair opening. Floor 9 picks among the four.
-- Tests: the old `f9-crane` test is now one per floor-9 template, plus a
-  shape test (one Crane, no exit, a line); all five new ids in
-  `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES` (Crane lines use
-  `never: ['swat']`: `damage` fires for the Crane's own hits), plus
-  checks of what the tips promise. Stats reads "Layouts found n / 36".
-- Found, not changed: with diagonal creases the Frog beats `f9-crane` in
-  3 turns (OPEN-QUESTIONS "Great Crane vs diagonal folds").
-- Changelog 0.9.14.
 
 ### PR 58: Health check after 9h; Crane arenas hold against diagonals
 - Great Crane vs diagonal folds (OPEN-QUESTIONS): the Frog's 3-turn kill
@@ -203,3 +191,13 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   them (hard rule 4). Checked in a phone-sized browser: 25 rows, Back and
   Esc return to the pause menu, no page errors.
 - Changelog 0.9.16.
+
+### PR 60: Creative lead; release order
+- The user is stepping back and gave Claude creative freedom over
+  Foldwork's direction (CLAUDE.md "Creative lead"): decisions once left
+  to the user (spirit picks, release order, roadmap) are now Claude's,
+  logged in OPEN-QUESTIONS-RESOLVED. Replies to the user stay short and
+  plain.
+- Release order (OPEN-QUESTIONS "Release order"): spirits, then 1.0,
+  then endless as 1.x, with a direction round after 1.0.
+- Docs only. Changelog 0.9.17.

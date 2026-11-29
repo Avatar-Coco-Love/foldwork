@@ -4,6 +4,21 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Creative lead (2026-11-29, user's choice): the user is stepping back
+  and gives Claude creative freedom over Foldwork's direction and scope,
+  including decisions the docs had left to the user. Claude decides, logs
+  each here as "Claude's choice (creative lead)", and keeps replies to the
+  user short and plain. Autonomous mode (up to 3 PRs per conversation,
+  self-merged on green) is unchanged. See CLAUDE.md.
+- Release order (PR 60, 2026-11-29, Claude's choice (creative lead)):
+  where 9k (1.0) falls relative to the content push. Options: 1.0 first,
+  between the drops, or after both. Chosen: **S0-S2 (two new spirits),
+  then 9k and 1.0.0, then E0-E2 (endless) as 1.x.** The spirits are small
+  and contained (each one re-proves every floor) and give 1.0 more
+  variety; endless is the larger system, and the roadmap notes it is
+  better after a floor generator, so it waits for a direction round after
+  1.0. User-only checks (device checks, telemetry setup, playtests) go on
+  the 1.0 checklist as waiting items and don't hold the launch.
 - Great Crane vs diagonal folds (9h4 follow-up, PR 58, 2026-11-29,
   Claude's choice in autonomous mode): the Frog beat f9-crane in 3 turns
   (`fd3b fv1b fv1b`). Options were leave it, reshape the arenas, or a new
