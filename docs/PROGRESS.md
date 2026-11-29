@@ -13,18 +13,20 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.0.0 launched (PR 63; checklist in docs/08-roadmap.md "1.0
-checklist"). Releases are now `1.<m>.<p>` (header of
-`src/core/changelog.js`, OPEN-QUESTIONS "Versions after 1.0").
-1. A direction round after 1.0: review the roadmap and its open questions
-   (docs/08-roadmap.md, OPEN-QUESTIONS "Roadmap") and settle what comes
-   next, then E0-E2 (endless, 1.x) in that light.
-Smaller follow-ups from the PR 58 audit, any time: `reachField` speedup
-(`enemies.js`; ~5-10% of solver time, helps phone hint searches), and the
-f3-locks key test could try `relaxedFloor` first (~8 s).
-(`tools/layout-audit.js` was only silent, not stuck: a full run is ~600
-page loads; it now prints a line per device, and `--only` matches device
-names. Fixed in PR 63.)
+Foldwork 1.0.0 launched (PR 63). The post-1.0 plan (PR 64,
+docs/08-roadmap.md "After 1.0: the plan"): 1.1 endless (E1-E4), then
+solver speed (H1), then the 2.0 level editor and Puzzle mode (D0 on).
+Releases are `1.<m>.<p>` (header of `src/core/changelog.js`).
+1. **E1 Endless loops** (spec: docs/08-roadmap.md "Endless mode (1.1)"):
+   a pure `core/endless.js` (loop template picks from `loop-<L>`: floors
+   k..min(8, k + L - 1), no repeats in a loop, Crane arena not the last
+   loop's), `run.endless = { loop, twists: [] }`, `finishFloor` wrapping
+   floor 9 to the next loop, Keep folding on the win summary (not for
+   daily runs), "Loop L · Floor k" in the HUD, the endless summary
+   (deepest loop and floor, scraps since the win, +25 per Crane again),
+   save resume and save-code bits. Loop 1 must stay byte-identical
+   (test). Something playable: endless with no twists yet. Version 1.1.0.
+Smaller follow-ups from the PR 58 audit are now H1 (after E4).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
 the Script property `READ_KEY`; then sessions can fetch events with
@@ -139,39 +141,39 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     queue, privacy note), Privacy page in Settings (PR 52)
   - [x] 9k 1.0 checklist, then launch: 1.0.0 (PR 63; user-only checks
     wait on the checklist, docs/08-roadmap.md "1.0 checklist")
-- [ ] **Content push** (2026-10-18, user's choices; OPEN-QUESTIONS
+- [x] **Content push** (2026-10-18, user's choices; OPEN-QUESTIONS
   "Content push"). Order: 9j (done, PR 52), 9g (done, PR 53), 9h1-9h4
-  above, then:
+  above, then (endless's build moved to "1.x after launch", PR 64):
   - [x] S0 Spirits design round: Crab and Heron chosen (OPEN-QUESTIONS
     "New spirits") (PR 61)
   - [x] S1 The Crab: lifting a flap is instant; every floor re-proven (PR 61)
   - [x] S2 The Heron: pins deal 1 damage (Pocket Fold broke lessons:
     OPEN-QUESTIONS "Heron rework") (PR 62)
-  - [ ] E0 Endless design round: the twist list and the curve past floor 9
-  - [ ] E1 Endless: keep going after the Crane, floors from the whole
-    pool, harder each loop
-  - [ ] E2 Twists: pick 1 of 3 at each loop (offer screen); deepest
-    loop and floor in Stats
+  - [x] E0 Endless design round: the twist list and the curve past
+    floor 9 (OPEN-QUESTIONS "Endless design"), with the post-1.0
+    direction round (PR 64)
+- [ ] **1.x after launch** (OPEN-QUESTIONS "Post-1.0 direction";
+  docs/08-roadmap.md "After 1.0: the plan")
+  - [ ] E1 Endless loops: Keep folding after the Crane, loop template
+    window, Crane arena rotation, HUD loop label, endless summary and
+    scraps, save and save code (1.1.0)
+  - [ ] E2 Twists: `TWIST_DEFS` with the six safe twists, the twist
+    screen at each loop (1 of 3, or End here), +2 scraps per floor per
+    twist, twists in the HUD, Relics page and save code
+  - [ ] E3 Endless records: deepest loop and floor in Stats & History
+    (overall, per spirit); `run.end` `endless` field (dv bump), Privacy
+    page line
+  - [ ] E4 Checked twists: Swarm and Foil, with a solver check at floor
+    start (off for a floor it would make unwinnable; HUD says so)
+  - [ ] H1 Solver speed: `reachField` speedup (`enemies.js`), f3-locks
+    key proof via `relaxedFloor` first (PR 58 audit)
+  - [ ] 9c Balance from telemetry, whenever playtest data arrives
+- [ ] **2.0 Level editor and Puzzle mode** (roadmap Stage 2)
+  - [ ] D0 Design round: level code format and cap, the editor screen
+    (mouse, touch, keyboard), solver-gated sharing, Puzzle mode stars
+    and Puzzle of the Day; split into PR chunks
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 61: S0 spirits design round; S1 the Crab
-- S0 (OPEN-QUESTIONS "New spirits", Claude's choice as creative lead):
-  four concepts (Crab, Heron, Rabbit, Koi); chosen Crab (S1) and Heron
-  (S2: Pocket Fold from the start, 2 HP, 80 scraps). Rabbit and Koi
-  stay ideas (they change no fold, and Koi is Scout's Eye).
-- Crab (3 HP, 60 scraps, glyph ◠): new rule `quickLifts` (`turn.js`): a
-  fold that lifts flaps back (`foldMoves(...).lift`) takes no turn (an
-  `echo` event with `lift: true`; an Echo Fold use is kept) but still
-  costs its charge. A first draft made lifts free of charge: that broke
-  or capped 13 of 32 lessons and took ~11 min to prove, so it was
-  dropped. Save codes: `crab` appended to `CODE_SPIRITS`. No
-  `LOGIC_VERSION` bump: the rule is off for every other spirit.
-- Proofs: `SPIRIT_RULES` in `tests/floors.test.js` re-proves every
-  template's `needs` with the spirit's own rules (diagonals only if it
-  has them; relic combos aren't proven, as with Echo Fold). All 32 hold
-  as the Crab, in ~3 s.
-- Changelog 0.9.18.
 
 ### PR 62: S2 the Heron
 - The planned Heron (Pocket Fold from the start) failed the spirit proof
@@ -209,3 +211,20 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   the switch and Privacy page; after 1.0 versions are `1.<m>.<p>`
   (changelog header).
 - Changelog 1.0.0, `sw.js` `VERSION` 1.0.0.
+
+### PR 64: post-1.0 direction round; E0 endless design
+- Plan after 1.0 (OPEN-QUESTIONS "Post-1.0 direction", Claude's choice
+  as creative lead): 1.1 endless (E1-E4), solver speed (H1), then 2.0
+  level editor and Puzzle mode (D0 on), then 2.x tiles, relics and
+  enemies; materials and fold verbs later; leaderboards and a second
+  boss parked. docs/08-roadmap.md "After 1.0: the plan".
+- E0 (OPEN-QUESTIONS "Endless design"): Keep folding after a Crane win
+  (not daily runs); loop L floor k draws from floors k..min(8, k+L-1);
+  six safe twists (HP economy, offers, hints, enemy hits; never charges
+  or layouts) plus two solver-checked ones later; End here at each loop.
+  Spec: docs/08-roadmap.md "Endless mode (1.1)".
+- Also settled: 2.0 headline, editor levels stay out of the roguelike
+  pool, no backend (Stage 5 parked), level codes re-proven on load
+  under a newer `LOGIC_VERSION`, levels in `localStorage`. Open now:
+  materials and fold verbs only.
+- No game code changes. Changelog 1.0.1 (a docs PR bumps p).

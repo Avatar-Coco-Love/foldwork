@@ -1,10 +1,10 @@
 # Foldwork — Roadmap (beyond Phase 9)
 
-Where the project goes after the build plan (`06-build-plan.md`). Nothing
-here is built yet, and nothing here overrides `CLAUDE.md` or the locked
-decisions in `01-overview.md` until it is moved into the build plan.
-Decisions this roadmap needs are logged in `OPEN-QUESTIONS.md`
-("Roadmap").
+Where the project goes after the build plan (`06-build-plan.md`). Stage 0
+is done (1.0.0, PR 63); the rest is not built yet, and nothing here
+overrides `CLAUDE.md` or the locked decisions in `01-overview.md` until it
+is moved into the build plan. Open decisions are in `OPEN-QUESTIONS.md`
+("Roadmap"); settled ones in `OPEN-QUESTIONS-RESOLVED.md`.
 
 ## Why this direction
 The game's strongest asset is the systems under the content, not the
@@ -18,6 +18,26 @@ content itself:
 Most puzzle games would have to build all of that before they could offer
 player-made levels or trustworthy leaderboards. Foldwork already has it,
 so the roadmap leans on those systems.
+
+## After 1.0: the plan
+Set in the post-1.0 direction round (PR 64, OPEN-QUESTIONS "Post-1.0
+direction", Claude's choice as creative lead). PR chunks in `PROGRESS.md`.
+
+1. **1.1 Endless** (E1-E4): beat the Crane, keep going; floors from the
+   whole pool, harder each loop, a twist picked at each loop. It reuses
+   the 36 proven layouts, so it adds hours of play without new floors.
+   Spec: "Endless mode" under Stage 1.
+2. **Solver speed** (H1, a health chunk): the `reachField` speedup and
+   faster key proofs (PR 58 audit). The editor's solver-gated sharing
+   runs the solver on phones, so it comes before 2.0.
+3. **2.0 Level editor and Puzzle mode** (Stage 2), starting with its own
+   design round (D0: the level code, the editor screen, puzzle stars).
+4. **Then, as 2.x:** ink hazards and mirror tiles, more relics and
+   enemies (the editor makes new pieces cheaper to author and prove),
+   and 9c's balance pass whenever playtest data arrives.
+5. **Later, each with its own design round:** materials and acts
+   (Stage 3), fold verbs (Stage 4). **Parked:** fair competition
+   (Stage 5) and a second boss.
 
 ## Stage 0 — Finish Phase 9 and ship 1.0
 Work that doesn't wait on playtest data, in order (PR chunks in
@@ -150,7 +170,83 @@ docs/07-telemetry.md "Offline play"):
 - Two more spirits: Crab and Heron (OPEN-QUESTIONS "New spirits"). Done
   before 1.0 (PRs 61-62).
 - More relics and enemies; a second boss.
-- Optional endless mode (better after Stage 3's generator).
+- Endless mode: **1.1**, designed in E0 (PR 64), spec below. It uses the
+  authored pool; a generator (Stage 3) can feed it later.
+
+### Endless mode (1.1)
+Designed in E0 (PR 64, OPEN-QUESTIONS "Endless design", Claude's choice
+as creative lead). Rule for every choice here: **no floor may become
+unwinnable.** Every template is proven winnable at 1 HP with no damage
+taken, so pressure goes on the HP economy, offers, information and
+enemy hits, never on fold charges or layouts (checked twists, E4, are
+the one exception, and they are solver-checked per floor).
+
+**Entering.** A won run (the Crane beaten) is banked as a win as today:
+summary, stats, scraps. The win summary then offers **Keep folding**;
+taking it reopens the same run as loop 2 (`run.endless = { loop,
+twists }`, status back to `playing`). Daily runs end at the Crane (one
+result per day, the same for everyone); normal and challenge runs may
+continue (a challenge seed gives the same loops and twist offers).
+Closing the game on the win summary forgoes it.
+
+**A loop** is floors 1-9 again: rests on 4 and 7, a relic offer after
+each floor, the Great Crane on 9. Loop 1 is today's run, unchanged
+(same seeds, same floors). `run.floor` stays 1-9; the HUD reads
+"Loop 2 · Floor 3".
+
+**The curve (harder each loop).**
+- Floor k of loop L (L ≥ 2) draws from the templates of floors
+  k..min(8, k + L - 1), weight 1 each, and never repeats a template
+  within the loop. So loop 2 floor 1 may be an F1 or F2 layout, loop 3
+  floor 6 any of F6-F8, and from loop 8 every floor may be any F1-F8
+  layout at or above its number. Floor 8 is always an F8 layout.
+- Floor 9 picks a Crane arena other than the one the last loop had.
+- Picks come from the run seed's own stream (`loop-<L>`), computed for
+  the whole loop at once, so a loop is a pure function of seed and L
+  (saves and challenge links need no extra state).
+- Twists stack, one more each loop, so later loops add pressure on top
+  of the harder layouts.
+- Enemy HP, fold charges and the boss stay as they are.
+
+**Twists.** At the start of each loop from 2 on (the screen after the
+Crane), pick **1 of 3** twists you don't hold yet, from the run seed
+(`twists-<L>`); fewer when fewer are left, none once all are held. The
+same screen has **End here**, which ends the run as an endless finish
+(no loss counted). Every twist is a burden; each held twist adds **+2
+paper scraps per floor cleared**. Data-driven `TWIST_DEFS` (like
+relics: `rules`, `setup`, `offer`, `cleared` hooks, and `excludes` for
+spirits it would cancel).
+
+| Twist | Effect | Safe because |
+|---|---|---|
+| Brittle Paper | No +1 HP for a floor cleared without damage | HP economy only |
+| No Rest | Offers on floors 4 and 7 lose the rest option | HP economy only |
+| Glass Heart | Max HP −1 (never below 1; HP capped to it) | Floors are won at 1 HP |
+| Lean Offers | Relic offers show one fewer (never below 1) | Offers only |
+| Sharp Teeth | Enemy hits deal +1 damage | A clean line exists on every floor |
+| Quiet Spirits | The Hint button is off | Information only |
+| Swarm (E4) | One more Scrap Mite on a free anchor | Solver-checked per floor |
+| Foil (E4) | Flaps can't be lifted back (not offered to the Crab) | Solver-checked per floor |
+
+E4's checked twists run `checkFloor` at floor start (RUNTIME_SOLVE, 1 HP);
+on a floor where the twist leaves no clean win, it is off for that floor
+and the HUD says so. Foil also tries out Stage 3's foil material.
+
+**Ending.** Endless ends on a loss or on End here; either way the run's
+endless result is recorded, not a second win or a loss. The summary
+shows the deepest loop and floor, twists held, and the scraps earned
+since the win: floors and fold kills as usual, +25 for each Crane beaten
+again, +2 per floor per twist.
+
+**Records.** Stats & History adds "Deepest endless: loop L, floor k"
+(overall and per spirit). Telemetry: `run.end` carries `endless {
+loop, floor, twists }` (dv bump) and the Privacy page says so.
+
+**Saves.** `run.endless` is optional (older saves lack it: loop 1). Save
+codes gain the loop and twist bits. Twist rule fields go into the
+floor loadout, so replays and telemetry rebuild endless floors. No
+existing rule changes, so no `LOGIC_VERSION` bump; new rule fields
+default off.
 
 ## Stage 2 — Level editor and shareable puzzles (2.0)
 The recommended big step: it turns existing systems into a feature and
@@ -164,8 +260,14 @@ makes content the game doesn't have to author.
   no accounts. Versioned by `LOGIC_VERSION`.
 - **Puzzle mode:** a hand-made campaign outside the roguelike, with par
   fold counts and stars, and a "Puzzle of the Day" beside the daily seed.
-- Editor-made levels can feed the template pool (with review), which
-  ends the template-depth problem.
+- Editor-made levels stay in Puzzle mode and level links; the roguelike
+  pool only takes templates added in a PR with the usual proofs, which
+  may start from a good editor level (OPEN-QUESTIONS "Editor levels in
+  the template pool").
+- Settled for 2.0 (PR 64): it is the 2.0 headline ("2.0 headline");
+  level codes carry `LOGIC_VERSION` and are re-proven on load
+  ("LOGIC_VERSION policy"); levels stay in `localStorage` as codes
+  ("Storage for levels and replays").
 
 ## Stage 3 — Materials and acts
 A run becomes three acts, each on a material that changes the fold
@@ -193,6 +295,9 @@ Each is a fold-rule entry with its own preview, so it fits the "the fold
 is everything" pillar better than more relic stat tweaks.
 
 ## Stage 5 — Fair competition
+**Parked** (PR 64, OPEN-QUESTIONS "Backend for leaderboards"): no
+backend is planned; the "no leaderboards" line stays and telemetry stays
+on Sheets. Kept here for if that changes.
 - Daily-seed leaderboards and ghost replays.
 - **Verified by replay:** every score arrives with its action log, and
   the server replays it through the real rules before accepting it, so
@@ -211,13 +316,17 @@ is everything" pillar better than more relic stat tweaks.
 ## What has to change along the way
 - **Scope lines** in `01-overview.md` ("Out of scope for v1") and
   `06-build-plan.md` move as each stage is adopted.
-- **A real backend** (Stage 5 only; Stages 0–4 work without one).
+- **A real backend** (Stage 5 only, parked; Stages 0–4 work without one).
 - **`LOGIC_VERSION` becomes a public promise.** Shared levels and
-  leaderboards depend on old logs replaying. Policy needed: keep old
-  rule versions runnable, migrate levels, or expire them.
+  leaderboards depend on old logs replaying. Settled (PR 64): level
+  codes carry `LOGIC_VERSION` and are re-proven on load under newer
+  rules (OPEN-QUESTIONS "LOGIC_VERSION policy").
 - **Storage budget.** Saves, queue, editor levels and replays share
-  `localStorage` (~5 MB). Consider IndexedDB for levels and replays.
+  `localStorage` (~5 MB). Settled (PR 64): stay on `localStorage`, levels
+  as short codes with a cap; IndexedDB only if measured (OPEN-QUESTIONS
+  "Storage for levels and replays").
 
 ## Suggested order
-1.0 → 1.x backlog → 2.0 editor and puzzle mode → materials and acts →
-fold verbs → leaderboards.
+1.0 → 1.1 endless → solver speed → 2.0 editor and puzzle mode → 2.x
+tiles, relics, enemies → materials and acts → fold verbs. Leaderboards
+parked (see "After 1.0: the plan").

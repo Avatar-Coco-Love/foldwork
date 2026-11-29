@@ -18,9 +18,6 @@ These belong to later phases and get decided when that phase is built.
   Rare: Origami Luck, Echo Fold, Pocket Fold, Rewind Charm.
 - Great Crane arena layout and charges (7 since 6b; fresh sheet and lift
   tags since 9d, see OPEN-QUESTIONS-RESOLVED; tune further in playtests).
-- Endless twists and difficulty curve (content push, design round E0):
-  the twist list (pick 1 of 3 at each loop, settled) and how floors get
-  harder past the Crane.
 
 - Share preview on Android (P3): if sharing only `{title, url}` with a
   drawn favicon still shows "Sharing text" and a mail icon on the user's
@@ -28,19 +25,12 @@ These belong to later phases and get decided when that phase is built.
   file would load `share.png`, which the game must not).
 
 ### Roadmap (docs/08-roadmap.md)
-Decisions the roadmap needs. None blocks Phase 9. (Diagonal shortcuts
-and templates per floor were settled 2026-10-18: OPEN-QUESTIONS
-"Content push".)
-- **2.0 headline:** level editor and puzzle mode (recommended), or
-  materials and acts first.
-- **Editor levels in the template pool:** allowed after review, or kept
-  to Puzzle mode only.
-- **Materials list and act length:** which materials, and how long the
-  long mode runs.
-- **Fold verbs as unlocks:** which verbs, and whether they're per spirit
-  or global.
-- **Backend for leaderboards:** what replaces the Sheets collector, and
-  whether telemetry moves with it.
-- **`LOGIC_VERSION` policy** once levels and scores are public: keep old
-  rule versions runnable, migrate, or expire.
-- **Storage:** move editor levels and replays to IndexedDB?
+Decisions the roadmap still needs; each is settled in that stage's own
+design round. The post-1.0 round (PR 64) settled the order, endless, the
+2.0 headline, editor levels, the backend, `LOGIC_VERSION` and storage
+(OPEN-QUESTIONS-RESOLVED "Post-1.0 direction" and the entries after it).
+- **Materials list and act length** (Stage 3): which materials, and how
+  long the long mode runs. Endless's Foil twist (E4) is a first trial of
+  one material rule.
+- **Fold verbs as unlocks** (Stage 4): which verbs, and whether they're
+  per spirit or global.

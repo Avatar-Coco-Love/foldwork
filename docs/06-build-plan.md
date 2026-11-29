@@ -63,9 +63,9 @@ Build one phase at a time. Finish, test, and summarize before moving on. Each ph
 ## Later (post-launch backlog)
 The full roadmap, with stages and order, is `08-roadmap.md`.
 - Ink hazards and mirror tiles (new floor templates and relic interactions).
-- Two more spirits (Rabbit, Koi).
-- Additional relics, enemies, and a second boss.
-- Optional endless mode.
+- Two more spirits: done before 1.0 as the Crab and the Heron (PRs 61-62).
+- Additional relics and enemies (2.x); a second boss (parked, PR 64).
+- Endless mode: 1.1 (E1-E4, spec in `08-roadmap.md` "Endless mode").
 
 ## Open questions log
 Keep `docs/OPEN-QUESTIONS.md` updated (decided ones move to `docs/OPEN-QUESTIONS-RESOLVED.md`). Open items when this plan was written:
