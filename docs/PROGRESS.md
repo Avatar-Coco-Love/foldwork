@@ -12,13 +12,16 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**Health check / audit PR** (after 9h, PROGRESS plan): full-suite timing
-(the floor proofs are ~2.6 min now), docs and conventions drift, dead
-code, and a decision on OPEN-QUESTIONS "Great Crane vs diagonal folds"
-(the Frog's 3-turn Crane kill; check it in the real game first). Then
-ask the user where 9k (1.0 checklist) falls relative to the spirits and
-endless drops (PROGRESS checklist note).
-Then spirits (S0-S2) and endless (E0-E2), one drop per PR.
+**Hint search and relic list** (from the PR 58 audit): add Crease Trap
+state (cells, turns, hit ids) and `uses.guard`/`echo`/`rewinds` to the
+solver's `stateKey` (`solver.js`), with a test that the two orders of
+fold/wait differ; try Pocket Fold lanes in `candidateActions` when
+`rules.pocket` is on (or answer "unknown", not "stuck"). Then a Relics
+row in the pause menu (glyph, name, text; spirit perk first) so owned
+relics read on touch and keyboard. Full `npm test` (solver change).
+Then ask the user where 9k (1.0 checklist) falls relative to the spirits
+and endless drops (PROGRESS checklist note), then spirits (S0-S2) and
+endless (E0-E2), one drop per PR.
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
 the Script property `READ_KEY`; then sessions can fetch events with
@@ -146,25 +149,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
 
-### PR 55: Phase 9h2, template depth on F1 and F2
-- Five gentle templates (`core/floors.js`), existing pieces only, each
-  the floor's lesson from a fresh angle (OPEN-QUESTIONS "Template depth,
-  F1 and F2"): `f1-river` (the void runs top to bottom: fold sideways and
-  ride across), `f1-ferry` (a two-row void: fold the exit down to you),
-  `f1-squash` (ride your rows up onto the Mite's row and pin it; the exit
-  is thick so it can't be ferried), `f2-raft` (stand on the plate and
-  ride it over the void to the gate), `f2-marks` (two plates, two gates,
-  told apart by their marks). F1 and F2 now have 4 each; all use Mites
-  (the Wasp stays in `f2-wasp`).
-- Proofs: every variant, `needs` with diagonals, a 1 HP line, fair
-  openings; all five in `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES`
-  (each tip's line at 1 HP with no hit), plus a test that you, the exit
-  and the plate really ride the folds the tips describe.
-- Hints: every F1 layout starts with `fold-drag`, so a new player's first
-  floor teaches the drag whichever layout comes up; the F2 tips all
-  mention riding (hintLine test). Stats reads "Layouts found n / 26".
-- Changelog 0.9.12.
-
 ### PR 56: Phase 9h3, template depth on F3, F4 and F5
 - Five templates (`core/floors.js`), existing pieces only (OPEN-QUESTIONS
   "Template depth, F3 to F5"): `f3-locks` (two locks, a key for each, a
@@ -203,3 +187,23 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
 - Found, not changed: with diagonal creases the Frog beats `f9-crane` in
   3 turns (OPEN-QUESTIONS "Great Crane vs diagonal folds").
 - Changelog 0.9.14.
+
+### PR 58: Health check after 9h; Crane arenas hold against diagonals
+- Great Crane vs diagonal folds (OPEN-QUESTIONS): the Frog's 3-turn kill
+  on `f9-crane` was real. Rules unchanged; all four arenas reshaped (fewer
+  voids, off the lines through the Crane) so no clean win comes in 5 turns
+  with diagonals (`f9-rift`: 4) or 6 without. New stored lines and tips;
+  all four, `f9-crane` included, now have fair openings. Guard test:
+  `quickBossWin`, an exact search pruned by "one drop (2 HP) a turn".
+- Test runner: `npm test` shards across one process per core
+  (`--jobs auto`; full suite ~1 min here, was ~2.6), `--times` lists the
+  slowest tests. CI on Node 22 (20 is end-of-life).
+- Audit (read-only): hard rules clean, offline shell complete. Fixed: docs
+  drift (CONVENTIONS versioning line, tech-architecture module list and
+  storage keys, roadmap count), unused `MIN/MAX_BOARD_SIZE`, an unused
+  test import. Left for the next PR: the solver's `stateKey` misses Crease
+  Trap timers and `uses.guard`/`echo`/`rewinds`, and `candidateActions`
+  never tries Pocket Fold, so the Hint button can say "stuck" wrongly
+  with those relics; owned relics can't be read on touch or keyboard mid-
+  floor (HUD chips are hover-only `title`s).
+- Changelog 0.9.15.

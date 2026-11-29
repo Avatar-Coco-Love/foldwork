@@ -4,6 +4,21 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Great Crane vs diagonal folds (9h4 follow-up, PR 58, 2026-11-29,
+  Claude's choice in autonomous mode): the Frog beat f9-crane in 3 turns
+  (`fd3b fv1b fv1b`). Options were leave it, reshape the arenas, or a new
+  rule (diagonal creases don't drop voids on bosses). Chosen: Crane rules
+  unchanged; the four arenas were reshaped so that, with diagonal creases,
+  no clean win exists in 5 turns (f9-rift: 4) and, with straight folds
+  only, none in 6. Any void on a row, column or diagonal through where the
+  Crane stands or flees gives a one-fold drop, so the arenas hold fewer
+  voids: f9-crane keeps 4 edge voids and starts behind a wall (now also a
+  fair opening), f9-roost's voids move to the far edge, f9-screen's Crane
+  starts on the top edge, and f9-rift's middle-column voids move to rows
+  1-2 and 5-6. f9-rift is held to 4 because every diagonal crosses its
+  middle column: no layout searched had both a 5-turn bound and a stored
+  line. Guarded in tests/floors.test.js by an exact pruned search
+  (`quickBossWin`, ~8 s; `DIAGONAL_TURNS`).
 - Great Crane arenas (9h4, 2026-11-29, Claude's choices in autonomous
   mode, following "Content push"): three new floor-9 arenas, same rules,
   floor/void/wall pieces only, 7 charges each (as f9-crane), one variant

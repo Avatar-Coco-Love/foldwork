@@ -3,6 +3,25 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 55: Phase 9h2, template depth on F1 and F2
+- Five gentle templates (`core/floors.js`), existing pieces only, each
+  the floor's lesson from a fresh angle (OPEN-QUESTIONS "Template depth,
+  F1 and F2"): `f1-river` (the void runs top to bottom: fold sideways and
+  ride across), `f1-ferry` (a two-row void: fold the exit down to you),
+  `f1-squash` (ride your rows up onto the Mite's row and pin it; the exit
+  is thick so it can't be ferried), `f2-raft` (stand on the plate and
+  ride it over the void to the gate), `f2-marks` (two plates, two gates,
+  told apart by their marks). F1 and F2 now have 4 each; all use Mites
+  (the Wasp stays in `f2-wasp`).
+- Proofs: every variant, `needs` with diagonals, a 1 HP line, fair
+  openings; all five in `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES`
+  (each tip's line at 1 HP with no hit), plus a test that you, the exit
+  and the plate really ride the folds the tips describe.
+- Hints: every F1 layout starts with `fold-drag`, so a new player's first
+  floor teaches the drag whichever layout comes up; the F2 tips all
+  mention riding (hintLine test). Stats reads "Layouts found n / 26".
+- Changelog 0.9.12.
+
 ### PR 54: Phase 9h1, template depth on F6 and F7
 - Five templates (`core/floors.js`), existing pieces only, each teaching
   something its floor's others don't (OPEN-QUESTIONS "Template depth, F6

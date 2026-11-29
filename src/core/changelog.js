@@ -13,6 +13,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.15', date: '2026-11-29', pr: 58,
+    title: 'A tougher Great Crane for the Frog',
+    notes: [
+      'Diagonal folds could beat the Great Crane in three turns. All four of its arenas have been reshaped, so it is a real fight with any spirit.',
+      'Each arena has an updated hint, and none of them can land a hit on you in your first few moves.',
+    ],
+  },
+  {
     version: '0.9.14', date: '2026-11-29', pr: 57,
     title: 'New floor 8 layouts and Crane arenas',
     notes: [
