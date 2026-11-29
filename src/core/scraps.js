@@ -9,8 +9,11 @@
 import { BOSS_FLOOR } from './run.js';
 import { runHooks } from './relics.js';
 import { cranesAgain } from './endless.js';
+import { TWIST_SCRAPS } from './twists.js';
 
-export const SCRAP_RATES = Object.freeze({ floor: 5, foldKill: 2, boss: 25 });
+export const SCRAP_RATES = Object.freeze({
+  floor: 5, foldKill: 2, boss: 25, twist: TWIST_SCRAPS,
+});
 
 /**
  * The scraps a won or lost run earns: { lines: [{ id, label, count, each,
@@ -29,6 +32,8 @@ export function runScraps(run, rates = SCRAP_RATES) {
     { id: 'floors', label: 'Floors cleared', count: Math.max(0, (run.cleared || 0) - since.cleared), each: rates.floor },
     { id: 'foldKills', label: 'Fold kills', count: Math.max(0, (run.foldKills || 0) - since.foldKills), each: rates.foldKill },
     { id: 'boss', label: run.endless ? 'Great Crane again' : 'Great Crane', count: cranes, each: rates.boss },
+    // Endless twists (core/twists.js): per floor cleared per twist held.
+    { id: 'twists', label: 'Twists (per floor each)', count: (run.endless && run.endless.twistFloors) || 0, each: rates.twist ?? TWIST_SCRAPS },
   ]
     .map((line) => ({ ...line, amount: line.count * line.each }))
     .filter((line) => line.amount > 0);

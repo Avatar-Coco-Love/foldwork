@@ -111,3 +111,9 @@ working. Read this at the start of every conversation (after
   run adds goes in `run.endless` (optional: older saves are loop 1) and
   the save code's endless fields. The loop screen (`loopScreen`) is where
   loop-start choices go.
+- Twists (endless) → `TWIST_DEFS` in `core/twists.js` (hooks `gain`,
+  `rules`, `offer` ({ count, rest }, after relics), `cleanHeal`;
+  `excludes` for spirits). A twist must never make a floor unwinnable
+  (unless solver-checked, E4). New ids are appended to `CODE_TWISTS`
+  (`saveCode.js`, 4 bits: room for 16). Floors get them via
+  `floorSetupFor` (`twistsOf(run)`, also a loadout's `twists`).

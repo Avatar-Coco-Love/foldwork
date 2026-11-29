@@ -20,6 +20,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.2.0', date: '2026-11-29', pr: 66,
+    title: 'Endless twists',
+    notes: [
+      'Each endless loop now starts with a twist: pick one of three burdens that last the rest of the run. Brittle Paper, No Rest, Glass Heart, Lean Offers, Sharp Teeth and Quiet Spirits.',
+      'Every twist you hold earns 2 more paper scraps for each floor you clear, so a deep run with many twists pays well.',
+      'Twists show with your relics in the pause menu and on the endless summary. No twist can make a floor impossible.',
+    ],
+  },
+  {
     version: '1.1.0', date: '2026-11-29', pr: 65,
     title: 'Endless: keep folding',
     notes: [

@@ -49,6 +49,7 @@ import { templateFloors } from './floors.js';
 import { applyRelics, relicDef, runHooks, RELIC_DEFS, RARITY_WEIGHTS } from './relics.js';
 import { spiritDef, spiritHook } from './spirits.js';
 import { createRng, fork, pickWeighted } from './rng.js';
+import { twistsOf, twistHooks } from './twists.js';
 
 export const RUN_VERSION = 2;
 
@@ -142,7 +143,7 @@ export function addRelic(run, id) {
  * createFloorState() options for this run's current floor, from the
  * floor's own setup (core/floors.js generateFloor): spirit and relic hooks,
  * rules and the carried HP. `run` may also be a telemetry loadout
- * ({ spirit, relics, hp, maxHp, landings, rewinds }), which is how replays rebuild
+ * ({ spirit, relics, hp, maxHp, landings, rewinds, twists? }), which is how replays rebuild
  * a floor.
  */
 export function floorSetupFor(run, setup) {
@@ -150,7 +151,8 @@ export function floorSetupFor(run, setup) {
   const out = applyRelics(spiritHook(spirit, 'setup', setup, run), run.relics || [], run);
   return {
     ...out,
-    rules: spiritHook(spirit, 'rules', out.rules),
+    // Endless twists (core/twists.js) last: a burden on top of the perks.
+    rules: twistHooks(twistsOf(run), 'rules', spiritHook(spirit, 'rules', out.rules)),
     hp: run.hp,
     maxHp: run.maxHp,
     landings: run.landings || 0,
@@ -179,9 +181,10 @@ export function finishFloor(run, floorState) {
   const uses = floorState.uses || {};
   const hp = me ? me.hp : run.hp;
   const clean = hp >= run.hp;
+  const twists = twistsOf(run);
   let next = {
     ...run,
-    hp: clean ? Math.min(run.maxHp, hp + CLEAN_HEAL) : hp,
+    hp: clean ? Math.min(run.maxHp, hp + twistHooks(twists, 'cleanHeal', CLEAN_HEAL)) : hp,
     landings: uses.landings ?? run.landings,
     rewinds: uses.rewinds ?? run.rewinds ?? 0,
     cleared: run.cleared + 1,
@@ -189,10 +192,14 @@ export function finishFloor(run, floorState) {
     clean,
   };
   next = runHooks(next.relics, 'cleared', next);
+  // Endless: each twist held earns TWIST_SCRAPS for this floor (core/scraps.js).
+  if (run.endless && twists.length) {
+    next = { ...next, endless: { ...run.endless, twistFloors: (run.endless.twistFloors || 0) + twists.length } };
+  }
   if (run.floor >= run.lastFloor) {
     // Endless (core/endless.js): a Crane win wraps to the next loop's
     // loop screen; nothing is offered after floor 9.
-    if (run.endless) return { ...next, floor: 1, offer: null, endless: { ...run.endless, loop: run.endless.loop + 1, gate: true } };
+    if (run.endless) return { ...next, floor: 1, offer: null, endless: { ...next.endless, loop: run.endless.loop + 1, gate: true } };
     return { ...next, status: 'won' };
   }
   return { ...next, floor: run.floor + 1, offer: rollOffer(next, run.floor) };
@@ -208,7 +215,8 @@ export function finishFloor(run, floorState) {
  * Fewer relics are offered once the pool runs low.
  */
 export function rollOffer(run, floor) {
-  const { count } = runHooks(run.relics, 'offer', { count: OFFER_SIZE });
+  // Relics shape the offer first, then endless twists (core/twists.js).
+  const { count, rest } = twistHooks(twistsOf(run), 'offer', runHooks(run.relics, 'offer', { count: OFFER_SIZE, rest: REST_FLOORS.includes(floor) }));
   // Endless loops past the first draw their own offers (loop 1 unchanged).
   const loop = (run.endless && run.endless.loop) || 1;
   const rng = fork(createRng(run.seed), loop > 1 ? `loop-${loop}-offers-${floor}` : `offers-${floor}`);
@@ -220,7 +228,7 @@ export function rollOffer(run, floor) {
     relics.push(id);
     pool.splice(pool.indexOf(id), 1);
   }
-  return { floor, relics, rest: REST_FLOORS.includes(floor) };
+  return { floor, relics, rest };
 }
 
 /**

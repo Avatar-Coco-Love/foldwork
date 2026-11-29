@@ -28,8 +28,9 @@ import { TILE } from '../core/tiles.js';
 import { parseMap, DEV_MAPS } from '../core/maps.js';
 import { templateFloors } from '../core/floors.js';
 import {
-  atGate, beginLoop, canEndHere, canKeepFolding, endHere, loopFloor, loopOf, FIRST_LOOP,
+  atGate, beginLoop, canEndHere, canKeepFolding, endHere, loopFloor, loopOf, loopTwists, FIRST_LOOP,
 } from '../core/endless.js';
+import { twistsOf, twistDef, TWIST_SCRAPS } from '../core/twists.js';
 import { SCRAP_RATES, runScraps } from '../core/scraps.js';
 import { floorSetupFor, finishFloor, takeOffer, runTag, addHints, REST_HEAL, CLEAN_HEAL } from '../core/run.js';
 import { encodeAction } from '../core/replay.js';
@@ -729,7 +730,9 @@ export const floorScreen = {
     const floorNo = params.floor || 1;
     if (!ctx.run) ctx.startRun();
     // A run on its loop screen (endless) that reaches a floor has begun it.
-    if (atGate(ctx.run)) ctx.run = beginLoop(ctx.run);
+    // (Only reached off the usual path: the loop screen begins loops. It
+    // takes the first twist offered, so the run can't stay on the gate.)
+    if (atGate(ctx.run)) ctx.run = beginLoop(ctx.run, loopTwists(ctx.run)[0] ?? null);
     const run = ctx.run;
     const loop = loopOf(run);
     const { setup: base, info } = floorSetup(floorNo, params, ctx.seed, loop);
@@ -773,6 +776,7 @@ export const floorScreen = {
       loadout: {
         spirit: run.spirit, relics: run.relics.slice(), hp: setup.hp, maxHp: setup.maxHp, landings: setup.landings,
         rewinds: setup.rewinds,
+        ...(twistsOf(run).length ? { twists: twistsOf(run).slice() } : {}), // endless twists (core/twists.js)
       },
       ...(info.overrides ? { overrides: info.overrides } : {}),
     };
@@ -852,11 +856,14 @@ export const floorScreen = {
       hud.setFoldStatus(preview ? foldStatusText(preview) : null, !!preview && foldStatusWarns(preview));
     };
 
-    // The tray shows the spirit first, then the relics.
+    // The tray shows the spirit first, then the relics, then endless twists.
     const relicList = run.relics.map(relicDef);
     if (run.spirit) {
       const sp = spiritDef(run.spirit);
       relicList.unshift({ id: `spirit-${sp.id}`, name: `${sp.name} (spirit)`, text: sp.perk, glyph: sp.glyph });
+    }
+    if (inRun) {
+      for (const t of twistsOf(run).map(twistDef)) relicList.push({ id: `twist-${t.id}`, name: `${t.name} (twist)`, text: t.text, glyph: t.glyph });
     }
     const hud = createHud(root, {
       floor: floorNo,
@@ -866,7 +873,8 @@ export const floorScreen = {
       onUndo: () => dispatch({ type: 'undo' }),
       onWait: () => dispatch({ type: 'wait' }),
       onCancel: () => input.cancel(),
-      onHint: () => askHint(),
+      // Quiet Spirits (an endless twist) turns the Hint button off.
+      onHint: state.rules.noHints ? null : () => askHint(),
       onConfirmFold: () => input.confirmPending(),
       onPocket: state.rules.pocket ? () => togglePocket() : null,
       onReserve: (reserve) => ctx.renderer.setReserve(reserve),
@@ -1418,7 +1426,7 @@ export const floorScreen = {
       },
       onUndo: () => dispatch({ type: 'undo' }),
       onWait: () => dispatch({ type: 'wait' }),
-      onHint: () => askHint(),
+      onHint: state.rules.noHints ? null : () => askHint(),
       onRestart: () => confirmRestart(),
       onPocket: () => togglePocket(),
       onMove: (dir) => dispatch({ type: 'move', dir }),
@@ -1716,7 +1724,9 @@ export const offerScreen = {
  * The loop screen (endless, core/endless.js): before each loop from 2 on.
  * Begin the loop, End here (from loop 3: the run ends as an endless
  * finish and banks the scraps since the win), or Menu (the run stays
- * saved here). E2 adds the twist pick to this screen. Esc is Menu.
+ * saved here). While twists are left (core/twists.js), beginning means
+ * taking one of the twists offered (cards; number keys pick too). Esc is
+ * Menu.
  */
 export const loopScreen = {
   mount(root, ctx) {
@@ -1731,17 +1741,28 @@ export const loopScreen = {
     }
     const { loop } = run.endless;
     const earned = runScraps(run).total;
+    const offered = loopTwists(run);
     let onEscape = toMenu;
+    let picking = true; // number keys pick twists on the main panel only
     const button = (label, onclick, primary = false) =>
       el('button', { class: `btn ${primary ? 'btn-primary' : 'btn-secondary'}`, type: 'button', onclick }, label);
-    const show = (panel, escape) => {
+    const show = (panel, escape, main = false) => {
       root.replaceChildren(panel);
       onEscape = escape;
-      panel.querySelector('.btn-primary')?.focus({ preventScroll: true });
+      picking = main;
+      (panel.querySelector('.offer-card') || panel.querySelector('.btn-primary'))?.focus({ preventScroll: true });
     };
 
-    const begin = () => {
-      ctx.run = beginLoop(ctx.run);
+    const begin = (twist = null, index = -1) => {
+      const next = beginLoop(ctx.run, twist);
+      if (next === ctx.run) return;
+      if (twist) {
+        ctx.telemetry.track('twist.pick', {
+          ...runTag(next), loop, pick: twist, index, offered: offered.slice(), twists: twistsOf(next).slice(),
+        });
+        ctx.audio.play('relic');
+      }
+      ctx.run = next;
       ctx.saveRun();
       ctx.router.go('floor', { floor: ctx.run.floor });
     };
@@ -1755,12 +1776,29 @@ export const loopScreen = {
       const intro = loop === FIRST_LOOP
         ? 'The Crane is down, but the paper keeps folding. Each loop is floors 1 to 9 again, drawn from deeper layouts. Your spirit, relics and HP carry on.'
         : `Loop ${loop} draws from deeper layouts still. Each Great Crane you beat again adds ${SCRAP_RATES.boss} paper scraps.`;
-      return el('div', { class: 'menu loop-gate' },
+      const held = twistsOf(run).map(twistDef);
+      const cards = offered.map((id, i) => {
+        const t = twistDef(id);
+        return el('button', {
+          class: 'offer-card rarity-twist', type: 'button', 'data-sfx': 'none',
+          'aria-label': `${i + 1}: ${t.name}. Twist. ${t.text} Begins loop ${loop}.`,
+          onclick: () => begin(id, i),
+        },
+        el('span', { class: 'offer-key', 'aria-hidden': 'true', text: String(i + 1) }),
+        el('span', { class: 'offer-glyph', 'aria-hidden': 'true', text: t.glyph }),
+        el('strong', { class: 'offer-name', text: t.name }),
+        el('span', { class: 'offer-tags', text: `Twist · +${TWIST_SCRAPS} scraps a floor` }),
+        el('span', { class: 'offer-text', text: t.text }));
+      });
+      return el('div', { class: 'menu offer loop-gate' },
         el('h2', { class: 'outcome-title', text: `Loop ${loop}` }),
         el('p', { class: 'subtitle', text: intro }),
         el('p', { class: 'subtitle', text: `HP ${run.hp}/${run.maxHp} · Relics ${run.relics.length} · Scraps since the win: ${earned}` }),
+        held.length ? el('p', { class: 'subtitle', text: `Twists held: ${held.map((t) => t.name).join(', ')}.` }) : null,
+        cards.length ? el('p', { class: 'subtitle', text: 'Take a twist to begin. It lasts the rest of the run.' }) : null,
+        cards.length ? el('div', { class: 'offer-cards', role: 'group', 'aria-label': 'Twist choices' }, cards) : null,
         el('div', { class: 'menu-buttons' },
-          button(`Begin loop ${loop}`, begin, true),
+          cards.length ? null : button(`Begin loop ${loop}`, () => begin(), true),
           canEndHere(run) ? button('End here', () => show(confirmPanel(), showMain)) : null,
           button('Menu', toMenu)));
     }
@@ -1772,9 +1810,22 @@ export const loopScreen = {
           button('End here', finish, true),
           button('Back', showMain)));
     }
-    const showMain = () => show(mainPanel(), toMenu);
+    const showMain = () => show(mainPanel(), toMenu, true);
     showMain();
-    return escapeTo(() => onEscape());
+
+    const onKey = (e) => {
+      const n = Number(e.key);
+      if (picking && Number.isInteger(n) && n >= 1 && n <= offered.length && !e.repeat) {
+        e.preventDefault();
+        begin(offered[n - 1], n - 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    const offEscape = escapeTo(() => onEscape());
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      offEscape();
+    };
   },
 };
 

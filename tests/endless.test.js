@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
   loopPlan, loopFloor, loopArena, loopOf, canKeepFolding, enterEndless, beginLoop, atGate, canEndHere, endHere,
-  endlessReach, cranesAgain, FIRST_LOOP,
+  endlessReach, cranesAgain, loopTwists, FIRST_LOOP,
 } from '../src/core/endless.js';
 import {
   createRun, finishFloor, rollOffer, takeOffer, BOSS_FLOOR, RUN_FLOORS,
@@ -19,6 +19,9 @@ const SEEDS = ['12345', '777', '4000000000', '31337', '2026'];
 /** A floor won with no player on the board: the run keeps its HP. */
 const WON = { status: 'won', board: createBoard(3, 3), foldKills: 1 };
 const LOST = { status: 'lost', board: createBoard(3, 3), outcome: { cause: 'hp' } };
+
+/** Leave the loop screen taking the first twist offered (if any). */
+const begin = (run) => beginLoop(run, loopTwists(run)[0] ?? null);
 
 /** A run of `seed` just after beating the Crane. */
 function wonRun(seed = '12345', extra = {}) {
@@ -99,7 +102,7 @@ test('endless: Keep folding is offered for won runs only (not daily, not twice)'
 });
 
 test('endless: a loop runs floors 1-9 with offers, then wraps to the next loop screen', () => {
-  let run = beginLoop(enterEndless(wonRun()));
+  let run = begin(enterEndless(wonRun()));
   assert.equal(atGate(run), false);
   assert.equal(canEndHere(enterEndless(wonRun())), false, 'no End here before a loop is played');
   for (let k = 1; k < BOSS_FLOOR; k++) {
@@ -116,18 +119,18 @@ test('endless: a loop runs floors 1-9 with offers, then wraps to the next loop s
   const ended = endHere(run);
   assert.equal(ended.status, 'ended');
   const scraps = runScraps(ended);
-  assert.equal(scraps.total, 9 * SCRAP_RATES.floor + 9 * SCRAP_RATES.foldKill + SCRAP_RATES.boss);
+  assert.equal(scraps.total, 9 * SCRAP_RATES.floor + 9 * SCRAP_RATES.foldKill + SCRAP_RATES.boss + 9 * SCRAP_RATES.twist);
   const sum = runSummary(ended);
   assert.equal(sum.rows.find((r) => r.id === 'endless').value, 'Loop 2 · Floor 9');
 });
 
 test('endless: a loss mid-loop earns only what came after the win', () => {
-  let run = beginLoop(enterEndless(wonRun()));
+  let run = begin(enterEndless(wonRun()));
   run = takeOffer(finishFloor(run, WON), null);
   run = finishFloor({ ...run, offer: null }, LOST);
   assert.equal(run.status, 'lost');
   const scraps = runScraps(run);
-  assert.deepEqual(scraps.lines.map((l) => [l.id, l.count]), [['floors', 1], ['foldKills', 1]]);
+  assert.deepEqual(scraps.lines.map((l) => [l.id, l.count]), [['floors', 1], ['foldKills', 1], ['twists', 1]]);
   const sum = runSummary(run, { earned: scraps, total: 100, banked: true });
   assert.equal(sum.rows.find((r) => r.id === 'endless').value, 'Loop 2 · Floor 2');
   assert.ok(sum.rows.some((r) => r.id === 'scraps'));
@@ -155,10 +158,10 @@ test('endless: save codes carry the loop, the gate and the win totals', () => {
   assert.equal(atLoop.ok, true);
   assert.deepEqual(atLoop.run, run);
   // Mid-loop on a waiting offer, several loops in.
-  run = beginLoop(run);
+  run = begin(run);
   for (let i = 0; i < BOSS_FLOOR + 3; i++) {
     run = finishFloor(run, WON);
-    if (atGate(run)) run = beginLoop(run);
+    if (atGate(run)) run = begin(run);
     else if (i < BOSS_FLOOR + 2) run = takeOffer(run, run.offer.relics[0] ?? 'rest');
   }
   assert.ok(run.offer);

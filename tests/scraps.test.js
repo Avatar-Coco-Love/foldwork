@@ -19,8 +19,8 @@ const dropFloor = (enemies) => createFloorState({
 });
 const DROP = { type: 'fold', fold: { axis: 'v', index: 1, side: 'before' } };
 
-test('scraps: rates are 5 per floor, 2 per fold kill, 25 for the Crane', () => {
-  assert.deepEqual({ ...SCRAP_RATES }, { floor: 5, foldKill: 2, boss: 25 });
+test('scraps: rates are 5 per floor, 2 per fold kill, 25 for the Crane, 2 per twist floor', () => {
+  assert.deepEqual({ ...SCRAP_RATES }, { floor: 5, foldKill: 2, boss: 25, twist: 2 });
 });
 
 test('fold kills: a void dropped on an enemy counts; a pin does not; undo takes it back', () => {

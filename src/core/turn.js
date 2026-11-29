@@ -170,11 +170,14 @@ export const SWAT_DAMAGE = 1;
  *   compass     buried exits are drawn (Compass; render only)
  *   quickLifts  a fold that lifts flaps back (core/fold.js) takes no
  *               turn: enemies don't act (the Crab); it still costs a charge
+ *   enemyDamage extra damage of an enemy's hit on the player: bumps,
+ *               shots and the Crane's swat (Sharp Teeth twist, endless)
+ *   noHints     the Hint button is off (Quiet Spirits twist; UI only)
  */
 export const DEFAULT_RULES = Object.freeze({
   undoDepth: 1, foldRefund: 0, wards: 0, foldGuard: false, freeLocks: 0, stackBump: 0, plateHold: 0,
   diagonal: false, waxCoat: false, pinDamage: 0, tapeTurns: 0, trapTurns: 0, echoFolds: 0, pocket: false,
-  scout: false, compass: false, quickLifts: false,
+  scout: false, compass: false, quickLifts: false, enemyDamage: 0, noHints: false,
 });
 
 /** Damage a Crease Trap spike deals. */
@@ -360,7 +363,7 @@ function swatPlayer(s, layer, at, by, hurt, emit) {
   }
   topLayer(s.board, to.col, to.row).creature = player;
   emit({ type: 'swat', id: PLAYER_ID, by, from: { ...at }, to });
-  if (hurt) damageAt(s, to, SWAT_DAMAGE, emit);
+  if (hurt) damageAt(s, to, SWAT_DAMAGE + s.rules.enemyDamage, emit);
 }
 
 // ---------------------------------------------------------------------------
@@ -650,7 +653,7 @@ function runEnemies(s, emit, { action } = {}) {
         emit({ type: 'block', id: target.id, by: 'wax', at: { ...plan.to } });
         continue;
       }
-      damageAt(s, plan.to, def.attack ?? BUMP_DAMAGE, emit);
+      damageAt(s, plan.to, (def.attack ?? BUMP_DAMAGE) + (target.id === PLAYER_ID ? s.rules.enemyDamage : 0), emit);
     } else if (plan.type === 'slide') {
       // slidePath only crosses free footing, so the slide never falls.
       getCell(s.board, me.col, me.row).layers[me.depth].creature = null;

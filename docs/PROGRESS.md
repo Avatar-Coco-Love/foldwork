@@ -13,19 +13,16 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.1.0: endless loops are playable (PR 65). The post-1.0 plan
+Foldwork 1.2.0: endless with twists (PRs 65-66). The post-1.0 plan
 (PR 64, docs/08-roadmap.md "After 1.0: the plan"): finish 1.1 endless
-(E2-E4), then solver speed (H1), then the 2.0 level editor and Puzzle
+(E3-E4), then solver speed (H1), then the 2.0 level editor and Puzzle
 mode (D0 on). Releases are `1.<m>.<p>` (header of `src/core/changelog.js`).
-1. **E2 Twists** (spec: docs/08-roadmap.md "Endless mode (1.1)"):
-   `TWIST_DEFS` (new `core/twists.js`, hooks like relics) with the six
-   safe twists; the pick (1 of 3 from `twists-<L>`, fewer once few are
-   left) goes on the loop screen (`loopScreen`, which already has
-   Begin / End here / Menu); held twists fill `run.endless.twists`, add
-   +2 scraps per floor cleared each (`runScraps`), show in the HUD tray
-   and the Relics page, go into the floor loadout (replays) and the
-   save code (v7: a twist bit list). Rule fields default off; no
-   `LOGIC_VERSION` bump.
+1. **E3 Endless records** (spec: docs/08-roadmap.md "Endless mode
+   (1.1)", "Records"): `recordRun` learns the `endless` outcome (today
+   main.js skips stats for an endless end): "Deepest endless: loop L,
+   floor k" in Stats & History, overall and per spirit (core/stats.js,
+   ui/stats.js); `run.end` gains `endless { loop, floor, twists }` (dv
+   bump, docs/07-telemetry.md) and the Privacy page says so.
 Smaller follow-ups from the PR 58 audit are now H1 (after E4).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
@@ -157,9 +154,9 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [x] E1 Endless loops: Keep folding after the Crane, loop template
     window, Crane arena rotation, HUD loop label, endless summary and
     scraps, save and save code (1.1.0) (PR 65)
-  - [ ] E2 Twists: `TWIST_DEFS` with the six safe twists, the twist
+  - [x] E2 Twists: `TWIST_DEFS` with the six safe twists, the twist
     screen at each loop (1 of 3, or End here), +2 scraps per floor per
-    twist, twists in the HUD, Relics page and save code
+    twist, twists in the HUD, Relics page and save code (1.2.0) (PR 66)
   - [ ] E3 Endless records: deepest loop and floor in Stats & History
     (overall, per spirit); `run.end` `endless` field (dv bump), Privacy
     page line
@@ -174,23 +171,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     and Puzzle of the Day; split into PR chunks
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 63: 9k the 1.0 checklist; Foldwork 1.0.0
-- Checklist written (docs/08-roadmap.md "1.0 checklist"; OPEN-QUESTIONS
-  "1.0 checklist", Claude's choice as creative lead): a launch bar a
-  container can check, and the user-only rows (device sign-off, Apps
-  Script, playtests and 9c, Crane notes) as waiting items.
-- Checked: full `npm test` (642), `tools/offline-check.js`, the game with
-  `localStorage` throwing, no outside requests with telemetry off, mouse
-  / touch / keyboard folds, reduced motion, `tools/perf-audit.js` (no
-  errors), and `tools/layout-audit.js` on all 15 devices.
-- Fixed: the pause menu on a 320x568 phone clipped its title and Save &
-  Quit; `.hud-outcome` now scrolls (`safe center`) at every size.
-  `tools/layout-audit.js` prints a line per device (it looked stuck).
-- Decided (creative lead): telemetry stays on by default at launch, with
-  the switch and Privacy page; after 1.0 versions are `1.<m>.<p>`
-  (changelog header).
-- Changelog 1.0.0, `sw.js` `VERSION` 1.0.0.
 
 ### PR 64: post-1.0 direction round; E0 endless design
 - Plan after 1.0 (OPEN-QUESTIONS "Post-1.0 direction", Claude's choice
@@ -228,3 +208,21 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   740x360: no horizontal scroll, the HUD label fits with 5 HP and 3
   charges. Decisions: OPEN-QUESTIONS "Endless build details".
 - Changelog 1.1.0.
+
+### PR 66: E2 endless twists (1.2.0)
+- `core/twists.js`: `TWIST_DEFS` (Brittle Paper, No Rest, Glass Heart,
+  Lean Offers, Sharp Teeth, Quiet Spirits) with hooks `gain`, `rules`,
+  `offer`, `cleanHeal`; `twistChoices` (3 from `twists-<L>`, none held),
+  `addTwist`. New rule fields `enemyDamage` (bumps, shots, swat on the
+  player) and `noHints` (UI). `rollOffer`'s hook value gained `rest`.
+- The loop screen shows twist cards (number keys too); taking one begins
+  the loop (`beginLoop(run, twist)` refuses anything else while twists
+  are left). Twists in the HUD tray / Relics page and the endless
+  summary; +2 scraps per floor per twist (`endless.twistFloors`).
+- Saves keep them; save codes v7; floor loadouts carry `twists`;
+  telemetry `twist.pick`, Privacy page line.
+- Tests: `tests/twists.test.js` (each twist, choices, begin rule, Crane
+  stored lines at 1 HP with Sharp Teeth). Loop screen checked in
+  Chromium at 320x568, 360x740 and 740x360. Decisions: OPEN-QUESTIONS
+  "Endless twists build".
+- Changelog 1.2.0.

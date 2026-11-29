@@ -3,6 +3,23 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 63: 9k the 1.0 checklist; Foldwork 1.0.0
+- Checklist written (docs/08-roadmap.md "1.0 checklist"; OPEN-QUESTIONS
+  "1.0 checklist", Claude's choice as creative lead): a launch bar a
+  container can check, and the user-only rows (device sign-off, Apps
+  Script, playtests and 9c, Crane notes) as waiting items.
+- Checked: full `npm test` (642), `tools/offline-check.js`, the game with
+  `localStorage` throwing, no outside requests with telemetry off, mouse
+  / touch / keyboard folds, reduced motion, `tools/perf-audit.js` (no
+  errors), and `tools/layout-audit.js` on all 15 devices.
+- Fixed: the pause menu on a 320x568 phone clipped its title and Save &
+  Quit; `.hud-outcome` now scrolls (`safe center`) at every size.
+  `tools/layout-audit.js` prints a line per device (it looked stuck).
+- Decided (creative lead): telemetry stays on by default at launch, with
+  the switch and Privacy page; after 1.0 versions are `1.<m>.<p>`
+  (changelog header).
+- Changelog 1.0.0, `sw.js` `VERSION` 1.0.0.
+
 ### PR 62: S2 the Heron
 - The planned Heron (Pocket Fold from the start) failed the spirit proof
   rule: 9 of 32 lessons broke outright and 11 more capped; own-lane,
