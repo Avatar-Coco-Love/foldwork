@@ -13,6 +13,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.14', date: '2026-11-29', pr: 57,
+    title: 'New floor 8 layouts and Crane arenas',
+    notes: [
+      'Floor 8 has two new layouts where an enemy holds the plate for you: one fold that drops a Lockjaw and slides a Creaseling onto the plate, and a Card Brute you time your way past.',
+      'The Great Crane now fights in one of four arenas: a void seam down the middle, a wall screen that steers where it flies, or a walled roost.',
+      'Stats & History now counts 36 layouts to find.',
+    ],
+  },
+  {
     version: '0.9.13', date: '2026-11-28', pr: 56,
     title: 'New layouts for the middle floors',
     notes: [

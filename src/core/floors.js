@@ -956,6 +956,79 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'A Lockjaw\'s jaws open when you step next to it: keep moving and it can\'t bite. Get the key, then fold the row above down onto the near Lockjaw: pinned, it can\'t bite while you cross. The doubled paper bridges the void on your second fold.',
     hints: ['fold-enemies', 'lockjaw-guard', 'key-lock', 'plate-gate'],
   },
+  // Floor 8 (9h4): one fold, two jobs. The only key is the Lockjaw's, on
+  // the void's far edge, and the plate is shut in the Creaseling's pen,
+  // out of reach. Walk to the plate's side of the board and fold the void
+  // row up: the Lockjaw drops through and leaves its key, and the same
+  // crease slides the Creaseling along its pen onto the plate, where it
+  // holds the gate open for good (penned, it has no path to you). Fold
+  // from further over and it doesn't slide; the spare charge can still
+  // fix that. The top three rows are thick card, so no crease, straight
+  // or diagonal, can move the pen, the plate, the lock or the exit.
+  {
+    id: 'f8-twofold',
+    floor: 8,
+    charges: 2,
+    rows: [
+      '1 . C # E # #',
+      '# # # # a # #',
+      '# # # # L # #',
+      '? . . . . . ?',
+      '. J . . . . .',
+      'o o o o o o o',
+      '. . . @ . . .',
+    ],
+    under: thick([
+      'X X X X X X X',
+      'X X X X X X X',
+      'X X X X X X X',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold', 'key', 'plate'],
+    tip: 'Make one fold do two jobs. Walk to the plate\'s side of the bottom row, then fold the void row up onto the Lockjaw: it drops through and leaves its key, and the Creaseling slides along the crease onto the plate. Take the key, then head up through the lock and the gate.',
+    hints: ['lockjaw-guard', 'creaseling-slide', 'plate-gate', 'key-lock', 'thick-stack'],
+  },
+  // Floor 8 (9h4): the paperweight. The plate is on the Card Brute's way
+  // along the top row, three tiles from the gate, so you can't hold it
+  // and get through. The Brute can: once the void is bridged it comes
+  // for you over the plate, so be by the gate when it steps on, and slip
+  // in before it steps off (a gate can't close on you). Bridge in one fold
+  // and you land too far off: it is past the plate, and on you, before
+  // you get there. Fold the bottom row up first, then the doubled paper
+  // rides you to the top of the far bank, two steps from the gate. The
+  // exit row and the wall under it are thick card.
+  {
+    id: 'f8-paperweight',
+    floor: 8,
+    charges: 2,
+    rows: [
+      'E L a . . 1 B',
+      '# # # . # # #',
+      '. . . . . . .',
+      'o o o o o o o',
+      '. . . . . . .',
+      '. . k . . . .',
+      '. . . @ . . .',
+    ],
+    under: thick([
+      'X X X X X X X',
+      'X X X _ X X X',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'key', 'plate'],
+    tip: 'You can\'t hold the plate and reach the gate, but the Brute walks right over it, and it sets off the moment the void is bridged. So bridge late and land near the gate: take the key, step up to the void\'s edge, fold the bottom row up, then stand on the doubled row and ride it across. Step into the gate while the Brute is on the plate.',
+    hints: ['brute-heavy', 'plate-gate', 'key-lock', 'thick-stack'],
+  },
   // Floor 9: the Great Crane (docs/03; rules in core/boss.js). No exit:
   // the floor is won when the Crane dies. Bumps only startle it, so every
   // point of damage is a void dropped on it (2 each, 3 drops). The voids
@@ -987,6 +1060,92 @@ export const FLOOR_TEMPLATES = Object.freeze([
     line: ['u', 'u', 'fh3a', 'd', 'fh3b', 'fv1b', 'fv1b'],
     needs: ['fold'],
     tip: 'Bumps only startle the Crane; only a void dropped on it hurts. When it marks a crease you get one action: step out of the marked strip, or fold first to spoil it. Its folds stack the floor up: fold along a crease tagged ↺ from the other side to lift its flap back. Each hit that starts a new phase lays the floor flat again.',
+    hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
+  },  // Floor 9 (9h4, OPEN-QUESTIONS "Great Crane arenas"): the rift. The
+  // voids run down the middle seam, none on the Crane's lines, so no fold
+  // reaches it where it starts; you start in a nook (wall above, so its
+  // first crease can't reach you). A layered search (no hit) found no win
+  // in 6 turns; a beam search found the stored line: step out while it
+  // marks the right edge, fold the seam over first so that crease fizzles
+  // (its next crease lifts your flap back for you), walk up and bump it
+  // from below so it flies to the far corner, then fold the seam over
+  // again: the top void drops on it (sheet), and it flies back to that
+  // corner each time, so the same fold lands all three drops. No hit, so
+  // it wins at 1 HP, with 4 of its 7 charges (7 as f9-crane).
+  {
+    id: 'f9-rift',
+    floor: 9,
+    charges: 7,
+    rows: [
+      '. . . o . . .',
+      '. . . . . . .',
+      '. . . o . . .',
+      '. G . . . . .',
+      '. . . o . . .',
+      '# . . . . . .',
+      '@ . . o . . .',
+    ],
+    line: ['r', 'fv5b', 'u', 'u', 'u', 'fv5b', 'fv5b', 'fv5b'],
+    needs: ['fold'],
+    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you. Here the voids run down the middle seam: bump it from below and it flies to a far corner, then fold the seam over onto that edge. If its crease would fold that edge away, fold first to spoil it.',
+    hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
+  },
+  // Floor 9 (9h4): the screen. A wall row splits the hall, with one gap at
+  // the far end, so walls decide where a bumped Crane flies: round
+  // through the gap into the pocket by your start, under a void. You
+  // start boxed in that corner (void beside, wall above: nothing can
+  // reach you there). No win in 6 turns (layered search); the stored
+  // line (beam search): fold the near rows up over the screen, riding
+  // across, and the paper landing on the Crane pins it; walk over it,
+  // lift the flap back, bump it from above, and it flies to the pocket;
+  // fold the row above it down (the void drops on it), and after each
+  // sheet it flies back there, so the same fold lands all three drops.
+  // No hit, so it wins at 1 HP, with 5 of its 7 charges.
+  {
+    id: 'f9-screen',
+    floor: 9,
+    charges: 7,
+    rows: [
+      '. . . . . . .',
+      '. . . . G . .',
+      '. . . . . . .',
+      '. # # # # # #',
+      '. . . . . o .',
+      '. . . . . . #',
+      '. . . . . o @',
+    ],
+    line: ['fh4a', 'u', 'l', 'l', 'fh4b', 'd', 'fh5b', 'fh5b', 'fh5b'],
+    needs: ['fold'],
+    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you, and the wall screen decides where that is. Fold the near rows up over the screen: you ride across, and paper landing on the Crane pins it. Lift that flap back, then bump it from above: it flies round through the gap into the pocket under a void. Fold that row down onto it.',
+    hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
+  },
+  // Floor 9 (9h4): the roost. The Crane starts in a walled pen (open at
+  // the top), voids in the four corners. You start on the left edge in
+  // its row, so none of its creases can cover you yet (each would land on
+  // it too). No win in 6 turns (layered search); the stored line (beam
+  // search, 7 turns, as short as f9-crane's): wait while it marks your
+  // column, fold the far column in (so it has no perch there), and its
+  // crease carries you over the wall into the pen, with the left corner
+  // voids; step in and bump it, and it flies to the bottom edge; fold the
+  // left columns over so a carried void lands on it (sheet), then it
+  // flies to the top-left and the left column's fold drops the corner
+  // void on it twice. No hit, so it wins at 1 HP, with 4 of its 7 charges.
+  {
+    id: 'f9-roost',
+    floor: 9,
+    charges: 7,
+    rows: [
+      'o . . . . . o',
+      '. # # . # # .',
+      '. # . . . # .',
+      '@ # . G . # .',
+      '. # # # # # .',
+      '. . . . . . .',
+      'o . . . . . o',
+    ],
+    line: ['w', 'fv6a', 'r', 'r', 'fv3b', 'fv1b', 'fv1b'],
+    needs: ['fold'],
+    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you. It roosts in a walled pen: let its first crease carry you over the wall (fold the far edge in meanwhile, so it can\'t perch there), bump it out, then fold a corner void onto wherever it lands.',
     hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
   },
 ]);
