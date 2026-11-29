@@ -88,7 +88,7 @@ docs/07-telemetry.md "Offline play"):
 
 ## Stage 1 — 1.x content (the existing backlog)
 - Ink hazards and mirror tiles, with templates and relic interactions.
-- Two more spirits (Rabbit, Koi; names and perks still open).
+- Two more spirits: Crab and Heron (OPEN-QUESTIONS "New spirits").
 - More relics and enemies; a second boss.
 - Optional endless mode (better after Stage 3's generator).
 

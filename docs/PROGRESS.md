@@ -14,13 +14,14 @@ first; search it, don't read it whole).
 ## Next up
 Release order decided (OPEN-QUESTIONS "Release order", Claude's choice as
 creative lead, CLAUDE.md): **spirits, then 1.0, then endless as 1.x.**
-1. S0 spirits design round: Claude drafts 3-4 concepts and picks two
-   itself (logged in OPEN-QUESTIONS-RESOLVED); can share a conversation
-   with S1.
-2. S1, S2: one new spirit per PR.
-3. 9k: 1.0 checklist, then launch (1.0.0). User-only checks go on the
+1. S2: the Heron (OPEN-QUESTIONS "New spirits"): Pocket Fold from the
+   start, 2 HP, 80 scraps, covers `pocket-fold`. Add it to
+   `SPIRIT_RULES` as `{ pocket: true }` (`tests/floors.test.js`; pocket
+   folds widen the search, so check the proof time) and `CODE_SPIRITS`; check spirit select with
+   5 cards on a phone.
+2. 9k: 1.0 checklist, then launch (1.0.0). User-only checks go on the
    checklist as "waiting on the user"; they don't hold the launch.
-4. A direction round after 1.0: review the roadmap and its open questions
+3. A direction round after 1.0: review the roadmap and its open questions
    (docs/08-roadmap.md, OPEN-QUESTIONS "Roadmap") and settle what comes
    next, then E0-E2 in that light.
 Smaller follow-ups from the PR 58 audit, any time: `reachField` speedup
@@ -144,10 +145,10 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
 - [ ] **Content push** (2026-10-18, user's choices; OPEN-QUESTIONS
   "Content push"). Order: 9j (done, PR 52), 9g (done, PR 53), 9h1-9h4
   above, then:
-  - [ ] S0 Spirits design round: Claude drafts 3-4 concepts (name, HP,
-    perk, how it changes folding) and picks two (creative lead, PR 60)
-  - [ ] S1 First new spirit (unlock cost; every floor still proves with it)
-  - [ ] S2 Second new spirit
+  - [x] S0 Spirits design round: Crab and Heron chosen (OPEN-QUESTIONS
+    "New spirits") (PR 61)
+  - [x] S1 The Crab: lifting a flap is instant; every floor re-proven (PR 61)
+  - [ ] S2 The Heron: Pocket Fold from the start
   - [ ] E0 Endless design round: the twist list and the curve past floor 9
   - [ ] E1 Endless: keep going after the Crane, floors from the whole
     pool, harder each loop
@@ -155,26 +156,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     loop and floor in Stats
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 58: Health check after 9h; Crane arenas hold against diagonals
-- Great Crane vs diagonal folds (OPEN-QUESTIONS): the Frog's 3-turn kill
-  on `f9-crane` was real. Rules unchanged; all four arenas reshaped (fewer
-  voids, off the lines through the Crane) so no clean win comes in 5 turns
-  with diagonals (`f9-rift`: 4) or 6 without. New stored lines and tips;
-  all four, `f9-crane` included, now have fair openings. Guard test:
-  `quickBossWin`, an exact search pruned by "one drop (2 HP) a turn".
-- Test runner: `npm test` shards across one process per core
-  (`--jobs auto`; full suite ~1 min here, was ~2.6), `--times` lists the
-  slowest tests. CI on Node 22 (20 is end-of-life).
-- Audit (read-only): hard rules clean, offline shell complete. Fixed: docs
-  drift (CONVENTIONS versioning line, tech-architecture module list and
-  storage keys, roadmap count), unused `MIN/MAX_BOARD_SIZE`, an unused
-  test import. Left for the next PR: the solver's `stateKey` misses Crease
-  Trap timers and `uses.guard`/`echo`/`rewinds`, and `candidateActions`
-  never tries Pocket Fold, so the Hint button can say "stuck" wrongly
-  with those relics; owned relics can't be read on touch or keyboard mid-
-  floor (HUD chips are hover-only `title`s).
-- Changelog 0.9.15.
 
 ### PR 59: Hint search with relics; Relics list in the pause menu
 - Solver (`solver.js`, from the PR 58 audit): `stateKey` now holds live
@@ -201,3 +182,21 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
 - Release order (OPEN-QUESTIONS "Release order"): spirits, then 1.0,
   then endless as 1.x, with a direction round after 1.0.
 - Docs only. Changelog 0.9.17.
+
+### PR 61: S0 spirits design round; S1 the Crab
+- S0 (OPEN-QUESTIONS "New spirits", Claude's choice as creative lead):
+  four concepts (Crab, Heron, Rabbit, Koi); chosen Crab (S1) and Heron
+  (S2: Pocket Fold from the start, 2 HP, 80 scraps). Rabbit and Koi
+  stay ideas (they change no fold, and Koi is Scout's Eye).
+- Crab (3 HP, 60 scraps, glyph ◠): new rule `quickLifts` (`turn.js`): a
+  fold that lifts flaps back (`foldMoves(...).lift`) takes no turn (an
+  `echo` event with `lift: true`; an Echo Fold use is kept) but still
+  costs its charge. A first draft made lifts free of charge: that broke
+  or capped 13 of 32 lessons and took ~11 min to prove, so it was
+  dropped. Save codes: `crab` appended to `CODE_SPIRITS`. No
+  `LOGIC_VERSION` bump: the rule is off for every other spirit.
+- Proofs: `SPIRIT_RULES` in `tests/floors.test.js` re-proves every
+  template's `needs` with the spirit's own rules (diagonals only if it
+  has them; relic combos aren't proven, as with Echo Fold). All 32 hold
+  as the Crab, in ~3 s.
+- Changelog 0.9.18.

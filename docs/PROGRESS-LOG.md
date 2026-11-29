@@ -3,6 +3,26 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 58: Health check after 9h; Crane arenas hold against diagonals
+- Great Crane vs diagonal folds (OPEN-QUESTIONS): the Frog's 3-turn kill
+  on `f9-crane` was real. Rules unchanged; all four arenas reshaped (fewer
+  voids, off the lines through the Crane) so no clean win comes in 5 turns
+  with diagonals (`f9-rift`: 4) or 6 without. New stored lines and tips;
+  all four, `f9-crane` included, now have fair openings. Guard test:
+  `quickBossWin`, an exact search pruned by "one drop (2 HP) a turn".
+- Test runner: `npm test` shards across one process per core
+  (`--jobs auto`; full suite ~1 min here, was ~2.6), `--times` lists the
+  slowest tests. CI on Node 22 (20 is end-of-life).
+- Audit (read-only): hard rules clean, offline shell complete. Fixed: docs
+  drift (CONVENTIONS versioning line, tech-architecture module list and
+  storage keys, roadmap count), unused `MIN/MAX_BOARD_SIZE`, an unused
+  test import. Left for the next PR: the solver's `stateKey` misses Crease
+  Trap timers and `uses.guard`/`echo`/`rewinds`, and `candidateActions`
+  never tries Pocket Fold, so the Hint button can say "stuck" wrongly
+  with those relics; owned relics can't be read on touch or keyboard mid-
+  floor (HUD chips are hover-only `title`s).
+- Changelog 0.9.15.
+
 ### PR 57: Phase 9h4, F8 layouts and three Great Crane arenas
 - Two F8 templates (`core/floors.js`), existing pieces only, where an
   enemy holds the plate for you (both older F8s have you hold it):

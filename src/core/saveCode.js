@@ -54,7 +54,7 @@ export const SAVE_CODE_VERSION = 5;
  * Code order for spirits and relics. Append only: an id's position is
  * what codes store (0 = no spirit). tests check every def is listed.
  */
-export const CODE_SPIRITS = Object.freeze([null, 'fox', 'frog', 'turtle']);
+export const CODE_SPIRITS = Object.freeze([null, 'fox', 'frog', 'turtle', 'crab']);
 export const CODE_RELICS = Object.freeze([
   'extra-crease', 'thick-paper', 'recycled-crease', 'spring-crease', 'diagonal-crease',
   'paper-heart', 'laminate', 'soft-landing', 'folded-shield', 'mender', 'wax-coat',

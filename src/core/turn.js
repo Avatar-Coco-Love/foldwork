@@ -108,7 +108,7 @@
 //   { type: 'catch', id, at, from }              a fall into `at` was survived
 //                                                (uses.landings); the
 //                                                creature stays at `from`
-//   { type: 'echo' }                             the fold took no turn
+//   { type: 'echo', lift? }                      the fold took no turn (lift: the Crab's)
 //                                                (Echo Fold): play on
 //   { type: 'trap', cells }                      the fold spiked these cells
 //                                                (Crease Trap)
@@ -122,7 +122,7 @@
 
 import { DIRS, inBounds, getCell, topLayer, findCreature, cloneBoard, isFooting, cellIndex } from './board.js';
 import { tileDef, itemDef, ITEM } from './tiles.js';
-import { validateFold, applyFold, isDiagonal, isPocket, creaseEdge } from './fold.js';
+import { validateFold, applyFold, foldMoves, isDiagonal, isPocket, creaseEdge } from './fold.js';
 import { createCreature, creatureDef, isHeavy, CREATURE_DEFS } from './creatures.js';
 import { actingEnemies, reachField, planEnemy, enemiesInReach, spawnSpot } from './enemies.js';
 import { isBoss, marksCode, fleeSpot, spawnsNow, enteredSpawnPhase, minionSpot, minionCount, phaseOf } from './boss.js';
@@ -168,11 +168,13 @@ export const SWAT_DAMAGE = 1;
  *   scout       the fold preview shows enemies' next actions (Scout's
  *               Eye; render only)
  *   compass     buried exits are drawn (Compass; render only)
+ *   quickLifts  a fold that lifts flaps back (core/fold.js) takes no
+ *               turn: enemies don't act (the Crab); it still costs a charge
  */
 export const DEFAULT_RULES = Object.freeze({
   undoDepth: 1, foldRefund: 0, wards: 0, foldGuard: false, freeLocks: 0, stackBump: 0, plateHold: 0,
   diagonal: false, waxCoat: false, pinDamage: 0, tapeTurns: 0, trapTurns: 0, echoFolds: 0, pocket: false,
-  scout: false, compass: false,
+  scout: false, compass: false, quickLifts: false,
 });
 
 /** Damage a Crease Trap spike deals. */
@@ -411,7 +413,12 @@ export function act(state, action, { snapshots = false } = {}) {
   const reason = handler.run(next, action, emit, state);
   if (reason) return reject(reason);
   let takesTurn = handler.takesTurn;
-  if (action.type === 'fold' && next.uses.echo > 0 && next.status === 'playing') {
+  const lifted = next.lifted;
+  delete next.lifted;
+  if (lifted && next.status === 'playing') {
+    takesTurn = false; // the Crab: a lift is instant (an Echo Fold use is kept)
+    emit({ type: 'echo', lift: true });
+  } else if (action.type === 'fold' && next.uses.echo > 0 && next.status === 'playing') {
     next.uses.echo -= 1; // Echo Fold: enemies don't answer this one
     takesTurn = false;
     emit({ type: 'echo' });
@@ -497,6 +504,7 @@ function runFold(s, action, outerEmit, before) {
     },
   });
   s.charges -= 1;
+  if (s.rules.quickLifts && foldMoves(before.board, action.fold).lift) s.lifted = true; // act() reads it
   if (s.rules.foldGuard) s.uses.guard = true;
   // The whole prior state, so undo also restores charges and anything the
   // enemy phase did after the fold. With undoDepth > 1 it keeps its own

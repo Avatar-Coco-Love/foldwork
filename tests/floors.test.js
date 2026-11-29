@@ -89,6 +89,24 @@ for (const template of FLOOR_TEMPLATES) {
   });
 }
 
+// New spirits re-prove every floor (OPEN-QUESTIONS "New spirits"): each
+// lesson (`needs`) still holds with the spirit's own rules on, diagonals
+// only when the spirit has them (relic combos are not proven, as with
+// Echo Fold: the Crab with Diagonal Crease can skip f5-sink's pin). Boss
+// arenas keep their stored lines. S1: the Crab's instant lifts.
+const SPIRIT_RULES = { crab: { quickLifts: true } };
+for (const template of FLOOR_TEMPLATES.filter((t) => (t.needs || []).length && !t.line)) {
+  for (const [spirit, rules] of Object.entries(SPIRIT_RULES)) {
+    test(`template ${template.id}: still needs ${template.needs.join(' + ')} as the ${spirit}`, () => {
+      for (const v of allVariants(template)) {
+        const built = buildFloor(template, v);
+        const as = { ...built, rules: { ...(built.rules || {}), ...rules } };
+        for (const id of template.needs) assert.ok(needHolds(as, id, PROOF, { diagonal: !!rules.diagonal }), `${template.id} ${JSON.stringify(v)}: ${id}`);
+      }
+    });
+  }
+}
+
 // The boss arenas (6a; 9h4 added three): each stored line wins by killing
 // the Crane, with no hit taken, so at any HP; every hit is a fold (no-fold
 // search can't win, checked by its `fold` need above); a broken line is

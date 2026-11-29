@@ -4,6 +4,26 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- New spirits (S0, PR 61, 2026-11-29, Claude's choice (creative lead)):
+  the two spirits after Fox, Frog and Turtle. Spirits are variety, not
+  power, and each should change how you fold. Concepts drafted:
+  **Crab** (3 HP): lifting a flap back along its crease is instant
+  (enemies don't get a turn), so a fold can be a short-lived cover (pin,
+  bridge or shield, then snap it off before they move). **Heron** (2 HP): Pocket Fold's one-lane folds from
+  the start (covers Pocket Fold; a rare relic, so the low HP). **Rabbit**
+  (3 HP): the first step on each floor takes no turn. **Koi** (3 HP): see
+  enemies' next moves while previewing a fold. Chosen: **Crab (S1, cost
+  60) and Heron (S2, cost 80).** Rabbit is Echo Fold for steps and
+  changes no fold; Koi is Scout's Eye, information only. Both stay ideas
+  for later. Proof rule: every floor's `needs` must still hold with the
+  spirit's own rules on (diagonals only for a spirit that has them).
+  Relic combos are not proven, as Echo Fold never was: the Crab with
+  Diagonal Crease can skip f5-sink's pin. The Crab's first draft made
+  lifts free of charge; that is extra fold budget, and it broke or
+  capped 13 of 32 lessons (f5-crossfire's pin for real), with ~11 min of
+  proofs, so lifts kept their cost and became instant instead (all 32
+  hold, 3 s). A lift is no new fold kind, so the Hint search needs
+  nothing new.
 - Creative lead (2026-11-29, user's choice): the user is stepping back
   and gives Claude creative freedom over Foldwork's direction and scope,
   including decisions the docs had left to the user. Claude decides, logs

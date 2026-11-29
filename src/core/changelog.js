@@ -13,6 +13,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.18', date: '2026-11-29', pr: 61,
+    title: 'A new spirit: the Crab',
+    notes: [
+      'Meet the Crab (3 HP, 60 paper scraps in Unlocks): lifting a flap back along its crease is instant, so enemies don\'t get a turn. Fold over an enemy to pin it, or bridge a gap, then snap the flap back before anyone moves.',
+      'Every floor has been checked to still need what it teaches when played as the Crab.',
+    ],
+  },
+  {
     version: '0.9.17', date: '2026-11-29', pr: 60,
     title: 'Planning ahead',
     notes: [
