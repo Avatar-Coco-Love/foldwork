@@ -51,6 +51,22 @@ export const SPIRIT_DEFS = Object.freeze({
       rules: (rules) => ({ ...rules, undoDepth: Math.max(rules.undoDepth, 2) }),
     },
   },
+  // S1 (OPEN-QUESTIONS "New spirits"): a fold that lifts a flap back
+  // along its crease (core/fold.js) takes no turn, so a fold can be a
+  // short-lived cover: pin, bridge or shield, then snap it off before the
+  // enemies move. It still costs its charge (free lifts broke lessons).
+  crab: {
+    id: 'crab',
+    name: 'Crab',
+    hp: 3,
+    perk: 'Lifting a flap back is instant: enemies don\'t get a turn.',
+    glyph: '◠',
+    cost: 60,
+    covers: [],
+    hooks: {
+      rules: (rules) => ({ ...rules, quickLifts: true }),
+    },
+  },
 });
 
 export function spiritDef(id) {

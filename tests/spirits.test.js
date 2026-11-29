@@ -13,7 +13,7 @@ const HOOKS = ['gain', 'setup', 'rules'];
 const diag = { type: 'fold', fold: { axis: 'd', index: 4, side: 'before' } }; // 5x5 main diagonal
 
 test('spirits: defs are well-formed data', () => {
-  assert.deepEqual(Object.keys(SPIRIT_DEFS), ['fox', 'frog', 'turtle']);
+  assert.deepEqual(Object.keys(SPIRIT_DEFS), ['fox', 'frog', 'turtle', 'crab']);
   for (const [id, def] of Object.entries(SPIRIT_DEFS)) {
     assert.equal(def.id, id);
     assert.ok(def.name && def.perk && def.glyph, id);
@@ -112,4 +112,33 @@ test('offers skip relics the spirit already covers', () => {
   const seen = new Set();
   for (let n = 0; n < 40; n++) for (const id of rollOffer(createRun({ seed: `cover-${n}`, spirit: 'fox' }), 1).relics) seen.add(id);
   assert.ok(seen.has('diagonal-crease') || seen.has('spring-crease'), 'other spirits still see them');
+});
+
+// S1: the Crab's lifts are instant (rules.quickLifts): enemies don't act,
+// the turn doesn't advance, and the charge is still spent.
+test('crab: lifting a flap back takes no turn; a new fold still does', () => {
+  const fold = { type: 'fold', fold: { axis: 'v', index: 1, side: 'before' } };
+  const lift = { type: 'fold', fold: { axis: 'v', index: 1, side: 'after' } };
+  const start = (rules = {}) => createFloorState({
+    board: createBoard(5, 5), charges: 3, rules, enemies: [{ kind: 'mite', col: 4, row: 0 }],
+  });
+  const mite = (s) => { const m = findCreature(s.board, 'mite-0'); return [m.col, m.row]; };
+  const crab = act(start(spiritDef('crab').hooks.rules({})), fold);
+  assert.deepEqual([crab.state.turn, crab.state.charges], [1, 2]);
+  const moved = mite(crab.state);
+  const lifted = act(crab.state, lift);
+  assert.equal(lifted.ok, true);
+  assert.deepEqual([lifted.state.turn, lifted.state.charges], [1, 1], 'no turn, one charge');
+  assert.deepEqual(mite(lifted.state), moved, 'the Mite did not act');
+  assert.equal(lifted.state.board.cells[cellIndex(lifted.state.board, 1, 0)].layers.length, 1, 'flap lifted back');
+  assert.deepEqual(lifted.events.map((e) => e.type), ['fold', 'echo']);
+  assert.equal('lifted' in lifted.state, false);
+  // A new fold still takes a turn; without the perk a lift does too.
+  assert.equal(act(lifted.state, { type: 'fold', fold: { axis: 'h', index: 1, side: 'before' } }).state.turn, 2);
+  assert.equal(act(act(start(), fold).state, lift).state.turn, 2);
+  // An Echo Fold use is kept for a real fold.
+  const both = act(start({ quickLifts: true, echoFolds: 1 }), fold).state; // the echo goes on the first fold
+  assert.equal(both.uses.echo, 0);
+  const echoFirst = act(act(createFloorState({ board: createBoard(5, 5), charges: 3, rules: { quickLifts: true, echoFolds: 2 } }), fold).state, lift).state;
+  assert.equal(echoFirst.uses.echo, 1);
 });
