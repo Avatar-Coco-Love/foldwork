@@ -6,7 +6,6 @@ import {
   shopCatalog, affordable, newlyAffordable, relicPool,
 } from '../src/core/unlocks.js';
 import { RELIC_DEFS } from '../src/core/relics.js';
-import { SPIRIT_DEFS } from '../src/core/spirits.js';
 import { PALETTES, DEFAULT_PALETTE_ID } from '../src/render/palette.js';
 import {
   createRun, rollOffer, poolIds, RELIC_POOL_ALL, OFFER_SIZE,

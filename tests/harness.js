@@ -12,12 +12,20 @@ export function test(name, fn) {
   tests.push({ file: currentFile, name, fn });
 }
 
-export async function run({ filter = '' } = {}) {
+/**
+ * Run the registered tests whose label includes `filter`. `shard` [i, n]
+ * runs every nth of them from the ith (tests/run.js --jobs splits a run
+ * across processes this way). `times` prints the slowest tests.
+ */
+export async function run({ filter = '', shard = [0, 1], times = false } = {}) {
   let passed = 0;
   const failures = [];
-  for (const t of tests) {
+  const timings = [];
+  const picked = tests.filter((t) => !filter || `${t.file} › ${t.name}`.includes(filter))
+    .filter((_, k) => k % shard[1] === shard[0]);
+  for (const t of picked) {
     const label = `${t.file} › ${t.name}`;
-    if (filter && !label.includes(filter)) continue;
+    const start = performance.now();
     try {
       await t.fn();
       passed++;
@@ -25,9 +33,16 @@ export async function run({ filter = '' } = {}) {
       failures.push({ label, err });
       console.log(`  ✗ ${label}`);
     }
+    timings.push({ label, ms: performance.now() - start });
   }
   for (const { label, err } of failures) {
     console.log(`\n✗ ${label}\n${err && err.stack ? err.stack : err}`);
+  }
+  if (times) {
+    console.log('\nSlowest:');
+    for (const { label, ms } of timings.sort((a, b) => b.ms - a.ms).slice(0, 15)) {
+      console.log(`  ${(ms / 1000).toFixed(1).padStart(6)} s  ${label}`);
+    }
   }
   console.log(`\n${passed} passed, ${failures.length} failed`);
   return failures.length === 0;

@@ -10,8 +10,6 @@
 import { TILE, tileDef } from './tiles.js';
 
 export const DEFAULT_MAX_STACK = 3;
-export const MIN_BOARD_SIZE = 5;
-export const MAX_BOARD_SIZE = 8;
 
 export function createLayer(tile = TILE.FLOOR, extra = {}) {
   tileDef(tile); // validate

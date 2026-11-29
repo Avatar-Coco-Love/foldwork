@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node dev-server.js",
-    "test": "node tests/run.js",
-    "test:fast": "node tests/run.js --fast"
+    "test": "node tests/run.js --jobs auto",
+    "test:fast": "node tests/run.js --fast --jobs auto"
   },
   "engines": {
     "node": ">=18"
