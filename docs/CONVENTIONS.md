@@ -47,6 +47,9 @@ working. Read this at the start of every conversation (after
   --jobs auto`); `--times` lists the slowest tests. Keep tests independent
   of order: a shard runs every nth one.
 - New random streams → `fork(runRng, 'label')`; never use `Math.random` in logic.
+- New fold kinds a relic unlocks → `candidateActions` (`solver.js`) must
+  try them, or the Hint search can say "stuck" wrongly; hold costly ones
+  back in `findLine` (`hintLine.js`) as diagonals and pocket folds are.
 - Fold geometry → add an entry to `AXES` in `fold.js`; creature effects of a
   fold → `resolve` hook, not inside `applyFold`.
 - Fold preview visuals → `CELL` states in `render/preview.js` + `drawFoldPreview`.

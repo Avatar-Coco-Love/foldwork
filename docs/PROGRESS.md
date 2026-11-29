@@ -12,16 +12,15 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**Hint search and relic list** (from the PR 58 audit): add Crease Trap
-state (cells, turns, hit ids) and `uses.guard`/`echo`/`rewinds` to the
-solver's `stateKey` (`solver.js`), with a test that the two orders of
-fold/wait differ; try Pocket Fold lanes in `candidateActions` when
-`rules.pocket` is on (or answer "unknown", not "stuck"). Then a Relics
-row in the pause menu (glyph, name, text; spirit perk first) so owned
-relics read on touch and keyboard. Full `npm test` (solver change).
-Then ask the user where 9k (1.0 checklist) falls relative to the spirits
-and endless drops (PROGRESS checklist note), then spirits (S0-S2) and
-endless (E0-E2), one drop per PR.
+**Ask the user where 9k (1.0 checklist) falls** relative to the spirits
+and endless drops (PROGRESS checklist note): before them, between, or
+after. Then S0 (spirits design round: Claude drafts 3-4 concepts, the
+user picks two), S1-S2, E0-E2, one drop per PR, in the order chosen.
+Smaller follow-ups from the PR 58 audit, any time: `reachField` speedup
+(`enemies.js`; ~5-10% of solver time, helps phone hint searches), the
+f3-locks key test could try `relaxedFloor` first (~8 s), and
+`tools/layout-audit.js` printed nothing in 280 s in a container (check
+it with `--only <screen>`).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
 the Script property `READ_KEY`; then sessions can fetch events with
@@ -149,25 +148,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
 
-### PR 56: Phase 9h3, template depth on F3, F4 and F5
-- Five templates (`core/floors.js`), existing pieces only (OPEN-QUESTIONS
-  "Template depth, F3 to F5"): `f3-locks` (two locks, a key for each, a
-  Brute on the landing bank), `f4-pen` (fold from the gate's column: the
-  Creaseling slides onto the plate in its pen and holds the gate),
-  `f4-lift` (the key's fold covers the plate; lift the flap back),
-  `f5-sink` (fold the edge column so its void drops the Wasp in the gap,
-  lift the flap, bridge; `needs: pin`) and `f5-crossfire` (the deep ride
-  pins two Wasps at once; `needs: pin`). F3 now has 4, F4 and F5 4 each.
-- Proofs: every variant, `needs` with diagonals, a 1 HP line, fair
-  openings; all five in `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES`,
-  plus tests that either F3 key alone can't win, the Creaseling ends on
-  the plate, the flap covers and then clears the plate, and the quick
-  bridge on `f5-crossfire` gets you stung.
-- New hint `lift-flap`. Diagonal bypasses were closed with the fewest
-  extra sheets a search over stack heights found. Stats reads "Layouts
-  found n / 31".
-- Changelog 0.9.13.
-
 ### PR 57: Phase 9h4, F8 layouts and three Great Crane arenas
 - Two F8 templates (`core/floors.js`), existing pieces only, where an
   enemy holds the plate for you (both older F8s have you hold it):
@@ -207,3 +187,19 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   with those relics; owned relics can't be read on touch or keyboard mid-
   floor (HUD chips are hover-only `title`s).
 - Changelog 0.9.15.
+
+### PR 59: Hint search with relics; Relics list in the pause menu
+- Solver (`solver.js`, from the PR 58 audit): `stateKey` now holds live
+  Crease Traps (cells, turns left, ids hit) and `uses.guard`, `echo` and
+  `rewinds`, so the Hint search no longer merges states those make
+  different. `candidateActions` tries Pocket Fold's one-lane folds when
+  `rules.pocket` is on; `findLine` holds them back with diagonals (new
+  `noPocket` option), and the step text says to turn on Pocket mode.
+  Tests: the key sees each field; a board only a pocket fold can win.
+  Floor proofs run without relics, so they are unchanged.
+- Pause menu: a **Relics** row (when you have a spirit or relics) opens a
+  sheet with each one's glyph, name and text, spirit first. The HUD chips
+  only show text on hover, so this is the touch and keyboard way to read
+  them (hard rule 4). Checked in a phone-sized browser: 25 rows, Back and
+  Esc return to the pause menu, no page errors.
+- Changelog 0.9.16.
