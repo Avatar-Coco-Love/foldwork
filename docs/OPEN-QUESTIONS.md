@@ -19,7 +19,8 @@ These belong to later phases and get decided when that phase is built.
 - Great Crane arena layout and charges (7 since 6b; fresh sheet and lift
   tags since 9d, see OPEN-QUESTIONS-RESOLVED; tune further in playtests).
 - Two new spirits (content push, design round S0 in docs/PROGRESS.md):
-  Claude drafts 3-4 concepts (name, HP, perk), the user picks two.
+  Claude drafts 3-4 concepts (name, HP, perk) and picks two (creative
+  lead, CLAUDE.md).
   Rabbit and Koi are only ideas (Koi overlaps Scout's Eye).
 - Endless twists and difficulty curve (content push, design round E0):
   the twist list (pick 1 of 3 at each loop, settled) and how floors get
@@ -37,7 +38,8 @@ These belong to later phases and get decided when that phase is built.
 Decisions the roadmap needs. None blocks Phase 9. (Diagonal shortcuts
 and templates per floor were settled 2026-10-18: OPEN-QUESTIONS
 "Content push".)
-- **1.0 checklist contents** (roadmap Stage 0, item 5).
+- **1.0 checklist contents** (roadmap Stage 0, item 5; written in 9k,
+  after the spirits: OPEN-QUESTIONS "Release order").
 - **2.0 headline:** level editor and puzzle mode (recommended), or
   materials and acts first.
 - **Editor levels in the template pool:** allowed after review, or kept

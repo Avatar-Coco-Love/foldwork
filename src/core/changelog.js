@@ -13,6 +13,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.17', date: '2026-11-29', pr: 60,
+    title: 'Planning ahead',
+    notes: [
+      'No changes to play this time: we set the plan for what comes next. Two new spirits are on the way, then version 1.0.',
+    ],
+  },
+  {
     version: '0.9.16', date: '2026-11-29', pr: 59,
     title: 'Relics list and smarter hints',
     notes: [
