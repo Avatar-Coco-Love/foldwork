@@ -104,3 +104,10 @@ working. Read this at the start of every conversation (after
   through `bossFold` (turn.js), so pins, drops and swats share the rules.
 - Fold-time creature rules (pin, void drop) → `resolveFold` in `turn.js`;
   the per-cell rule is `coverEffect` (shared with the preview).
+- Endless (1.1) → `core/endless.js`: a loop is a pure function of seed
+  and loop number (`loopPlan`, streams `loop-<L>`, `loop-<L>-floor-<k>`,
+  `loop-<L>-offers-<k>`); never change loop 1's streams. Floors of a run
+  come from `loopFloor(floor, seed, loopOf(run))`. Anything an endless
+  run adds goes in `run.endless` (optional: older saves are loop 1) and
+  the save code's endless fields. The loop screen (`loopScreen`) is where
+  loop-start choices go.

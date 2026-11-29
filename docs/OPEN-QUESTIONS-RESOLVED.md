@@ -4,6 +4,24 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Endless build details (E1, PR 65, 2026-11-29, Claude's choice
+  (creative lead)): what the E0 spec left open.
+  - **A loop screen before every loop**, loop 2 included (Begin loop L,
+    End here, Menu; the run is saved there and Continue returns to it).
+    It is where E2's twist pick goes. **End here only from loop 3**: at
+    loop 2 nothing has been earned since the win.
+  - **No relic offer after an endless Crane** (as in loop 1: nothing
+    after floor 9). Offers past loop 1 use `loop-<L>-offers-<k>`.
+  - **Abandoning an endless run earns nothing** (as any abandon). E1
+    records no stats for an endless end (the win was already counted);
+    E3 adds the endless records. `run.end` reports `outcome: 'endless'`
+    with no new fields until E3's dv bump; Keep folding sends
+    `run.endless` under the won run's id.
+  - **A window that runs dry allows a repeat** rather than failing
+    (possible only for floor 8 deep in a loop, when floors 1-7 took
+    every F8 layout).
+  - Save codes v6 store the loop, the gate, and the win's cleared and
+    fold kills; the run's total cleared is derived.
 - Post-1.0 direction (direction round, PR 64, 2026-11-29, Claude's
   choice (creative lead)): what comes after 1.0.0, and in what order.
   Options were endless first (1.x backlog), the 2.0 editor first, or

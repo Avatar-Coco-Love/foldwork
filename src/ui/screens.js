@@ -26,7 +26,11 @@ import { feedbackContext } from '../telemetry/feedback.js';
 import { createBoard, findCreature } from '../core/board.js';
 import { TILE } from '../core/tiles.js';
 import { parseMap, DEV_MAPS } from '../core/maps.js';
-import { generateFloor, templateFloors } from '../core/floors.js';
+import { templateFloors } from '../core/floors.js';
+import {
+  atGate, beginLoop, canEndHere, canKeepFolding, endHere, loopFloor, loopOf, FIRST_LOOP,
+} from '../core/endless.js';
+import { SCRAP_RATES, runScraps } from '../core/scraps.js';
 import { floorSetupFor, finishFloor, takeOffer, runTag, addHints, REST_HEAL, CLEAN_HEAL } from '../core/run.js';
 import { encodeAction } from '../core/replay.js';
 import { foldsInEffect, foldText, rewindTo } from '../core/foldHistory.js';
@@ -209,7 +213,7 @@ export function scrapsText(n) {
 /** One line about a saved run, for the title screen. */
 function saveText(save) {
   const sum = saveSummary(save);
-  const parts = [`Floor ${sum.floor} of ${sum.lastFloor}`];
+  const parts = [sum.gate ? `Loop ${sum.loop}: about to begin` : `${sum.loop > 1 ? `Loop ${sum.loop} · ` : ''}Floor ${sum.floor} of ${sum.lastFloor}`];
   if (sum.daily) parts.unshift(`${dailyName(sum.daily)}${sum.practice ? ' (practice)' : ''}`);
   if (sum.spirit) parts.push(spiritDef(sum.spirit).name);
   parts.push(`${sum.hp}/${sum.maxHp} HP`);
@@ -724,8 +728,11 @@ export const floorScreen = {
     const { resume, restartHints, ...params } = routeParams;
     const floorNo = params.floor || 1;
     if (!ctx.run) ctx.startRun();
+    // A run on its loop screen (endless) that reaches a floor has begun it.
+    if (atGate(ctx.run)) ctx.run = beginLoop(ctx.run);
     const run = ctx.run;
-    const { setup: base, info } = floorSetup(floorNo, params, ctx.seed);
+    const loop = loopOf(run);
+    const { setup: base, info } = floorSetup(floorNo, params, ctx.seed, loop);
     // A template floor at the run's floor is part of the run: its result
     // moves the run on. Dev floors get the run's relics and HP but leave
     // the run alone.
@@ -761,6 +768,7 @@ export const floorScreen = {
       source: info.source,
       templateId: info.templateId || null,
       variant: info.variant || null,
+      ...(info.loop ? { loop: info.loop } : {}), // endless loops (replays need only template and variant)
       // What the floor started with, so replays rebuild it exactly.
       loadout: {
         spirit: run.spirit, relics: run.relics.slice(), hp: setup.hp, maxHp: setup.maxHp, landings: setup.landings,
@@ -853,6 +861,7 @@ export const floorScreen = {
     const hud = createHud(root, {
       floor: floorNo,
       lastFloor: inRun ? run.lastFloor : null,
+      loop: inRun ? loop : 1,
       onMenu: () => openPause(),
       onUndo: () => dispatch({ type: 'undo' }),
       onWait: () => dispatch({ type: 'wait' }),
@@ -1163,7 +1172,7 @@ export const floorScreen = {
       const runFloor = inRun && floorNo === run.floor;
       hud.showOutcome({
         title: 'Paused',
-        text: runFloor ? `Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
+        text: runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
         actions: [
           { label: 'Resume', primary: true, onclick: resumePlay },
           { label: 'Restart Floor', onclick: confirmRestart },
@@ -1574,16 +1583,17 @@ function baseFoldStatus(pv) {
 const DEV_MITES = 2;
 
 /**
- * The floor to play: a seeded template floor (core/floors.js), unless a dev
+ * The floor to play: a seeded template floor (core/floors.js; an endless
+ * loop's pick from core/endless.js past loop 1), unless a dev
  * param (`?map=`, `?size=`, `?demo=1`) asks for a dev floor. Returns
  * { setup, info }: createFloorState() options and a plain description
  * (info.source is 'template' or 'dev').
  */
-function floorSetup(floorNo, params, seed) {
+function floorSetup(floorNo, params, seed, loop = 1) {
   if (params.map || params.size || params.demo || !templateFloors().includes(floorNo)) {
     return { setup: devFloor(params, seed), info: { source: 'dev', map: params.map || (params.size || params.demo ? 'open' : 'sandbox'), hints: [] } };
   }
-  const { setup, info } = generateFloor(floorNo, seed);
+  const { setup, info } = loopFloor(floorNo, seed, loop);
   // Dev overrides change the floor, so telemetry flags them (replays skip).
   const overrides = {};
   if (Number.isInteger(params.charges)) overrides.charges = params.charges;
@@ -1702,6 +1712,72 @@ export const offerScreen = {
   },
 };
 
+/**
+ * The loop screen (endless, core/endless.js): before each loop from 2 on.
+ * Begin the loop, End here (from loop 3: the run ends as an endless
+ * finish and banks the scraps since the win), or Menu (the run stays
+ * saved here). E2 adds the twist pick to this screen. Esc is Menu.
+ */
+export const loopScreen = {
+  mount(root, ctx) {
+    ctx.renderer.setScene(null);
+    const toMenu = () => ctx.router.go('title');
+    const run = ctx.run;
+    if (!atGate(run)) {
+      root.append(el('div', { class: 'menu' },
+        el('p', { class: 'subtitle', text: 'No loop is waiting.' }),
+        el('button', { class: 'btn btn-primary', type: 'button', onclick: toMenu }, 'Menu')));
+      return escapeTo(toMenu);
+    }
+    const { loop } = run.endless;
+    const earned = runScraps(run).total;
+    let onEscape = toMenu;
+    const button = (label, onclick, primary = false) =>
+      el('button', { class: `btn ${primary ? 'btn-primary' : 'btn-secondary'}`, type: 'button', onclick }, label);
+    const show = (panel, escape) => {
+      root.replaceChildren(panel);
+      onEscape = escape;
+      panel.querySelector('.btn-primary')?.focus({ preventScroll: true });
+    };
+
+    const begin = () => {
+      ctx.run = beginLoop(ctx.run);
+      ctx.saveRun();
+      ctx.router.go('floor', { floor: ctx.run.floor });
+    };
+    const finish = () => {
+      ctx.run = endHere(ctx.run);
+      ctx.endRun('endless');
+      ctx.router.go('summary');
+    };
+
+    function mainPanel() {
+      const intro = loop === FIRST_LOOP
+        ? 'The Crane is down, but the paper keeps folding. Each loop is floors 1 to 9 again, drawn from deeper layouts. Your spirit, relics and HP carry on.'
+        : `Loop ${loop} draws from deeper layouts still. Each Great Crane you beat again adds ${SCRAP_RATES.boss} paper scraps.`;
+      return el('div', { class: 'menu loop-gate' },
+        el('h2', { class: 'outcome-title', text: `Loop ${loop}` }),
+        el('p', { class: 'subtitle', text: intro }),
+        el('p', { class: 'subtitle', text: `HP ${run.hp}/${run.maxHp} · Relics ${run.relics.length} · Scraps since the win: ${earned}` }),
+        el('div', { class: 'menu-buttons' },
+          button(`Begin loop ${loop}`, begin, true),
+          canEndHere(run) ? button('End here', () => show(confirmPanel(), showMain)) : null,
+          button('Menu', toMenu)));
+    }
+    function confirmPanel() {
+      return el('div', { class: 'menu loop-gate', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'End here?' },
+        el('h2', { class: 'outcome-title', text: 'End here?' }),
+        el('p', { class: 'subtitle', text: `The endless run ends after loop ${loop - 1}. You keep the ${earned} paper scraps earned since the win.` }),
+        el('div', { class: 'menu-buttons' },
+          button('End here', finish, true),
+          button('Back', showMain)));
+    }
+    const showMain = () => show(mainPanel(), toMenu);
+    showMain();
+    return escapeTo(() => onEscape());
+  },
+};
+
 /** The note for a floor cleared without damage (core/run.js CLEAN_HEAL). */
 function cleanText() {
   return `No damage taken: +${CLEAN_HEAL} HP.`;
@@ -1716,6 +1792,14 @@ function cleanText() {
 function runPanel(ctx, run, floorNo, params) {
   const menu = { label: 'Menu', onclick: () => ctx.router.go('title') };
   const relics = run.relics.length ? ` Relics: ${run.relics.map((id) => relicDef(id).name).join(', ')}.` : '';
+  if (atGate(run)) {
+    // Endless: the Crane beaten again; the next loop waits on its screen.
+    return {
+      title: 'The Crane falls again',
+      text: `+${SCRAP_RATES.boss} paper scraps when the run ends. Loop ${run.endless.loop} is next. HP ${run.hp}/${run.maxHp}.`,
+      actions: [{ label: `On to loop ${run.endless.loop}`, primary: true, onclick: () => ctx.router.go('loop') }, menu],
+    };
+  }
   if (run.status === 'playing') {
     return {
       title: `Floor ${floorNo} cleared`,
@@ -1775,7 +1859,9 @@ export const summaryScreen = {
         el('p', { class: 'subtitle', text: summary.text }),
         el('dl', { class: 'summary-rows' }, rows),
         el('div', { class: 'menu-buttons' },
-          button('New run', () => startNewRun(ctx), true),
+          // A won run may go on as endless (core/endless.js); not a daily.
+          canKeepFolding(run) ? button('Keep folding', () => ctx.keepFolding(), true) : null,
+          button('New run', () => startNewRun(ctx), !canKeepFolding(run)),
           button('Retry this seed', () => ctx.router.go('spirit', run.daily ? { daily: run.daily, from: 'summary' } : { retry: run.seed })),
           // A daily is everyone's run already; only plain seeds make a challenge link.
           isCodeSeed(run.seed) ? button('Challenge a friend', showChallenge) : null,

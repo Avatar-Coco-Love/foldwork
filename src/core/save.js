@@ -104,6 +104,8 @@ export function saveSummary(save) {
     offer: !!run.offer,
     daily: run.daily || null,
     practice: !!run.practice,
+    loop: (run.endless && run.endless.loop) || 1, // endless (core/endless.js)
+    gate: !!(run.endless && run.endless.gate),
     at: save.at,
   };
 }

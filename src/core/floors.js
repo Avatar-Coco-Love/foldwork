@@ -1366,29 +1366,36 @@ function replayLine(built) {
  *          was checked) for the HUD, hints and telemetry
  * Same floor + seed → same floor on every device. `templates` defaults to
  * FLOOR_TEMPLATES (tests and later phases can pass their own pool).
+ * `template` plays that template instead of a seeded pick, and `stream`
+ * names the seed stream (endless loops, core/endless.js loopFloor).
  */
-export function generateFloor(floor, seed, { solveOpts = RUNTIME_SOLVE, templates = FLOOR_TEMPLATES } = {}) {
-  const options = templatesFor(floor, templates);
-  if (!options.length) throw new Error(`No templates for floor ${floor}`);
-  const rng = fork(createRng(seed), `floor-${floor}`);
-  const template = pickWeighted(rng, options, (t) => t.weight ?? 1);
+export function generateFloor(floor, seed, {
+  solveOpts = RUNTIME_SOLVE, templates = FLOOR_TEMPLATES, template: given = null, stream = `floor-${floor}`,
+} = {}) {
+  const rng = fork(createRng(seed), stream);
+  let template = given;
+  if (!template) {
+    const options = templatesFor(floor, templates);
+    if (!options.length) throw new Error(`No templates for floor ${floor}`);
+    template = pickWeighted(rng, options, (t) => t.weight ?? 1);
+  }
   const rejected = [];
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const built = buildFloor(template, rollVariant(template, fork(rng, `variant-${attempt}`)));
-    if (!template.checkAtRuntime) return finish(built, attempt, rejected, 'tested');
+    if (!template.checkAtRuntime) return finish(floor, built, attempt, rejected, 'tested');
     const check = checkFloor(built, solveOpts, { needs: false });
-    if (check.ok) return finish(built, attempt, rejected, 'runtime');
+    if (check.ok) return finish(floor, built, attempt, rejected, 'runtime');
     rejected.push(check.reason);
   }
-  return finish(buildFloor(template), -1, rejected, 'fallback');
+  return finish(floor, buildFloor(template), -1, rejected, 'fallback');
 }
 
-function finish(built, attempt, rejected, checked) {
+function finish(floor, built, attempt, rejected, checked) {
   const { template, variant, ...setup } = built;
   return {
     setup,
     info: {
-      floor: template.floor,
+      floor, // the run's floor (an endless loop may play a deeper floor's template there)
       templateId: template.id,
       variant,
       attempt, // -1: every roll failed and the base layout was used
