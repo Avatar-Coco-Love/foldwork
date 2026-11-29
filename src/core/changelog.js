@@ -2,9 +2,16 @@
 // is the game's version (config.js APP_VERSION reads it), so adding an
 // entry is the version bump. One entry per merged PR.
 //
-// Version scheme (OPEN-QUESTIONS "Version and What's new"):
-//   0.<phase>.<n>   phase: the build-plan phase in progress (docs/06);
-//                   n: that phase's nth release. 1.0.0 is the launch.
+// Version scheme (OPEN-QUESTIONS "Version and What's new", and "Versions
+// after 1.0" for the 1.x rule):
+//   0.<phase>.<n>   before launch: phase is the build-plan phase in
+//                   progress (docs/06); n that phase's nth release.
+//   1.0.0           the launch (PR 63).
+//   1.<m>.<p>       after launch, still one entry per merged PR: a PR that
+//                   adds something new to play (a mode, spirit, relic,
+//                   enemy, floors, a feature) bumps m and resets p to 0
+//                   (1.1.0); any other PR (fixes, balance, polish, docs)
+//                   bumps p (1.0.1). 2.0.0 is the roadmap's 2.0 headline.
 //
 // An entry: { version, date: 'YYYY-MM-DD', pr, title, notes: [string] }.
 // Notes are for players: short, plain, what changed for them.
@@ -12,6 +19,15 @@
 // tests/offline.test.js checks).
 
 export const CHANGELOG = Object.freeze([
+  {
+    version: '1.0.0', date: '2026-11-29', pr: 63,
+    title: 'Foldwork 1.0',
+    notes: [
+      'Foldwork is out of testing: this is version 1.0. Nine floors, 36 layouts to find, the Great Crane, five spirits and 24 relics, a daily seed, and play with no connection.',
+      'On small phones the pause menu now scrolls, so its top and bottom rows are never cut off.',
+      'Play data stays on by default and is anonymous: no accounts, names or emails. You can turn it off any time in Settings > Data, where the Privacy page says what is sent.',
+    ],
+  },
   {
     version: '0.9.19', date: '2026-11-29', pr: 62,
     title: 'A new spirit: the Heron',

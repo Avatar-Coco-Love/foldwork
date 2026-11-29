@@ -5,25 +5,26 @@ Autonomous mode (CLAUDE.md, since 2026-11-28): up to 3 PRs per
 conversation, each merged by Claude once tests and CI are green. At the end of each
 conversation, update this file in the same PR, and add a player-facing
 entry at the top of `src/core/changelog.js` (that entry is the version
-bump: `0.<phase>.<n>`, see its header).
+bump: `1.<m>.<p>` since 1.0.0, see its header; CLAUDE.md's
+`0.<phase>.<n>` was the pre-launch scheme).
 
 This file keeps only the last 3 log entries. When adding one, move the
 oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Release order decided (OPEN-QUESTIONS "Release order", Claude's choice as
-creative lead, CLAUDE.md): **spirits, then 1.0, then endless as 1.x.**
-1. 9k: 1.0 checklist, then launch (1.0.0). User-only checks go on the
-   checklist as "waiting on the user"; they don't hold the launch.
-2. A direction round after 1.0: review the roadmap and its open questions
+Foldwork 1.0.0 launched (PR 63; checklist in docs/08-roadmap.md "1.0
+checklist"). Releases are now `1.<m>.<p>` (header of
+`src/core/changelog.js`, OPEN-QUESTIONS "Versions after 1.0").
+1. A direction round after 1.0: review the roadmap and its open questions
    (docs/08-roadmap.md, OPEN-QUESTIONS "Roadmap") and settle what comes
-   next, then E0-E2 in that light.
+   next, then E0-E2 (endless, 1.x) in that light.
 Smaller follow-ups from the PR 58 audit, any time: `reachField` speedup
-(`enemies.js`; ~5-10% of solver time, helps phone hint searches), the
-f3-locks key test could try `relaxedFloor` first (~8 s), and
-`tools/layout-audit.js` printed nothing in 280 s in a container (check
-it with `--only <screen>`).
+(`enemies.js`; ~5-10% of solver time, helps phone hint searches), and the
+f3-locks key test could try `relaxedFloor` first (~8 s).
+(`tools/layout-audit.js` was only silent, not stuck: a full run is ~600
+page loads; it now prints a line per device, and `--only` matches device
+names. Fixed in PR 63.)
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
 the Script property `READ_KEY`; then sessions can fetch events with
@@ -35,7 +36,8 @@ editor doesn't display properly on their Android phone): playtest data for 9c, G
 the 9f device checks (`?fps=1` on a phone and a tablet, home-screen
 install), and an offline check on a real device (open once online, then
 airplane mode, open from the home screen, play, send a feedback note, go
-back online: it should reach the Sheet's `feedback` tab).
+back online: it should reach the Sheet's `feedback` tab). These are the
+"waiting on the user" rows of the 1.0 checklist; none holds a release.
 
 ## Phase checklist
 Larger phases are split into PR-sized chunks so each conversation stays small.
@@ -135,8 +137,8 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     trim low-value events first, flush on focus) (PR 47)
   - [x] 9j Send Feedback / Report a Bug (same collector and offline
     queue, privacy note), Privacy page in Settings (PR 52)
-  - [ ] 9k 1.0 checklist, then launch (after S1-S2, before E0-E2:
-    OPEN-QUESTIONS "Release order", PR 60)
+  - [x] 9k 1.0 checklist, then launch: 1.0.0 (PR 63; user-only checks
+    wait on the checklist, docs/08-roadmap.md "1.0 checklist")
 - [ ] **Content push** (2026-10-18, user's choices; OPEN-QUESTIONS
   "Content push"). Order: 9j (done, PR 52), 9g (done, PR 53), 9h1-9h4
   above, then:
@@ -152,16 +154,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     loop and floor in Stats
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 60: Creative lead; release order
-- The user is stepping back and gave Claude creative freedom over
-  Foldwork's direction (CLAUDE.md "Creative lead"): decisions once left
-  to the user (spirit picks, release order, roadmap) are now Claude's,
-  logged in OPEN-QUESTIONS-RESOLVED. Replies to the user stay short and
-  plain.
-- Release order (OPEN-QUESTIONS "Release order"): spirits, then 1.0,
-  then endless as 1.x, with a direction round after 1.0.
-- Docs only. Changelog 0.9.17.
 
 ### PR 61: S0 spirits design round; S1 the Crab
 - S0 (OPEN-QUESTIONS "New spirits", Claude's choice as creative lead):
@@ -200,3 +192,20 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   on the third row, reached by scrolling), five across in landscape, no
   horizontal scroll, locked costs readable.
 - Changelog 0.9.19.
+
+### PR 63: 9k the 1.0 checklist; Foldwork 1.0.0
+- Checklist written (docs/08-roadmap.md "1.0 checklist"; OPEN-QUESTIONS
+  "1.0 checklist", Claude's choice as creative lead): a launch bar a
+  container can check, and the user-only rows (device sign-off, Apps
+  Script, playtests and 9c, Crane notes) as waiting items.
+- Checked: full `npm test` (642), `tools/offline-check.js`, the game with
+  `localStorage` throwing, no outside requests with telemetry off, mouse
+  / touch / keyboard folds, reduced motion, `tools/perf-audit.js` (no
+  errors), and `tools/layout-audit.js` on all 15 devices.
+- Fixed: the pause menu on a 320x568 phone clipped its title and Save &
+  Quit; `.hud-outcome` now scrolls (`safe center`) at every size.
+  `tools/layout-audit.js` prints a line per device (it looked stuck).
+- Decided (creative lead): telemetry stays on by default at launch, with
+  the switch and Privacy page; after 1.0 versions are `1.<m>.<p>`
+  (changelog header).
+- Changelog 1.0.0, `sw.js` `VERSION` 1.0.0.

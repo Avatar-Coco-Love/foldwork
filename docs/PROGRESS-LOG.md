@@ -3,6 +3,16 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 60: Creative lead; release order
+- The user is stepping back and gave Claude creative freedom over
+  Foldwork's direction (CLAUDE.md "Creative lead"): decisions once left
+  to the user (spirit picks, release order, roadmap) are now Claude's,
+  logged in OPEN-QUESTIONS-RESOLVED. Replies to the user stay short and
+  plain.
+- Release order (OPEN-QUESTIONS "Release order"): spirits, then 1.0,
+  then endless as 1.x, with a direction round after 1.0.
+- Docs only. Changelog 0.9.17.
+
 ### PR 59: Hint search with relics; Relics list in the pause menu
 - Solver (`solver.js`, from the PR 58 audit): `stateKey` now holds live
   Crease Traps (cells, turns left, ids hit) and `uses.guard`, `echo` and

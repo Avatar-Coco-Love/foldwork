@@ -752,9 +752,15 @@ body {
   display: block;
 }
 
-/* End-of-floor panel, over the board. */
+/* End-of-floor panel, over the board. A tall one (the pause menu on a
+   320x568 phone) scrolls rather than clipping its first and last rows. */
 .hud-outcome {
   background: rgba(0, 0, 0, 0.35);
+  justify-content: safe center;
+  overflow-y: auto;
+}
+.hud-outcome .panel {
+  flex-shrink: 0;
 }
 .panel {
   display: flex;

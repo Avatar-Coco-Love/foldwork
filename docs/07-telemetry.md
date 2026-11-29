@@ -275,8 +275,9 @@ The player-facing version is the Privacy page (Settings › Data,
 - With `collect: false` nothing is recorded; with no `endpoint` nothing
   is sent. Since 9b (0.9.1) the repo ships `collect: true` with the
   playtest Sheets endpoint, sharing on by default (OPEN-QUESTIONS).
-- Before a public launch, decide the consent notice and default (see
-  `docs/OPEN-QUESTIONS.md`).
+- Launch consent (decided in 9k, 1.0.0): sharing stays on by default
+  with the switch and the Privacy page (OPEN-QUESTIONS "Telemetry consent
+  at launch").
 
 ## Local testing
 ```sh

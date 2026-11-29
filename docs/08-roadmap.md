@@ -45,7 +45,66 @@ Work that doesn't wait on playtest data, in order (PR chunks in
 5. **1.0 checklist.** Written down so Phase 9 has an end: telemetry
    consent at launch, feedback live, minimum templates per floor, device
    sign-off (phone, tablet, installed app, offline), balance pass from
-   telemetry (9c).
+   telemetry (9c). **Written and launched in 9k (PR 63, 1.0.0):** see
+   "1.0 checklist" below.
+
+### 1.0 checklist
+Written in 9k (OPEN-QUESTIONS "1.0 checklist", Claude's choice as
+creative lead). The launch bar is what a container can check; items only
+the user can do are listed as waiting and don't hold the launch
+(OPEN-QUESTIONS "Release order"). Checked 2026-11-29 on the 1.0.0 branch.
+
+Launch bar:
+- [x] **Tests.** Full `npm test` green (642 tests), CI green on the PR.
+  Every template's lessons (`needs`) proven with diagonals, and again
+  with each spirit's rules; the Crane arenas' stored lines win with
+  every spirit; fair openings and tip lines replayed.
+- [x] **Content minimum.** 4 templates on each of floors 1-8 (32) and 4
+  Great Crane arenas (36 layouts); 6 enemies and the boss; 5 spirits;
+  24 relics; daily seed; unlocks; Stats & History.
+- [x] **Offline (hard rule 6).** `node tools/offline-check.js` passes in
+  headless Chromium: the service worker caches the shell, the title and
+  a floor run with the server down, nothing is sent offline, and the
+  queue reaches the collector once back online, without duplicates.
+- [x] **Storage in try/catch (hard rule 6).** Every `localStorage` access
+  goes through a guarded `defaultStorage()`/`safeStorage()` and guarded
+  reads and writes; in Chromium with `localStorage` throwing on access,
+  the title, New Run and a floor play with no page errors.
+- [x] **No external assets (hard rule 1).** No image, audio or font files
+  except `share.png` (never loaded by the game); system font stack; no
+  CDN. The only outside request is the telemetry collector; with
+  telemetry off a session makes none (checked in Chromium).
+- [x] **Input parity (hard rule 4).** In Chromium: a mouse drag and a
+  touch drag (phone, 360x740) each fold; keyboard F + Enter folds, U
+  undoes, arrows move, Space waits, Tab reaches controls with a 3 px
+  focus ring.
+- [x] **Accessibility basics (hard rule 8).** `tools/layout-audit.js`
+  clean on all 15 device sizes, both text sizes and left-handed
+  landscape, after one fix: the pause menu on a 320x568 phone clipped
+  its first and last rows; it now scrolls. `tests/contrast.test.js`
+  green. System reduced motion turns CSS transitions off and makes
+  folds instant. (Phase 8e checklist: docs/04.)
+- [x] **Performance (hard rule 7).** `tools/perf-audit.js` (CPU x4) runs
+  every scenario with no page errors; its numbers are relative (software
+  canvas), so the real check is a device (waiting, below).
+- [x] **Telemetry consent at launch.** Decided: on by default, anonymous,
+  with the "Share play data" switch and the Privacy page (OPEN-QUESTIONS
+  "Telemetry consent at launch").
+- [x] **Feedback live.** Send Feedback / Report a Bug in Settings › About
+  and the pause menu, through the offline queue (9j); the collector is
+  deployed and `collect` is on.
+- [x] **Version.** Changelog 1.0.0, `sw.js` `VERSION` 1.0.0, the 1.x
+  scheme in the changelog header (OPEN-QUESTIONS "Versions after 1.0").
+
+Waiting on the user (doesn't hold 1.0):
+- [ ] Device sign-off: `?fps=1` on a phone and a tablet, home-screen
+  install, and offline on a real device (open once online, airplane
+  mode, open from the home screen, play, send a feedback note, back
+  online: it reaches the Sheet's `feedback` tab).
+- [ ] Apps Script: paste the new `tools/telemetry-sheets/Code.gs`,
+  redeploy, set `READ_KEY` (PROGRESS "Next up").
+- [ ] Playtest data, then 9c (balance from telemetry) as a 1.x release.
+- [ ] Great Crane playtest notes (9d).
 
 ### Offline play (requirement)
 A player must be able to open the game, play full runs, send feedback
@@ -88,7 +147,8 @@ docs/07-telemetry.md "Offline play"):
 
 ## Stage 1 — 1.x content (the existing backlog)
 - Ink hazards and mirror tiles, with templates and relic interactions.
-- Two more spirits: Crab and Heron (OPEN-QUESTIONS "New spirits").
+- Two more spirits: Crab and Heron (OPEN-QUESTIONS "New spirits"). Done
+  before 1.0 (PRs 61-62).
 - More relics and enemies; a second boss.
 - Optional endless mode (better after Stage 3's generator).
 

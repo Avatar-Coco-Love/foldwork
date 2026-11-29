@@ -3,7 +3,11 @@
 //
 // Usage (needs Playwright, not a game dependency):
 //   npm start &                      # the dev server on :8080
-//   node tools/layout-audit.js [baseUrl] [--shots dir] [--only name]
+//   node tools/layout-audit.js [baseUrl] [--shots dir] [--only device]
+//
+// --only keeps the devices whose name contains the text (e.g. `tablet`).
+// A full run is ~600 page loads (several minutes); it prints a line per
+// device as it goes, and every failure.
 //
 // Checks, per device and screen:
 //   - the page never scrolls sideways or down (scrollWidth/Height)
@@ -204,6 +208,7 @@ for (const d of DEVICES) {
     }
   }
   await context.close();
+  console.log(`  ${d.name} ${d.w}x${d.h}: done (${checks} checks, ${failures} failing so far)`);
 }
 await browser.close();
 console.log(`\n${checks - failures}/${checks} screen checks clean.`);
