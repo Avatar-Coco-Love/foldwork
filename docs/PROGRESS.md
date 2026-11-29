@@ -14,14 +14,9 @@ first; search it, don't read it whole).
 ## Next up
 Release order decided (OPEN-QUESTIONS "Release order", Claude's choice as
 creative lead, CLAUDE.md): **spirits, then 1.0, then endless as 1.x.**
-1. S2: the Heron (OPEN-QUESTIONS "New spirits"): Pocket Fold from the
-   start, 2 HP, 80 scraps, covers `pocket-fold`. Add it to
-   `SPIRIT_RULES` as `{ pocket: true }` (`tests/floors.test.js`; pocket
-   folds widen the search, so check the proof time) and `CODE_SPIRITS`; check spirit select with
-   5 cards on a phone.
-2. 9k: 1.0 checklist, then launch (1.0.0). User-only checks go on the
+1. 9k: 1.0 checklist, then launch (1.0.0). User-only checks go on the
    checklist as "waiting on the user"; they don't hold the launch.
-3. A direction round after 1.0: review the roadmap and its open questions
+2. A direction round after 1.0: review the roadmap and its open questions
    (docs/08-roadmap.md, OPEN-QUESTIONS "Roadmap") and settle what comes
    next, then E0-E2 in that light.
 Smaller follow-ups from the PR 58 audit, any time: `reachField` speedup
@@ -148,7 +143,8 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [x] S0 Spirits design round: Crab and Heron chosen (OPEN-QUESTIONS
     "New spirits") (PR 61)
   - [x] S1 The Crab: lifting a flap is instant; every floor re-proven (PR 61)
-  - [ ] S2 The Heron: Pocket Fold from the start
+  - [x] S2 The Heron: pins deal 1 damage (Pocket Fold broke lessons:
+    OPEN-QUESTIONS "Heron rework") (PR 62)
   - [ ] E0 Endless design round: the twist list and the curve past floor 9
   - [ ] E1 Endless: keep going after the Crane, floors from the whole
     pool, harder each loop
@@ -156,22 +152,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     loop and floor in Stats
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 59: Hint search with relics; Relics list in the pause menu
-- Solver (`solver.js`, from the PR 58 audit): `stateKey` now holds live
-  Crease Traps (cells, turns left, ids hit) and `uses.guard`, `echo` and
-  `rewinds`, so the Hint search no longer merges states those make
-  different. `candidateActions` tries Pocket Fold's one-lane folds when
-  `rules.pocket` is on; `findLine` holds them back with diagonals (new
-  `noPocket` option), and the step text says to turn on Pocket mode.
-  Tests: the key sees each field; a board only a pocket fold can win.
-  Floor proofs run without relics, so they are unchanged.
-- Pause menu: a **Relics** row (when you have a spirit or relics) opens a
-  sheet with each one's glyph, name and text, spirit first. The HUD chips
-  only show text on hover, so this is the touch and keyboard way to read
-  them (hard rule 4). Checked in a phone-sized browser: 25 rows, Back and
-  Esc return to the pause menu, no page errors.
-- Changelog 0.9.16.
 
 ### PR 60: Creative lead; release order
 - The user is stepping back and gave Claude creative freedom over
@@ -200,3 +180,23 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   has them; relic combos aren't proven, as with Echo Fold). All 32 hold
   as the Crab, in ~3 s.
 - Changelog 0.9.18.
+
+### PR 62: S2 the Heron
+- The planned Heron (Pocket Fold from the start) failed the spirit proof
+  rule: 9 of 32 lessons broke outright and 11 more capped; own-lane,
+  other-lane and once-per-floor forms still broke 4-13 (OPEN-QUESTIONS
+  "Heron rework", Claude's choice as creative lead). Reworked: **any
+  enemy your fold pins takes 1 damage** (`pinDamage: 1`, as Sharp Edge,
+  which it covers), 3 HP, 80 scraps, glyph ∥. No new rule or
+  `LOGIC_VERSION` bump.
+- `heron` appended to `CODE_SPIRITS`; `SPIRIT_RULES` has `{ pinDamage: 1 }`
+  (all 32 lessons hold, ~1 s). New test: the boss arenas' stored lines
+  still win with each new spirit's rules on. It caught a PR 61 gap: as
+  the Crab, `f9-crane`'s line has a lift that no longer gives the Crane
+  its turn; lift + Wait does, so the check adds a Wait after instant
+  lifts (the Crab can always play it that way).
+- Spirit select with 5 cards checked in Chromium at 360x740, 320x568 and
+  740x360 (deviceScaleFactor 1): two columns on a phone (the Heron alone
+  on the third row, reached by scrolling), five across in landscape, no
+  horizontal scroll, locked costs readable.
+- Changelog 0.9.19.

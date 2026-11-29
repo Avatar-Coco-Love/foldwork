@@ -4,6 +4,25 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Heron rework (S2, PR 62, 2026-11-29, Claude's choice (creative lead)):
+  the planned Heron (Pocket Fold from the start, 2 HP) fails the "New
+  spirits" proof rule. With `pocket: true`, 9 of 32 lessons broke outright
+  (key on f3-brute, f3-vault, f6-drop, f6-keyhole; plate on f2-raft,
+  f4-pen; pin on f5-crossfire, f5-sink, f6-gauntlet), mostly with a single
+  one-lane fold, and 11 more ran past the proof caps. Restricted forms
+  were tried with the real proofs: one fold per floor through your own
+  row or column broke 7; through a lane you're not in, once per floor,
+  broke 4; unlimited, 13. A one-lane fold lifts a strip over a lock or a
+  wall, which is what the lessons' thick stacks are built against, so
+  every form needs floor retrofits that change the game for everyone.
+  Options: retrofit 4-9 floors; prove nothing for the Heron (lessons
+  skippable all run long); or a different perk. Chosen: **a different
+  perk: an enemy your fold pins takes 1 damage** (rules.pinDamage, as
+  Sharp Edge, which it covers), **3 HP** (a common relic's power, so no
+  HP discount), cost 80 and glyph ∥ kept. It still changes how you fold
+  (you aim folds at enemies) and adds no fold power, so all 32 lessons
+  hold (~1 s of proofs) and the boss arenas' stored lines still win.
+  Pocket Fold stays a rare relic, unproven like other relic combos.
 - New spirits (S0, PR 61, 2026-11-29, Claude's choice (creative lead)):
   the two spirits after Fox, Frog and Turtle. Spirits are variety, not
   power, and each should change how you fold. Concepts drafted:
@@ -13,7 +32,8 @@ Search this file for the entry you need; don't read it whole.
   the start (covers Pocket Fold; a rare relic, so the low HP). **Rabbit**
   (3 HP): the first step on each floor takes no turn. **Koi** (3 HP): see
   enemies' next moves while previewing a fold. Chosen: **Crab (S1, cost
-  60) and Heron (S2, cost 80).** Rabbit is Echo Fold for steps and
+  60) and Heron (S2, cost 80).** (Settled in PR 62: the Heron's Pocket
+  Fold perk broke lessons and became pin damage; see "Heron rework".) Rabbit is Echo Fold for steps and
   changes no fold; Koi is Scout's Eye, information only. Both stay ideas
   for later. Proof rule: every floor's `needs` must still hold with the
   spirit's own rules on (diagonals only for a spirit that has them).

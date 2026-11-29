@@ -33,7 +33,8 @@ working. Read this at the start of every conversation (after
   `rules`; `covers` hides redundant relics from offers). A new spirit is
   appended to `CODE_SPIRITS` (`saveCode.js`, 3 bits: room for 7) and its
   rule fields go in `SPIRIT_RULES` (`tests/floors.test.js`), which
-  re-proves every floor's `needs` with them on.
+  re-proves every floor's `needs` with them on and replays the boss
+  arenas' stored lines with them.
 - Relics → `RELIC_DEFS` in `core/relics.js` (hooks `gain`, `setup`,
   `rules`, `cleared`, `offer`) with a `rarity` from `RARITY_WEIGHTS`. A
   new in-play effect adds a `DEFAULT_RULES` field read by `turn.js`;

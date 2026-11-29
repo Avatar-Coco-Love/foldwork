@@ -3,6 +3,22 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 59: Hint search with relics; Relics list in the pause menu
+- Solver (`solver.js`, from the PR 58 audit): `stateKey` now holds live
+  Crease Traps (cells, turns left, ids hit) and `uses.guard`, `echo` and
+  `rewinds`, so the Hint search no longer merges states those make
+  different. `candidateActions` tries Pocket Fold's one-lane folds when
+  `rules.pocket` is on; `findLine` holds them back with diagonals (new
+  `noPocket` option), and the step text says to turn on Pocket mode.
+  Tests: the key sees each field; a board only a pocket fold can win.
+  Floor proofs run without relics, so they are unchanged.
+- Pause menu: a **Relics** row (when you have a spirit or relics) opens a
+  sheet with each one's glyph, name and text, spirit first. The HUD chips
+  only show text on hover, so this is the touch and keyboard way to read
+  them (hard rule 4). Checked in a phone-sized browser: 25 rows, Back and
+  Esc return to the pause menu, no page errors.
+- Changelog 0.9.16.
+
 ### PR 58: Health check after 9h; Crane arenas hold against diagonals
 - Great Crane vs diagonal folds (OPEN-QUESTIONS): the Frog's 3-turn kill
   on `f9-crane` was real. Rules unchanged; all four arenas reshaped (fewer

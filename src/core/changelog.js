@@ -13,6 +13,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.19', date: '2026-11-29', pr: 62,
+    title: 'A new spirit: the Heron',
+    notes: [
+      'Meet the Heron (3 HP, 80 paper scraps in Unlocks): any enemy your fold pins takes 1 damage. Aim your folds at enemies: a pinned Scrap Mite is gone.',
+      'Every floor has been checked to still need what it teaches when played as the Heron, and the Great Crane\'s arenas still play fair.',
+    ],
+  },
+  {
     version: '0.9.18', date: '2026-11-29', pr: 61,
     title: 'A new spirit: the Crab',
     notes: [
