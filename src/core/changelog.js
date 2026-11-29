@@ -13,6 +13,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '0.9.16', date: '2026-11-29', pr: 59,
+    title: 'Relics list and smarter hints',
+    notes: [
+      'The pause menu has a Relics page: your spirit and every relic you hold, with what each one does. Handy on a phone, where there is no hover.',
+      'The Hint button now considers Pocket Fold\'s one-lane folds, and no longer gets confused by Crease Traps, Folded Shield or Echo Fold when it says a floor can\'t be won.',
+    ],
+  },
+  {
     version: '0.9.15', date: '2026-11-29', pr: 58,
     title: 'A tougher Great Crane for the Frog',
     notes: [

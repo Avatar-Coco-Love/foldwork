@@ -1169,6 +1169,7 @@ export const floorScreen = {
           { label: 'Restart Floor', onclick: confirmRestart },
           canTakeBack(state) ? { label: 'Rewind Charm: take back last turn', onclick: takeBack } : null,
           { label: 'How to Play', onclick: () => hud.showSheet(howToPanel(openPause), { onEscape: openPause }) },
+          relicList.length ? { label: 'Relics', onclick: openRelics } : null,
           { label: 'Fold history', onclick: openHistory },
           { label: 'Send feedback', onclick: () => openFeedback(openPause, 'pause') },
           { label: 'Settings', onclick: openSettings },
@@ -1219,6 +1220,12 @@ export const floorScreen = {
 
     function openChallenge() {
       hud.showSheet(challengePanel(ctx, run.seed, openPause), { onEscape: openPause });
+    }
+
+    // Relics (PR 59): the spirit's perk and each owned relic, readable on
+    // touch and keyboard (the HUD chips only show their text on hover).
+    function openRelics() {
+      hud.showSheet(relicsPanel(relicList, openPause), { onEscape: openPause });
     }
 
     // Fold history (OPEN-QUESTIONS "Playtest round 1"): the folds still in
@@ -1461,8 +1468,24 @@ export const floorScreen = {
 };
 
 /** The Hint button's words for a step (the board shows it too). */
+/** The pause menu's Relics sheet: `list` as the HUD tray has it (spirit first). */
+export function relicsPanel(list, onBack) {
+  return el('div', { class: 'menu settings history' },
+    el('h2', { class: 'outcome-title', text: 'Relics' }),
+    el('ul', { class: 'history-list' }, list.map((r) => el('li', { class: 'relic-row' },
+      el('span', { class: 'history-tag', 'aria-hidden': 'true', text: r.glyph || '' }),
+      el('span', { class: 'setting-text' },
+        el('span', { class: 'setting-label', text: r.name }),
+        el('span', { class: 'setting-note', text: r.text }))))),
+    el('div', { class: 'menu-buttons' },
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: onBack }, 'Back'),
+    ));
+}
+
 const STEP_TEXT = {
-  fold: () => 'Fold along the dashed line: drag across it the way the arrow points.',
+  fold: (a) => (a.fold.pocket != null
+    ? 'Turn on Pocket mode, then fold along the dashed line: drag across it the way the arrow points, on the lane it marks.'
+    : 'Fold along the dashed line: drag across it the way the arrow points.'),
   move: (a) => `Move ${a.dir} (follow the arrow).`,
   wait: () => 'Wait a turn (Wait, or Space).',
 };

@@ -3,6 +3,25 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 56: Phase 9h3, template depth on F3, F4 and F5
+- Five templates (`core/floors.js`), existing pieces only (OPEN-QUESTIONS
+  "Template depth, F3 to F5"): `f3-locks` (two locks, a key for each, a
+  Brute on the landing bank), `f4-pen` (fold from the gate's column: the
+  Creaseling slides onto the plate in its pen and holds the gate),
+  `f4-lift` (the key's fold covers the plate; lift the flap back),
+  `f5-sink` (fold the edge column so its void drops the Wasp in the gap,
+  lift the flap, bridge; `needs: pin`) and `f5-crossfire` (the deep ride
+  pins two Wasps at once; `needs: pin`). F3 now has 4, F4 and F5 4 each.
+- Proofs: every variant, `needs` with diagonals, a 1 HP line, fair
+  openings; all five in `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES`,
+  plus tests that either F3 key alone can't win, the Creaseling ends on
+  the plate, the flap covers and then clears the plate, and the quick
+  bridge on `f5-crossfire` gets you stung.
+- New hint `lift-flap`. Diagonal bypasses were closed with the fewest
+  extra sheets a search over stack heights found. Stats reads "Layouts
+  found n / 31".
+- Changelog 0.9.13.
+
 ### PR 55: Phase 9h2, template depth on F1 and F2
 - Five gentle templates (`core/floors.js`), existing pieces only, each
   the floor's lesson from a fresh angle (OPEN-QUESTIONS "Template depth,

@@ -69,3 +69,28 @@ test('replay: refused actions are skipped and reported, others apply in order', 
   assert.equal(r.state.status, 'won');
   assert.equal(r.state.turn, 3);
 });
+
+// PR 58 audit: the Hint search runs on the player's real relics, so what
+// those relics leave in the state must be in the key, and Pocket Fold's
+// one-lane folds must be among the moves tried.
+test('solver: state key sees Crease Traps and the guard, echo and rewind uses', () => {
+  const s = floor(['. k .', '. @ m']);
+  const trap = { cells: [{ col: 0, row: 1 }], turns: 2, hit: [] };
+  assert.notEqual(stateKey(s), stateKey({ ...s, traps: [trap] }));
+  assert.notEqual(stateKey({ ...s, traps: [trap] }), stateKey({ ...s, traps: [{ ...trap, turns: 1 }] }));
+  assert.notEqual(stateKey({ ...s, traps: [trap] }), stateKey({ ...s, traps: [{ ...trap, hit: ['mite-0'] }] }));
+  for (const u of [{ guard: true }, { echo: 1 }, { rewinds: 1 }]) {
+    assert.notEqual(stateKey(s), stateKey({ ...s, uses: { ...s.uses, ...u } }), JSON.stringify(u));
+  }
+});
+
+test('solver: with Pocket Fold it tries one-lane folds, and finds a line only they open', () => {
+  const s = floor(['. k .', '. @ m']);
+  // + per lane (3 columns for 'h' × 1 line, 2 rows for 'v' × 2 lines) × 2 sides
+  assert.equal(candidateActions(s.board, { pocket: true }).length, 5 + (2 + 1) * 2 + (3 * 1 + 2 * 2) * 2);
+  const rows = ['E # .', '. o .', '# @ #'];
+  assert.equal(solve(floor(rows, { charges: 1 })).solvable, false);
+  const r = solve(floor(rows, { charges: 1, rules: { pocket: true } }));
+  assert.equal(r.solvable, true);
+  assert.ok(r.actions.some((a) => a.type === 'fold' && a.fold.pocket != null));
+});

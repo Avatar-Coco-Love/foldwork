@@ -632,6 +632,17 @@ body {
   background: var(--c-ui-surface);
   font-weight: 800;
 }
+.relic-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 2px solid var(--c-ink-soft);
+  border-radius: 6px;
+  background: var(--c-ui-surface);
+  line-height: 1.25;
+  text-align: left;
+}
 .history-empty {
   margin: 0;
   max-width: 420px;

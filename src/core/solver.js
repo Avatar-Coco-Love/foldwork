@@ -22,6 +22,8 @@
 //              a clean line first)
 //   noDiagonal skip diagonal creases even where the floor allows them (the
 //              Hint button tries straight lines first: far fewer states)
+//   noPocket   skip Pocket Fold's one-lane folds where rules.pocket allows
+//              them (held back with diagonals, for the same reason)
 //
 // The search skips undo (it only returns to a state already seen) and
 // dedupes states by stateKey() without the player's HP: a state reached
@@ -31,15 +33,16 @@
 
 import { act, PLAYER_ID } from './turn.js';
 import { DIRS, findCreature } from './board.js';
-import { AXES, SIDES, axesFor } from './fold.js';
+import { AXES, SIDES, axesFor, pocketLanes } from './fold.js';
 
-export const SOLVER_DEFAULTS = Object.freeze({ maxStates: 20000, maxTurns: 40, noFolds: false, noPins: false, noDamage: false, noDiagonal: false });
+export const SOLVER_DEFAULTS = Object.freeze({ maxStates: 20000, maxTurns: 40, noFolds: false, noPins: false, noDamage: false, noDiagonal: false, noPocket: false });
 
 /**
  * Every action worth trying on this board, in a fixed order. Diagonal
- * creases only when `diagonal` (the floor's rules.diagonal).
+ * creases only when `diagonal` (the floor's rules.diagonal), one-lane
+ * folds only when `pocket` (rules.pocket).
  */
-export function candidateActions(board, { noFolds = false, diagonal = false } = {}) {
+export function candidateActions(board, { noFolds = false, diagonal = false, pocket = false } = {}) {
   const list = Object.keys(DIRS).map((dir) => ({ type: 'move', dir }));
   list.push({ type: 'wait' });
   if (noFolds) return list;
@@ -49,22 +52,35 @@ export function candidateActions(board, { noFolds = false, diagonal = false } = 
       for (const side of SIDES) list.push({ type: 'fold', fold: { axis, index, side } });
     }
   }
+  // Pocket Fold (rules.pocket): one lane of a straight crease folds.
+  if (pocket) {
+    for (const axis of axesFor({ diagonal: false })) {
+      const lines = AXES[axis].lineCount(board);
+      for (let lane = 0; lane < pocketLanes(board, axis); lane++) {
+        for (let index = 1; index <= lines; index++) {
+          for (const side of SIDES) list.push({ type: 'fold', fold: { axis, index, side, pocket: lane } });
+        }
+      }
+    }
+  }
   return list;
 }
 
 /**
  * Identity of a floor state for the search: the board (tiles, items,
  * links, plate holds, creatures by kind with their HP, rest, held item,
- * spawn count and marked crease) plus keys, charges and limited uses left
- * (wards, free locks, landings). Turn number, the undo snapshot and
- * creature ids (spawns are named by turn) don't change what can happen
- * next.
+ * spawn count and marked crease) plus keys, charges, limited uses left
+ * (wards, free locks, landings, echo folds, rewinds, this turn's guard) and
+ * live Crease Traps (cells, turns left, who they already spiked). Turn
+ * number, the undo snapshot and creature ids (spawns are named by turn)
+ * don't change what can happen next, except in a trap's hit list.
  */
 export function stateKey(state, { playerHp = true } = {}) {
   const u = state.uses || {};
   // One short string built in place: the search keeps one per state, so
   // ids (tiles, items, kinds) are replaced by one-character codes.
-  let key = `${state.keys},${state.charges},${u.wards},${u.freeLocks},${u.landings}|`;
+  let key = `${state.keys},${state.charges},${u.wards},${u.freeLocks},${u.landings},${u.echo},${u.rewinds},${u.guard ? 1 : 0}|`;
+  if (state.traps && state.traps.length) key += `${JSON.stringify(state.traps)}|`;
   const cells = state.board.cells;
   for (let i = 0; i < cells.length; i++) {
     const layers = cells[i].layers;
@@ -104,9 +120,10 @@ function playerHp(state) {
 }
 
 export function solve(start, options = {}) {
-  const { maxStates, maxTurns, noFolds, noPins, noDamage, noDiagonal } = { ...SOLVER_DEFAULTS, ...options };
+  const { maxStates, maxTurns, noFolds, noPins, noDamage, noDiagonal, noPocket } = { ...SOLVER_DEFAULTS, ...options };
   const diagonal = !noDiagonal && !!(start.rules && start.rules.diagonal);
-  const actions = candidateActions(start.board, { noFolds, diagonal });
+  const pocket = !noPocket && !!(start.rules && start.rules.pocket);
+  const actions = candidateActions(start.board, { noFolds, diagonal, pocket });
   const fail = (explored, capped) => ({ solvable: false, actions: null, turns: null, folds: null, explored, capped });
   if (start.status === 'won') return { solvable: true, actions: [], turns: 0, folds: 0, explored: 0, capped: false };
   if (start.status !== 'playing') return fail(0, false);
