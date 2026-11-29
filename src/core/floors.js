@@ -1032,120 +1032,131 @@ export const FLOOR_TEMPLATES = Object.freeze([
   // Floor 9: the Great Crane (docs/03; rules in core/boss.js). No exit:
   // the floor is won when the Crane dies. Bumps only startle it, so every
   // point of damage is a void dropped on it (2 each, 3 drops). The voids
-  // sit at the corners and on the edges, off the centre lines, so its
-  // first strip creases carry voids and the player has sheets to aim.
-  // A full search is slow (the old rules ran it out of memory), so the
-  // proof is a stored line, replayed by the tests. With the fresh sheet
-  // (9d: each hit into a new phase lays the floor flat) the solver found
-  // it in ~100 s: step up twice while its first crease folds the bottom
-  // row, fold the lower rows up, bump it so it flees, then fold the upper
-  // rows down so its own marked crease drops a void on it (sheet). Two
-  // folds of the left column then drop the corner voids on it where it
-  // fled (sheet, then the kill). It takes no hit, so it wins at 1 HP,
-  // with 4 of its 7 charges (7 since 6b; the spares pay for lifting its
-  // flaps).
+  // sit on the edges, off its lines: since the diagonal re-check
+  // (OPEN-QUESTIONS "Great Crane vs diagonal folds") only four, as any
+  // void on a row, column or diagonal through where it stands or flees
+  // gives a one-fold drop (the old corner voids let a diagonal fold kill
+  // it in 3 turns). You start boxed in (voids beside, wall above), so its
+  // first crease can't reach you. A full search is slow, so the proof is
+  // a stored line, replayed by the tests (a beam search found it): fold
+  // the bottom rows up, riding up below it, and bump it so it flies to
+  // the top-left corner; lift your flap back (its own crease carries it
+  // down the left edge), fold the middle rows up (it rides back up to
+  // row 1), then fold the lower rows up so the left void drops on it;
+  // after each fresh sheet it flies back there, so the same fold lands
+  // all three drops. No clean win in 6 turns (5 with diagonal creases):
+  // tests/floors.test.js. It takes no hit, so it wins at 1 HP, with 6 of
+  // its 7 charges (7 since 6b).
   {
     id: 'f9-crane',
     floor: 9,
     charges: 7,
     rows: [
-      'o . o . o . o',
       '. . . . . . .',
-      'o . . . . . o',
+      '. . . . . . .',
       '. . . G . . .',
-      'o . . . . . o',
       '. . . . . . .',
-      'o . o @ o . o',
+      'o . . . . . o',
+      '. . . # . . .',
+      '. . o @ o . .',
     ],
-    line: ['u', 'u', 'fh3a', 'd', 'fh3b', 'fv1b', 'fv1b'],
+    line: ['fh5a', 'u', 'fh5b', 'w', 'fh2a', 'fh3a', 'fh3a', 'fh3a'],
     needs: ['fold'],
     tip: 'Bumps only startle the Crane; only a void dropped on it hurts. When it marks a crease you get one action: step out of the marked strip, or fold first to spoil it. Its folds stack the floor up: fold along a crease tagged ↺ from the other side to lift its flap back. Each hit that starts a new phase lays the floor flat again.',
     hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
-  },  // Floor 9 (9h4, OPEN-QUESTIONS "Great Crane arenas"): the rift. The
+  },
+  // Floor 9 (9h4, OPEN-QUESTIONS "Great Crane arenas"): the rift. The
   // voids run down the middle seam, none on the Crane's lines, so no fold
   // reaches it where it starts; you start in a nook (wall above, so its
-  // first crease can't reach you). A layered search (no hit) found no win
-  // in 6 turns; a beam search found the stored line: step out while it
-  // marks the right edge, fold the seam over first so that crease fizzles
-  // (its next crease lifts your flap back for you), walk up and bump it
-  // from below so it flies to the far corner, then fold the seam over
-  // again: the top void drops on it (sheet), and it flies back to that
-  // corner each time, so the same fold lands all three drops. No hit, so
-  // it wins at 1 HP, with 4 of its 7 charges (7 as f9-crane).
+  // first crease can't reach you). The seam is in rows 1-2 and 5-6 since
+  // the diagonal re-check (OPEN-QUESTIONS "Great Crane vs diagonal
+  // folds"): every diagonal crease crosses the middle column, and no seam
+  // layout tried had both no 5-turn diagonal win and a stored line, so
+  // this arena is held to 4 (tests/floors.test.js); straight folds, no
+  // clean win in 6. The stored line (beam search): fold the bottom rows
+  // up, riding up beside it, and the paper landing on it pins it; walk
+  // over it, lift the flap back, bump it from above, and it flies to the
+  // far corner; fold the seam over onto that edge (the bottom void drops
+  // on it), and after each sheet it flies back there, so the same fold
+  // lands all three drops. No hit, so it wins at 1 HP, with 5 of its 7
+  // charges (7 as f9-crane).
   {
     id: 'f9-rift',
     floor: 9,
     charges: 7,
     rows: [
-      '. . . o . . .',
       '. . . . . . .',
       '. . . o . . .',
-      '. G . . . . .',
       '. . . o . . .',
-      '# . . . . . .',
+      '. G . . . . .',
+      '. . . . . . .',
+      '# . . o . . .',
       '@ . . o . . .',
     ],
-    line: ['r', 'fv5b', 'u', 'u', 'u', 'fv5b', 'fv5b', 'fv5b'],
+    line: ['fh5a', 'u', 'r', 'fh5b', 'd', 'fv5b', 'fv5b', 'fv5b'],
     needs: ['fold'],
-    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you. Here the voids run down the middle seam: bump it from below and it flies to a far corner, then fold the seam over onto that edge. If its crease would fold that edge away, fold first to spoil it.',
+    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you. Here the voids run down the middle seam. Fold the bottom rows up to pin it and walk over it, lift the flap back, then bump it from above: it flies to the far corner. Fold the seam over onto that edge.',
     hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
   },
   // Floor 9 (9h4): the screen. A wall row splits the hall, with one gap at
   // the far end, so walls decide where a bumped Crane flies: round
   // through the gap into the pocket by your start, under a void. You
   // start boxed in that corner (void beside, wall above: nothing can
-  // reach you there). No win in 6 turns (layered search); the stored
-  // line (beam search): fold the near rows up over the screen, riding
-  // across, and the paper landing on the Crane pins it; walk over it,
-  // lift the flap back, bump it from above, and it flies to the pocket;
-  // fold the row above it down (the void drops on it), and after each
-  // sheet it flies back there, so the same fold lands all three drops.
-  // No hit, so it wins at 1 HP, with 5 of its 7 charges.
+  // reach you there). It starts on the top edge (since the diagonal
+  // re-check; from one row lower a diagonal line won in 5 turns). No
+  // clean win in 6 turns (5 with diagonal creases): tests/floors.test.js.
+  // The stored line (beam search): fold the far rows down over the
+  // screen, and the Crane rides them down to your side; walk over beside
+  // it and lift the flap back, and you both ride back up; bump it, and it
+  // flies to the pocket; fold the row above it down (the void drops on
+  // it), and after each sheet it flies back there, so the same fold lands
+  // all three drops. No hit, so it wins at 1 HP, with 5 of its 7 charges.
   {
     id: 'f9-screen',
     floor: 9,
     charges: 7,
     rows: [
+      '. . . G . . .',
       '. . . . . . .',
-      '. . . . G . .',
       '. . . . . . .',
       '. # # # # # #',
       '. . . . . o .',
       '. . . . . . #',
       '. . . . . o @',
     ],
-    line: ['fh4a', 'u', 'l', 'l', 'fh4b', 'd', 'fh5b', 'fh5b', 'fh5b'],
+    line: ['fh3b', 'u', 'l', 'l', 'fh3a', 'l', 'fh5b', 'fh5b', 'fh5b'],
     needs: ['fold'],
-    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you, and the wall screen decides where that is. Fold the near rows up over the screen: you ride across, and paper landing on the Crane pins it. Lift that flap back, then bump it from above: it flies round through the gap into the pocket under a void. Fold that row down onto it.',
+    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you, and the wall screen decides where that is. Fold the far rows down over the screen and the Crane rides them to your side. Step onto the flap beside it, lift the flap back so you both ride up, then bump it: it flies round through the gap into the pocket under a void. Fold that row down onto it.',
     hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
   },
   // Floor 9 (9h4): the roost. The Crane starts in a walled pen (open at
-  // the top), voids in the four corners. You start on the left edge in
-  // its row, so none of its creases can cover you yet (each would land on
-  // it too). No win in 6 turns (layered search); the stored line (beam
-  // search, 7 turns, as short as f9-crane's): wait while it marks your
-  // column, fold the far column in (so it has no perch there), and its
-  // crease carries you over the wall into the pen, with the left corner
-  // voids; step in and bump it, and it flies to the bottom edge; fold the
-  // left columns over so a carried void lands on it (sheet), then it
-  // flies to the top-left and the left column's fold drops the corner
-  // void on it twice. No hit, so it wins at 1 HP, with 4 of its 7 charges.
+  // the top), the voids out on the far edge (since the diagonal re-check;
+  // the old corner voids let a diagonal fold drop one on it at once). You
+  // start on the left edge in its row, so none of its creases can cover
+  // you yet (each would land on it too). No clean win in 6 turns (5 with
+  // diagonal creases): tests/floors.test.js. The stored line (beam
+  // search): wait while it marks your column, fold the far side in, and
+  // its crease carries you over the wall into the pen, beside it; bump
+  // it, and it flies out below the pen; lift your flap back and fold the
+  // far column in, so the lower void drops on it (sheet); it flies to the
+  // bottom corner, and folding the top rows down drops the upper void on
+  // it twice. No hit, so it wins at 1 HP, with 5 of its 7 charges.
   {
     id: 'f9-roost',
     floor: 9,
     charges: 7,
     rows: [
-      'o . . . . . o',
-      '. # # . # # .',
-      '. # . . . # .',
-      '@ # . G . # .',
-      '. # # # # # .',
       '. . . . . . .',
-      'o . . . . . o',
+      '. # # . # # o',
+      '. # . . . # .',
+      '@ # G . . # .',
+      '. # # # # # .',
+      '. . . . . . o',
+      '. . . . . . .',
     ],
-    line: ['w', 'fv6a', 'r', 'r', 'fv3b', 'fv1b', 'fv1b'],
+    line: ['w', 'fv5a', 'r', 'r', 'fv5b', 'fv6a', 'fh4b', 'fh4b'],
     needs: ['fold'],
-    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you. It roosts in a walled pen: let its first crease carry you over the wall (fold the far edge in meanwhile, so it can\'t perch there), bump it out, then fold a corner void onto wherever it lands.',
+    tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you. It roosts in a walled pen: let its first crease carry you over the wall (fold the far side in meanwhile), bump it out, lift your flap back, then fold a void from the far edge onto wherever it lands.',
     hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
   },
 ]);

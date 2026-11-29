@@ -40,10 +40,12 @@ working. Read this at the start of every conversation (after
 - Creature art follows the guide in `render/creatures.js` (bounds,
   centring, foot line, `size` class); `tests/creatures.test.js` checks it,
   poses included (Shape `poses`, picked by `partsFor`).
-  Changed `data` shape → bump `dv`. Rule change that alters replays →
-  bump `LOGIC_VERSION` (`src/config.js`). New actions → a code in
-  `core/replay.js`.
+- Rule change that alters replays → bump `LOGIC_VERSION` (`src/config.js`).
+  A telemetry event's changed `data` shape → bump its `dv`.
 - New screens → `ui/screens.js`, register in `main.js`.
+- Tests: `npm test` runs the suite in one process per core (`tests/run.js
+  --jobs auto`); `--times` lists the slowest tests. Keep tests independent
+  of order: a shard runs every nth one.
 - New random streams → `fork(runRng, 'label')`; never use `Math.random` in logic.
 - Fold geometry → add an entry to `AXES` in `fold.js`; creature effects of a
   fold → `resolve` hook, not inside `applyFold`.

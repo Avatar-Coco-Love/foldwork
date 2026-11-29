@@ -29,7 +29,7 @@ Work that doesn't wait on playtest data, in order (PR chunks in
    every template is proven. **Settled 2026-10-18:** prove with
    diagonals too, and retrofit the three shortcut floors (OPEN-QUESTIONS
    "Content push").
-2. **Template depth.** 15 floor templates across 8 floors (F1 and F7 have
+2. **Template depth.** (Done in 9h: 36 templates, 4 per floor.) 15 floor templates across 8 floors (F1 and F7 have
    one each, F5–F8 two at most). Runs repeat by the third or fourth.
    Target: 3+ per floor, F7 first. The solver keeps each one cheap to
    prove. **Settled 2026-10-18:** 4 per floor, plus 2-3 Crane arenas;

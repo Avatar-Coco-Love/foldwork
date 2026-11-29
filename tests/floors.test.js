@@ -5,7 +5,7 @@ import { topLayer, stackHeight, findCreature } from '../src/core/board.js';
 import { TILE } from '../src/core/tiles.js';
 import { createFloorState, act, playerOf } from '../src/core/turn.js';
 import { validateFold } from '../src/core/fold.js';
-import { solve, isPinEvent } from '../src/core/solver.js';
+import { solve, isPinEvent, candidateActions, stateKey } from '../src/core/solver.js';
 import { replay, decodeAction } from '../src/core/replay.js';
 import { HINTS } from '../src/core/hints.js';
 import {
@@ -118,6 +118,85 @@ for (const t of templatesFor(9)) {
     assert.equal(solve(createFloorState(built), { ...PROOF, noFolds: true }).solvable, false);
   });
 }
+
+// Floor 9 holds up against diagonal creases too (OPEN-QUESTIONS "Great
+// Crane vs diagonal folds": the Frog won the old f9-crane in 3 turns,
+// `fd3b fv1b fv1b`): no clean win (no HP lost) in DIAGONAL_TURNS turns
+// with diagonals, or STRAIGHT_TURNS with straight folds only. Exact, by
+// quickBossWin below. f9-rift is held to 4: every diagonal crease
+// crosses its middle seam, and no seam layout tried had both no 5-turn
+// diagonal win and a stored line.
+const DIAGONAL_TURNS = { 'f9-rift': 4 };
+const STRAIGHT_TURNS = 6;
+
+/**
+ * A clean win against the Crane within `turns`, or null. Breadth-first
+ * over act() at 1 HP, cut down by one fact: a turn deals the Crane at
+ * most one void drop (2 HP; a drop makes it flee, clearing its marks),
+ * so a state where it has more HP than 2 x the turns left is dropped,
+ * and on a turn that must drop one while no crease of its own is due,
+ * only folds of yours that land on its tile are tried. `start` is a
+ * floor state at 1 HP (so any hit loses).
+ */
+function quickBossWin(start, turns) {
+  const actions = candidateActions(start.board, { diagonal: !!start.rules.diagonal });
+  const seen = new Set([stateKey(start)]);
+  let layer = [{ state: start, line: [] }];
+  for (let d = 0; d < turns; d++) {
+    const left = turns - d - 1;
+    const next = [];
+    for (const { state, line } of layer) {
+      const crane = findCreature(state.board, 'crane-0');
+      const must = crane && crane.top && !crane.creature.mark && crane.creature.hp > 2 * left;
+      for (const a of actions) {
+        if (a.type === 'fold' && state.charges <= 0) continue;
+        if (must) {
+          if (a.type !== 'fold') continue;
+          const v = validateFold(state.board, a.fold);
+          if (!v.ok || !v.moves.some((m) => m.count && m.to.col === crane.col && m.to.row === crane.row)) continue;
+        }
+        const r = act(state, a);
+        if (!r.ok || r.state.status === 'lost' || !playerOf(r.state)) continue;
+        if (r.state.status === 'won') return [...line, a];
+        const boss = findCreature(r.state.board, 'crane-0');
+        if (!left || (boss && boss.creature.hp > 2 * left)) continue;
+        const key = stateKey(r.state);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        next.push({ state: r.state, line: [...line, a] });
+      }
+    }
+    layer = next;
+  }
+  return null;
+}
+
+for (const t of templatesFor(9)) {
+  const diagonal = DIAGONAL_TURNS[t.id] ?? 5;
+  test(`template ${t.id}: no clean win in ${diagonal} turns with diagonal creases, or ${STRAIGHT_TURNS} without`, () => {
+    const built = { ...buildFloor(t), hp: 1 };
+    assert.equal(quickBossWin(createFloorState(withDiagonals(built)), diagonal), null);
+    assert.equal(quickBossWin(createFloorState(built), STRAIGHT_TURNS), null);
+  });
+}
+
+test('quickBossWin: finds the old f9-crane\'s 3-turn diagonal line, and the end of each stored line', () => {
+  const old = buildFloor({
+    ...templateById('f9-crane'), line: undefined,
+    rows: ['o . o . o . o', '. . . . . . .', 'o . . . . . o', '. . . G . . .', 'o . . . . . o', '. . . . . . .', 'o . o @ o . o'],
+  });
+  const start = createFloorState({ ...withDiagonals(old), hp: 1 });
+  const line = quickBossWin(start, 3);
+  assert.ok(line, 'the Frog\'s quick line');
+  assert.equal(replay(start, line).state.status, 'won');
+  assert.equal(quickBossWin(start, 2), null);
+  // The pruning keeps real wins: from 3 turns before each stored line's
+  // end, it finds a win in 3.
+  for (const t of templatesFor(9)) {
+    const before = replay(createFloorState({ ...buildFloor(t), hp: 1 }), t.line.slice(0, -3)).state;
+    assert.ok(quickBossWin(before, 3), t.id);
+  }
+});
 
 test('variants: rolls are seeded and always among allVariants', () => {
   for (const t of FLOOR_TEMPLATES) {
@@ -280,7 +359,7 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks',
   'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire',
   'f8-twofold', 'f8-paperweight',
-  'f9-rift', 'f9-screen', 'f9-roost'];
+  'f9-crane', 'f9-rift', 'f9-screen', 'f9-roost'];
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -364,12 +443,14 @@ const TIP_LINES = [
   { id: 'f8-paperweight', line: 'u l u r fh6a d fh4a u u l l l', events: ['fold', 'fold', 'gate', 'unlock'], never: ['damage'] },
   // 9h4, the Crane's arenas: each tip's line is its stored line. 'damage'
   // counts the Crane's too, so a clean line is `never: ['swat']`.
-  // Spoil its crease, bump it to the far corner, fold the seam over.
-  { id: 'f9-rift', line: 'r fv5b u u u fv5b fv5b fv5b', events: ['fizzle', 'bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
-  // Ride over the screen and pin it, lift back, bump it into the pocket.
-  { id: 'f9-screen', line: 'fh4a u l l fh4b d fh5b fh5b fh5b', events: ['pin', 'bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
-  // Its crease carries you into the roost (checked below); bump, drop.
-  { id: 'f9-roost', line: 'w fv6a r r fv3b fv1b fv1b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // Pin it, lift back, bump it to the far corner, fold the seam over.
+  { id: 'f9-rift', line: 'fh5a u r fh5b d fv5b fv5b fv5b', events: ['pin', 'bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // It rides the far rows down to you, you both ride back up, then the
+  // bump sends it into the pocket (checked below).
+  { id: 'f9-screen', line: 'fh3b u l l fh3a l fh5b fh5b fh5b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // Its crease carries you into the roost (checked below); bump, lift,
+  // drop.
+  { id: 'f9-roost', line: 'w fv5a r r fv5b fv6a fh4b fh4b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
 ];
 
 for (const { id, line, events, never = [] } of TIP_LINES) {
@@ -473,15 +554,18 @@ test('template f8-paperweight: the Brute holds the plate as you reach the gate; 
 
 // 9h4: what the Crane arenas' tips say happens, happens.
 test('template f9-roost: the Crane\'s first crease carries you over the wall into its pen', () => {
-  const s = replay(createFloorState(buildFloor(templateById('f9-roost'))), 'w fv6a'.split(' ')).state;
+  const s = replay(createFloorState(buildFloor(templateById('f9-roost'))), 'w fv5a'.split(' ')).state;
   const p = findCreature(s.board, 'player');
   assert.deepEqual([p.col, p.row], [1, 3], 'on the pen wall\'s tile, now under paper');
   assert.equal(s.board.cells[3 * s.board.w + 1].layers[0].tile, TILE.WALL);
   assert.equal(topLayer(s.board, 1, 3).tile, TILE.FLOOR);
 });
 
-test('template f9-screen: the Crane, bumped from above, flies into the pocket under the void', () => {
-  const s = replay(createFloorState(buildFloor(templateById('f9-screen'))), 'fh4a u l l fh4b d'.split(' ')).state;
+test('template f9-screen: the Crane rides the far rows to your side and back, then a bump sends it into the pocket under the void', () => {
+  const down = replay(createFloorState(buildFloor(templateById('f9-screen'))), ['fh3b']).state;
+  assert.ok(findCreature(down.board, 'crane-0').row > 3, 'it rode down past the screen');
+  const s = replay(createFloorState(buildFloor(templateById('f9-screen'))), 'fh3b u l l fh3a l'.split(' ')).state;
+  assert.equal(findCreature(s.board, 'player').row, 0, 'you rode back up with the flap');
   const c = findCreature(s.board, 'crane-0');
   assert.deepEqual([c.col, c.row], [5, 5]);
   assert.equal(topLayer(s.board, 5, 4).tile, TILE.VOID);

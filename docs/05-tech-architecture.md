@@ -6,6 +6,10 @@
 - No external assets. System font stack only.
 
 ## Suggested structure
+The original plan; the tree has grown since (about 30 more modules: maps,
+hintLine, layouts, saveCode, daily, stats, changelog, playback, music,
+feedback, privacy, serviceWorker and others). `docs/CONVENTIONS.md` says
+where each kind of thing goes now.
 ```
 /index.html
 /css/style.css
@@ -14,7 +18,7 @@
   core/
     rng.js           // seeded RNG (e.g. mulberry32), splittable streams
     board.js         // grid, layer stacks, tile and creature data
-    fold.js          // crease validation, fold application, undo snapshot
+    fold.js          // crease validation, fold application
     turn.js          // turn loop: player action, enemy phase, environment
     enemies.js       // enemy definitions + AI
     boss.js          // Great Crane logic
@@ -76,7 +80,7 @@
 - Anonymous play data with one fixed envelope and opaque `data`, so the backend never changes for new events. Floors record their action log, so analysis replays them instead of needing new events. Full contract: `07-telemetry.md`.
 
 ## Persistence
-- `localStorage` keys: `foldwork.meta` (scraps, unlocks; `core/meta.js` keeps fields and ids it doesn't know, so progress survives older and newer builds), `foldwork.settings`, `foldwork.run` (the run in progress: run state plus the current floor's action log, replayed on Continue; saved after every action and between floors; `core/save.js`), `foldwork.hints` (tutorial hints seen), `foldwork.install` and `foldwork.telemetry` (anonymous id, unsent events).
+- `localStorage` keys: `foldwork.meta` (scraps, unlocks; `core/meta.js` keeps fields and ids it doesn't know, so progress survives older and newer builds), `foldwork.settings`, `foldwork.run` (the run in progress: run state plus the current floor's action log, replayed on Continue; saved after every action and between floors; `core/save.js`), `foldwork.hints` (tutorial hints seen), `foldwork.seenVersion` (the What's New page), `foldwork.install` and `foldwork.telemetry` (anonymous id, unsent events).
 - Version the save format and migrate or reset gracefully on mismatch.
 - All reads and writes wrapped in try/catch with in-memory fallback.
 
