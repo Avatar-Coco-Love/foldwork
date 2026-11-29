@@ -21,9 +21,6 @@ These belong to later phases and get decided when that phase is built.
 - Endless twists and difficulty curve (content push, design round E0):
   the twist list (pick 1 of 3 at each loop, settled) and how floors get
   harder past the Crane.
-- Telemetry consent at launch: keep "on by default" (see OPEN-QUESTIONS-RESOLVED,
-  playtests) or move to opt-in (a first-run prompt) for some regions?
-  Revisit with the move from Sheets to a database.
 
 - Share preview on Android (P3): if sharing only `{title, url}` with a
   drawn favicon still shows "Sharing text" and a mail icon on the user's
@@ -34,8 +31,6 @@ These belong to later phases and get decided when that phase is built.
 Decisions the roadmap needs. None blocks Phase 9. (Diagonal shortcuts
 and templates per floor were settled 2026-10-18: OPEN-QUESTIONS
 "Content push".)
-- **1.0 checklist contents** (roadmap Stage 0, item 5; written in 9k,
-  after the spirits: OPEN-QUESTIONS "Release order").
 - **2.0 headline:** level editor and puzzle mode (recommended), or
   materials and acts first.
 - **Editor levels in the template pool:** allowed after review, or kept

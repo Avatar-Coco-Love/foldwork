@@ -4,6 +4,35 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- 1.0 checklist (9k, PR 63, 2026-11-29, Claude's choice (creative
+  lead)): roadmap Stage 0 item 5 asked for telemetry consent, feedback
+  live, minimum templates, device sign-off and a 9c balance pass. Chosen:
+  the launch bar is what a container can check (tests and floor proofs,
+  content minimum of 4 templates per floor plus the Crane arenas, offline
+  check, storage blocked, no external assets, input parity, the layout
+  and contrast audits, perf audit without errors, consent decided,
+  feedback live, version). Device sign-off, the Apps Script redeploy,
+  playtests and 9c wait on the user and don't hold 1.0 ("Release
+  order"): 9c's balance becomes a 1.x release once there is data. One
+  gap found and fixed (pause menu clipped on a 320x568 phone; now
+  scrolls), none blocking, so 1.0.0 launched. List: docs/08-roadmap.md
+  "1.0 checklist".
+- Telemetry consent at launch (9k, PR 63, 2026-11-29, Claude's choice
+  (creative lead)): options were keep on by default, a first-run prompt,
+  or opt-in for some regions. Chosen: **keep on by default**, with the
+  "Share play data" switch (Settings › Data) and the Privacy page. The
+  data is anonymous play events (random ids in the browser only, no
+  accounts, names, emails or IP-derived data); a region check would need
+  a lookup the game doesn't make, and a prompt on first launch gets in
+  the way of a game that starts in one tap. The 1.0.0 What's New entry
+  tells players where the switch is. Revisit if telemetry moves off
+  Sheets to a database, or with leaderboards (roadmap Stage 5).
+- Versions after 1.0 (9k, PR 63, 2026-11-29, Claude's choice (creative
+  lead)): still one changelog entry per merged PR. `1.<m>.<p>`: a PR that
+  adds something new to play (a mode, spirit, relic, enemy, floors, a
+  feature) bumps m and resets p (1.1.0); any other PR (fixes, balance,
+  polish, docs) bumps p (1.0.1). 2.0.0 is the roadmap's 2.0 headline.
+  Header of `src/core/changelog.js`.
 - Heron rework (S2, PR 62, 2026-11-29, Claude's choice (creative lead)):
   the planned Heron (Pocket Fold from the start, 2 HP) fails the "New
   spirits" proof rule. With `pocket: true`, 9 of 32 lessons broke outright
@@ -359,7 +388,8 @@ Search this file for the entry you need; don't read it whole.
   off (`TELEMETRY.collect: false`) until the first playtests had been
   watched, then deploy the Sheets collector and switch it on (docs/07).
   Done: the collector is live and `collect` is true.
-- Version and What's new (8f, user's choices). **Version:**
+- Version and What's new (8f, user's choices; after launch see "Versions
+  after 1.0"). **Version:**
   `0.<phase>.<n>`: the build-plan phase in progress and that phase's
   nth release (one per merged PR); 1.0.0 is the launch. The newest
   `core/changelog.js` entry is the version, so every PR adds an entry.
