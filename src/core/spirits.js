@@ -67,6 +67,23 @@ export const SPIRIT_DEFS = Object.freeze({
       rules: (rules) => ({ ...rules, quickLifts: true }),
     },
   },
+  // S2 (OPEN-QUESTIONS "New spirits", reworked in PR 62): a fold that
+  // pins an enemy spears it for 1 damage (rules.pinDamage, as Sharp Edge,
+  // which it covers). The first draft, Pocket Fold from the start, let
+  // one-lane folds skip lock and pin lessons on 4 to 13 floors in every
+  // form tried, so the Heron hunts with whole folds instead.
+  heron: {
+    id: 'heron',
+    name: 'Heron',
+    hp: 3,
+    perk: 'An enemy your fold pins takes 1 damage.',
+    glyph: '∥',
+    cost: 80,
+    covers: ['sharp-edge'],
+    hooks: {
+      rules: (rules) => ({ ...rules, pinDamage: Math.max(rules.pinDamage, 1) }),
+    },
+  },
 });
 
 export function spiritDef(id) {
