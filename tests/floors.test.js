@@ -68,7 +68,7 @@ const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-ga
   // 9h3
   'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire',
   // 9h4
-  'f8-twofold', 'f8-paperweight']);
+  'f8-twofold', 'f8-paperweight', 'f9-rift', 'f9-screen', 'f9-roost']);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -89,24 +89,35 @@ for (const template of FLOOR_TEMPLATES) {
   });
 }
 
-// The boss arena (6a): its stored line wins by killing the Crane, with no
-// hit taken, so at any HP; every hit is a fold (no-fold search can't win,
-// checked by its `fold` need above); a broken line is caught.
-test('template f9-crane: the stored line beats the Crane at 1 HP, and a broken line fails', () => {
-  const t = templateById('f9-crane');
-  const built = buildFloor(t);
-  const r = replay(createFloorState({ ...built, hp: 1 }), t.line);
-  assert.deepEqual(r.refused, []);
-  assert.equal(r.state.status, 'won');
-  assert.deepEqual(r.state.outcome, { cause: 'boss' });
-  assert.ok(!built.board.cells.some((c) => c.layers.some((l) => l.tile === TILE.EXIT)), 'no exit');
-  const check = checkFloor(built, PROOF);
-  assert.ok(check.ok);
-  assert.equal(check.solution.explored, 0, 'replayed, not searched');
-  const broken = checkFloor({ ...built, template: { ...t, line: t.line.slice(0, -1) } }, PROOF);
-  assert.deepEqual([broken.ok, broken.reason], [false, 'unsolvable']);
-  assert.equal(solve(createFloorState(built), { ...PROOF, noFolds: true }).solvable, false);
+// The boss arenas (6a; 9h4 added three): each stored line wins by killing
+// the Crane, with no hit taken, so at any HP; every hit is a fold (no-fold
+// search can't win, checked by its `fold` need above); a broken line is
+// caught. A full search is too slow on a boss arena, so each carries one.
+test('templates: floor 9 holds the boss arenas, each with one Crane, no exit and a stored line', () => {
+  assert.ok(templatesFor(9).length >= 1);
+  for (const t of templatesFor(9)) {
+    const built = buildFloor(t);
+    assert.ok(t.line, `${t.id}: a stored line`);
+    assert.deepEqual(built.enemies.map((e) => e.kind), ['crane'], `${t.id}: one Crane, nothing else`);
+    assert.ok(!built.board.cells.some((c) => c.layers.some((l) => l.tile === TILE.EXIT)), `${t.id}: no exit`);
+  }
 });
+
+for (const t of templatesFor(9)) {
+  test(`template ${t.id}: the stored line beats the Crane at 1 HP, and a broken line fails`, () => {
+    const built = buildFloor(t);
+    const r = replay(createFloorState({ ...built, hp: 1 }), t.line);
+    assert.deepEqual(r.refused, []);
+    assert.equal(r.state.status, 'won');
+    assert.deepEqual(r.state.outcome, { cause: 'boss' });
+    const check = checkFloor(built, PROOF);
+    assert.ok(check.ok, check.reason);
+    assert.equal(check.solution.explored, 0, 'replayed, not searched');
+    const broken = checkFloor({ ...built, template: { ...t, line: t.line.slice(0, -1) } }, PROOF);
+    assert.deepEqual([broken.ok, broken.reason], [false, 'unsolvable']);
+    assert.equal(solve(createFloorState(built), { ...PROOF, noFolds: true }).solvable, false);
+  });
+}
 
 test('variants: rolls are seeded and always among allVariants', () => {
   for (const t of FLOOR_TEMPLATES) {
@@ -268,7 +279,8 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f6-keyhole', 'f6-gauntlet', 'f7-garden', 'f7-sink', 'f7-orchard',
   'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks',
   'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire',
-  'f8-twofold', 'f8-paperweight'];
+  'f8-twofold', 'f8-paperweight',
+  'f9-rift', 'f9-screen', 'f9-roost'];
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -350,6 +362,14 @@ const TIP_LINES = [
   { id: 'f8-twofold', line: 'l l l fh5a r r r r u u u', events: ['fall', 'slide', 'gate', 'unlock'], never: ['damage'] },
   // The Brute steps onto the plate as you reach the gate (checked below).
   { id: 'f8-paperweight', line: 'u l u r fh6a d fh4a u u l l l', events: ['fold', 'fold', 'gate', 'unlock'], never: ['damage'] },
+  // 9h4, the Crane's arenas: each tip's line is its stored line. 'damage'
+  // counts the Crane's too, so a clean line is `never: ['swat']`.
+  // Spoil its crease, bump it to the far corner, fold the seam over.
+  { id: 'f9-rift', line: 'r fv5b u u u fv5b fv5b fv5b', events: ['fizzle', 'bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // Ride over the screen and pin it, lift back, bump it into the pocket.
+  { id: 'f9-screen', line: 'fh4a u l l fh4b d fh5b fh5b fh5b', events: ['pin', 'bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // Its crease carries you into the roost (checked below); bump, drop.
+  { id: 'f9-roost', line: 'w fv6a r r fv3b fv1b fv1b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
 ];
 
 for (const { id, line, events, never = [] } of TIP_LINES) {
@@ -449,4 +469,20 @@ test('template f8-paperweight: the Brute holds the plate as you reach the gate; 
   assert.equal(topLayer(s.board, 2, 0).tile, TILE.GATE_OPEN);
   const quick = replay(createFloorState({ ...built, hp: 1 }), 'l u fh5a u u r u u'.split(' ')).state;
   assert.equal(quick.status, 'lost', 'it passed the plate, and reached you, first');
+});
+
+// 9h4: what the Crane arenas' tips say happens, happens.
+test('template f9-roost: the Crane\'s first crease carries you over the wall into its pen', () => {
+  const s = replay(createFloorState(buildFloor(templateById('f9-roost'))), 'w fv6a'.split(' ')).state;
+  const p = findCreature(s.board, 'player');
+  assert.deepEqual([p.col, p.row], [1, 3], 'on the pen wall\'s tile, now under paper');
+  assert.equal(s.board.cells[3 * s.board.w + 1].layers[0].tile, TILE.WALL);
+  assert.equal(topLayer(s.board, 1, 3).tile, TILE.FLOOR);
+});
+
+test('template f9-screen: the Crane, bumped from above, flies into the pocket under the void', () => {
+  const s = replay(createFloorState(buildFloor(templateById('f9-screen'))), 'fh4a u l l fh4b d'.split(' ')).state;
+  const c = findCreature(s.board, 'crane-0');
+  assert.deepEqual([c.col, c.row], [5, 5]);
+  assert.equal(topLayer(s.board, 5, 4).tile, TILE.VOID);
 });

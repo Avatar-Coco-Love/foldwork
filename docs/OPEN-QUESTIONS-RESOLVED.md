@@ -4,6 +4,71 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Great Crane arenas (9h4, 2026-11-29, Claude's choices in autonomous
+  mode, following "Content push"): three new floor-9 arenas, same rules,
+  floor/void/wall pieces only, 7 charges each (as f9-crane), one variant
+  each with a stored line found by a beam search; an exact search finds no
+  clean win in 6 turns on any of them (f9-crane's shortest is 7). Unlike
+  f9-crane, each has a fair opening (no hit in 3 move/wait turns), so they
+  go in `FAIR_OPENINGS`.
+  - **`f9-rift`:** the voids run down the middle seam, none on the Crane's
+    lines. Spoil its first crease (it would fold the far edge away) by
+    folding the seam over, bump it from below so it flies to the far
+    corner, and fold the seam onto it (8 turns, 4 folds).
+  - **`f9-screen`:** a wall row with one gap splits the hall, so the walls
+    decide where it flies. Ride the near rows up over the screen (the paper
+    pins it), lift the flap back, bump it from above: it flies round into
+    the pocket under a void; fold that row down on it (9 turns, 5 folds).
+  - **`f9-roost`:** it starts in a walled pen, corner voids. Let its first
+    crease carry you over the wall, fold the far edge in so it can't perch
+    there, bump it, and fold the voids its crease carried onto it (7 turns,
+    4 folds).
+  - **Pick weight:** all four arenas weight 1 (about 25% each). Floor 9's
+    pick is its own RNG fork, so floors 1-8 of every seed are unchanged;
+    a given seed's boss arena may change, and a save made mid-boss on a
+    seed that now rolls another arena restarts the boss floor
+    (`resumeFloor` template check).
+  - **Considered, dropped:** a thick post at the centre (no crease can
+    cross it, but that leaves the Crane only empty edge strips: it never
+    threatens); a void moat (folds of the moat reach it from turn 1, a 4
+    turn kill); voids on its row or column (3-turn kills).
+  - **Found, not changed:** with diagonal creases (the Frog) every arena
+    has a quick line: f9-crane in 3 turns (`fd3b fv1b fv1b`), roost 3,
+    rift 4, screen 5 (beam search). The new arenas are no easier than the
+    old one for her; whether the Crane should answer diagonals is a
+    balance question (OPEN-QUESTIONS "Great Crane vs diagonal folds").
+- Template depth, F8 (9h4, 2026-11-29, Claude's choices in autonomous
+  mode, following "Content push" below). Two layouts from existing pieces;
+  both existing F8 layouts have you hold the plate yourself, so both new
+  ones make an enemy do it, each a different way:
+  - **`f8-twofold`** (one fold, two jobs): the key is a Lockjaw's, on the
+    void's far edge (f6-drop), and the plate is in the Creaseling's pen
+    (f4-pen). Standing on the plate's side of the bottom row, folding the
+    void row up drops the Lockjaw and slides the Creaseling onto the plate
+    in the same move; from further over it doesn't slide (test). Two
+    charges, as the other F8s: the spare can mend a fold from the wrong
+    column. A Mite waits on the far bank (two anchors). The top three rows
+    are all thick, so no crease, diagonals included, can move the pen, the
+    plate, the lock or the exit; no stack search was needed.
+  - **`f8-paperweight`** (the Brute holds the plate): the plate is on the
+    Card Brute's path along the top row, three tiles from the gate, so you
+    can't hold it and get through. It sets off once the void is bridged,
+    so the lesson is timing: bridge late and land by the gate (bottom row
+    up, then ride the doubled row to the top of the far bank), step into
+    the gate while it's on the plate. The one-fold bridge lands you too
+    far off and loses at 1 HP (test). Thick card: the exit row (where the
+    Brute starts) and the wall under it, leaving only the gap at the gate.
+  - **Tried and dropped:** a Brute dropped through a hole on your side
+    (`f8-sinkhole`): the Brute never mattered and the lock was reachable
+    round the exit; a Brute stranded on the plate (no map symbol puts a
+    creature on a plate, and the rule is that no new symbols are added);
+    a Mite on `f8-paperweight`'s far bank (the bridge always pinned it, and
+    it doubled the proof time); a Wasp on `f8-twofold`'s far bank (its
+    column reaches your start corner in 3 moves, failing the fair opening);
+    one charge on `f8-twofold` (works, but the F8s keep 2).
+  - **What's proven:** as 9h1 (every variant, `needs` with diagonals, a
+    1 HP line, fair openings, the tip's line, plus one test each for what
+    the tip claims).
 - Template depth, F3 to F5 (9h3, 2026-11-28, Claude's choices in
   autonomous mode, following "Content push" below). Five layouts from
   existing pieces, each a lesson its floor's others don't give:

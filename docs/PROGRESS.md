@@ -12,13 +12,12 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**9h4: F8 +2, 2-3 new Great Crane arenas** (OPEN-QUESTIONS "Content
-push"): F8 templates from existing pieces, each proven with diagonals and
-listed in `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES`
-(`tests/floors.test.js`; 9h1-9h3). Crane arenas carry a stored `line`
-(one variant each; `checkFloor` replays it). Then a health-check/audit
-PR, then ask the user where 9k (1.0 checklist) falls relative to the
-spirits and endless drops (PROGRESS checklist note).
+**Health check / audit PR** (after 9h, PROGRESS plan): full-suite timing
+(the floor proofs are ~2.6 min now), docs and conventions drift, dead
+code, and a decision on OPEN-QUESTIONS "Great Crane vs diagonal folds"
+(the Frog's 3-turn Crane kill; check it in the real game first). Then
+ask the user where 9k (1.0 checklist) falls relative to the spirits and
+endless drops (PROGRESS checklist note).
 Then spirits (S0-S2) and endless (E0-E2), one drop per PR.
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
@@ -119,12 +118,12 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     the logged losses on `f3-vault`, `f4-relay`, `f6-twin` and soften their
     openings (no hit before the first real choice); "New layout" tag on
     first sight and "Layouts found: n / total" in Stats (PR 53)
-  - [ ] 9h Template depth: 4 per floor on F1-8 (32 total), existing
+  - [x] 9h Template depth: 4 per floor on F1-8 (32 total), existing
     pieces only, each proven with diagonals
     - [x] 9h1 F7 +3, F6 +2 (PR 54)
     - [x] 9h2 F1 +3, F2 +2 (PR 55)
     - [x] 9h3 F3 +1, F4 +2, F5 +2 (PR 56)
-    - [ ] 9h4 F8 +2, 2-3 new Great Crane arenas (stored lines)
+    - [x] 9h4 F8 +2, 3 new Great Crane arenas (stored lines) (PR 57)
   - [x] 9i Offline play: service worker for the app shell; queued play
     data sent once back online (no beacon while offline, larger queue,
     trim low-value events first, flush on focus) (PR 47)
@@ -146,28 +145,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     loop and floor in Stats
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 54: Phase 9h1, template depth on F6 and F7
-- Five templates (`core/floors.js`), existing pieces only, each teaching
-  something its floor's others don't (OPEN-QUESTIONS "Template depth, F6
-  and F7"): `f6-keyhole` (fold the lock onto a walled-in Lockjaw; thick
-  left columns clip, two 2-high walls stop a diagonal from clearing the
-  wall that guards the exit), `f6-gauntlet` (pin the Lockjaw in a wall's
-  only gap and walk over it; `needs: pin`), `f7-garden` (fold the
-  Bloom's garden over, a Mite steps on the plate, lift the flap back:
-  stranded, it holds the gate), `f7-sink` (drop the Bloom through a
-  void, then cross), `f7-orchard` (two Blooms sprout on turn 3: the
-  crossing fold pins both if made by then). F6 and F7 now have 4 each.
-- Proofs: every variant, `needs` with diagonals, a 1 HP line, fair
-  openings (all five added to `FAIR_OPENINGS`). New `TIP_LINES` test:
-  each tip's line wins at 1 HP and shows the events it promises (unlock,
-  pin, gate and strand, fall with no spawn, both pins before a spawn);
-  `f7-orchard` also checks that folding late carries the Mites over.
-- Layouts found: Stats reads "n / 21" with no other change (checked;
-  test uses a new template). Pre-9g metas now count the frozen 9g list
-  (`LAYOUTS_9G`, core/layouts.js) as found, not every current layout, so
-  the five new ones still get the tag.
-- Changelog 0.9.11.
 
 ### PR 55: Phase 9h2, template depth on F1 and F2
 - Five gentle templates (`core/floors.js`), existing pieces only, each
@@ -206,3 +183,23 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   extra sheets a search over stack heights found. Stats reads "Layouts
   found n / 31".
 - Changelog 0.9.13.
+
+### PR 57: Phase 9h4, F8 layouts and three Great Crane arenas
+- Two F8 templates (`core/floors.js`), existing pieces only, where an
+  enemy holds the plate for you (both older F8s have you hold it):
+  `f8-twofold` (one fold from the plate's side drops the key-holding
+  Lockjaw and slides the Creaseling onto the plate in its pen) and
+  `f8-paperweight` (the Card Brute walks over the plate: bridge late, by
+  the gate, and slip in while it stands there). F8 now has 4.
+- Three Crane arenas (`f9-rift`, `f9-screen`, `f9-roost`), floor/void/wall
+  only, 7 charges, one variant each with a stored `line` (found by a beam
+  search; an exact search finds no clean win in 6 turns). Unlike
+  `f9-crane` each has a fair opening. Floor 9 picks among the four.
+- Tests: the old `f9-crane` test is now one per floor-9 template, plus a
+  shape test (one Crane, no exit, a line); all five new ids in
+  `NO_DAMAGE`, `FAIR_OPENINGS` and `TIP_LINES` (Crane lines use
+  `never: ['swat']`: `damage` fires for the Crane's own hits), plus
+  checks of what the tips promise. Stats reads "Layouts found n / 36".
+- Found, not changed: with diagonal creases the Frog beats `f9-crane` in
+  3 turns (OPEN-QUESTIONS "Great Crane vs diagonal folds").
+- Changelog 0.9.14.

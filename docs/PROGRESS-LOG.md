@@ -3,6 +3,28 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 54: Phase 9h1, template depth on F6 and F7
+- Five templates (`core/floors.js`), existing pieces only, each teaching
+  something its floor's others don't (OPEN-QUESTIONS "Template depth, F6
+  and F7"): `f6-keyhole` (fold the lock onto a walled-in Lockjaw; thick
+  left columns clip, two 2-high walls stop a diagonal from clearing the
+  wall that guards the exit), `f6-gauntlet` (pin the Lockjaw in a wall's
+  only gap and walk over it; `needs: pin`), `f7-garden` (fold the
+  Bloom's garden over, a Mite steps on the plate, lift the flap back:
+  stranded, it holds the gate), `f7-sink` (drop the Bloom through a
+  void, then cross), `f7-orchard` (two Blooms sprout on turn 3: the
+  crossing fold pins both if made by then). F6 and F7 now have 4 each.
+- Proofs: every variant, `needs` with diagonals, a 1 HP line, fair
+  openings (all five added to `FAIR_OPENINGS`). New `TIP_LINES` test:
+  each tip's line wins at 1 HP and shows the events it promises (unlock,
+  pin, gate and strand, fall with no spawn, both pins before a spawn);
+  `f7-orchard` also checks that folding late carries the Mites over.
+- Layouts found: Stats reads "n / 21" with no other change (checked;
+  test uses a new template). Pre-9g metas now count the frozen 9g list
+  (`LAYOUTS_9G`, core/layouts.js) as found, not every current layout, so
+  the five new ones still get the tag.
+- Changelog 0.9.11.
+
 ### PR 53: Phase 9g, Frog-proof and fair floors
 - Diagonal proofs: `checkFloor` proves each `needs` with diagonal creases
   allowed (`needHolds`, `withDiagonals`; `{ diagonal: false }` for the

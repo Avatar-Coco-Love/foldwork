@@ -18,6 +18,12 @@ These belong to later phases and get decided when that phase is built.
   Rare: Origami Luck, Echo Fold, Pocket Fold, Rewind Charm.
 - Great Crane arena layout and charges (7 since 6b; fresh sheet and lift
   tags since 9d, see OPEN-QUESTIONS-RESOLVED; tune further in playtests).
+- Great Crane vs diagonal folds (found in 9h4): with diagonal creases
+  (the Frog, or the Diagonal Crease relic) a beam search beats `f9-crane`
+  in 3 turns (`fd3b fv1b fv1b`); the 9h4 arenas fall in 3 (roost), 4
+  (rift) and 5 (screen). Not yet checked in the live game. Options: leave
+  it (she paid for the spirit), prove floor 9 with diagonals and reshape
+  the arenas, or make diagonal creases not drop voids on bosses.
 - Two new spirits (content push, design round S0 in docs/PROGRESS.md):
   Claude drafts 3-4 concepts (name, HP, perk), the user picks two.
   Rabbit and Koi are only ideas (Koi overlaps Scout's Eye).
