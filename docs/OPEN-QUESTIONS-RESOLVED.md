@@ -4,6 +4,77 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Post-1.0 direction (direction round, PR 64, 2026-11-29, Claude's
+  choice (creative lead)): what comes after 1.0.0, and in what order.
+  Options were endless first (1.x backlog), the 2.0 editor first, or
+  materials and acts first. Chosen order: **1.1 endless** (E1-E4: it
+  reuses the 36 proven layouts and was the next promised drop), then
+  **solver speed** (H1: `reachField` and the key proofs, PR 58 audit,
+  since the editor runs the solver on phones), then **2.0 level editor
+  and Puzzle mode** (its own design round D0), then 2.x tiles (ink,
+  mirror), relics and enemies, then materials and acts, then fold verbs.
+  Ink and mirror tiles move after the editor because each new tile needs
+  new templates, and the editor makes those cheaper to author and prove.
+  A second boss and leaderboards are parked. 9c's balance pass is done
+  whenever playtest data arrives, in any slot. docs/08-roadmap.md "After
+  1.0: the plan".
+- Endless design (E0, PR 64, 2026-11-29, Claude's choice (creative
+  lead)): the twist list and the curve past the Crane (pick 1 of 3
+  twists at each loop and floors from the whole pool were settled in
+  "Content push"). Rule: no floor may become unwinnable, so pressure goes
+  on HP economy, offers, information and enemy hits, never on charges
+  or layouts (every template is proven at 1 HP with no damage). Chosen:
+  - **Entering:** the Crane win is banked as today; the win summary
+    offers Keep folding, which reopens the run as loop 2. Daily runs end
+    at the Crane; normal and challenge runs may continue.
+  - **Curve:** floor k of loop L draws from floors k..min(8, k + L - 1),
+    no template twice in a loop, floor 8 always F8, the Crane arena never
+    the last loop's; picks from the seed (`loop-<L>`) for the whole loop.
+    Loop 1 is unchanged. Enemy HP, charges and the boss unchanged.
+  - **Twists** (burdens, +2 scraps per floor per twist held; picked at
+    each loop, offered from `twists-<L>`, with End here on the same
+    screen): Brittle Paper (no clean-floor heal), No Rest, Glass Heart
+    (max HP -1), Lean Offers (one fewer relic), Sharp Teeth (enemy hits
+    +1), Quiet Spirits (no Hint button); later, solver-checked per floor:
+    Swarm (+1 Scrap Mite) and Foil (no lifting; not for the Crab).
+  - **Ending:** a loss or End here records an endless result (not a
+    second win, not a loss); Stats adds the deepest loop and floor;
+    `run.end` gains `endless` (dv bump, Privacy page).
+  - **Considered, dropped:** fewer fold charges or more enemy HP per
+    loop (would break proven lessons); a generated-floor endless (no
+    generator yet; Stage 3 may feed it later); endless for daily runs
+    (would split the day's single comparable result).
+  Spec: docs/08-roadmap.md "Endless mode (1.1)".
+- 2.0 headline (PR 64, 2026-11-29, Claude's choice (creative lead)):
+  **level editor and Puzzle mode**, as the roadmap recommended. It turns
+  the solver, replays and text codes into a feature and makes content the
+  game doesn't have to author; materials and acts change every rule and
+  would need new proofs for all 36 layouts first.
+- Editor levels in the template pool (PR 64, 2026-11-29, Claude's
+  choice (creative lead)): **kept to Puzzle mode and level links.** The
+  roguelike pool only grows through templates added in a PR with the
+  usual proofs (`needs`, fair openings, tip lines), which may start from
+  a good editor level. There is no server to review or collect levels,
+  and the pool's proofs are stricter than the editor's "solver says
+  winnable".
+- Backend for leaderboards (PR 64, 2026-11-29, Claude's choice (creative
+  lead)): **none planned; Stage 5 is parked.** A backend means accounts,
+  moderation and running costs for a single-player game with no player
+  base asking for it. The "no leaderboards" line in docs/01 stays, and
+  telemetry stays on the Sheets collector. Revisit if that changes.
+- LOGIC_VERSION policy (PR 64, 2026-11-29, Claude's choice (creative
+  lead)): for shared levels (2.0), **re-prove on load** rather than keep
+  old rule versions runnable. A level code carries the `LOGIC_VERSION` it
+  was made under; under a newer one the game runs the solver on it: still
+  winnable, it plays (par from the new proof); not, it shows "made for
+  an older version" and doesn't open. Saves and challenge links keep
+  today's behaviour. Keeping old rules runnable would freeze every rule
+  module.
+- Storage for levels and replays (PR 64, 2026-11-29, Claude's choice
+  (creative lead)): **stay on `localStorage` for 2.0.** Levels are short
+  text codes (like save codes), with a cap on saved levels set in D0;
+  IndexedDB only if a measured budget says so. No replays are stored
+  beyond today's (leaderboards are parked).
 - 1.0 checklist (9k, PR 63, 2026-11-29, Claude's choice (creative
   lead)): roadmap Stage 0 item 5 asked for telemetry consent, feedback
   live, minimum templates, device sign-off and a 9c balance pass. Chosen:

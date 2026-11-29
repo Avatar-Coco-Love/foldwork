@@ -3,6 +3,24 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 61: S0 spirits design round; S1 the Crab
+- S0 (OPEN-QUESTIONS "New spirits", Claude's choice as creative lead):
+  four concepts (Crab, Heron, Rabbit, Koi); chosen Crab (S1) and Heron
+  (S2: Pocket Fold from the start, 2 HP, 80 scraps). Rabbit and Koi
+  stay ideas (they change no fold, and Koi is Scout's Eye).
+- Crab (3 HP, 60 scraps, glyph ◠): new rule `quickLifts` (`turn.js`): a
+  fold that lifts flaps back (`foldMoves(...).lift`) takes no turn (an
+  `echo` event with `lift: true`; an Echo Fold use is kept) but still
+  costs its charge. A first draft made lifts free of charge: that broke
+  or capped 13 of 32 lessons and took ~11 min to prove, so it was
+  dropped. Save codes: `crab` appended to `CODE_SPIRITS`. No
+  `LOGIC_VERSION` bump: the rule is off for every other spirit.
+- Proofs: `SPIRIT_RULES` in `tests/floors.test.js` re-proves every
+  template's `needs` with the spirit's own rules (diagonals only if it
+  has them; relic combos aren't proven, as with Echo Fold). All 32 hold
+  as the Crab, in ~3 s.
+- Changelog 0.9.18.
+
 ### PR 60: Creative lead; release order
 - The user is stepping back and gave Claude creative freedom over
   Foldwork's direction (CLAUDE.md "Creative lead"): decisions once left

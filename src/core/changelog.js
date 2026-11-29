@@ -20,6 +20,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.0.1', date: '2026-11-29', pr: 64,
+    title: 'What comes next',
+    notes: [
+      'No changes to play this time: we planned what comes after 1.0. Next up is Endless: beat the Great Crane and keep folding, deeper each loop, with a new twist to pick every time round.',
+    ],
+  },
+  {
     version: '1.0.0', date: '2026-11-29', pr: 63,
     title: 'Foldwork 1.0',
     notes: [
