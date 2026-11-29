@@ -13,16 +13,22 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.2.0: endless with twists (PRs 65-66). The post-1.0 plan
-(PR 64, docs/08-roadmap.md "After 1.0: the plan"): finish 1.1 endless
-(E3-E4), then solver speed (H1), then the 2.0 level editor and Puzzle
-mode (D0 on). Releases are `1.<m>.<p>` (header of `src/core/changelog.js`).
-1. **E3 Endless records** (spec: docs/08-roadmap.md "Endless mode
-   (1.1)", "Records"): `recordRun` learns the `endless` outcome (today
-   main.js skips stats for an endless end): "Deepest endless: loop L,
-   floor k" in Stats & History, overall and per spirit (core/stats.js,
-   ui/stats.js); `run.end` gains `endless { loop, floor, twists }` (dv
-   bump, docs/07-telemetry.md) and the Privacy page says so.
+Foldwork 1.3.0: endless with twists and records (PRs 65-67). The
+post-1.0 plan (PR 64, docs/08-roadmap.md "After 1.0: the plan"): finish
+endless with E4, then solver speed (H1), then the 2.0 level editor and
+Puzzle mode (D0 on). Releases are `1.<m>.<p>` (header of
+`src/core/changelog.js`).
+1. **E4 Checked twists** (spec: docs/08-roadmap.md "Endless mode
+   (1.1)"): Swarm (one more Scrap Mite on a free anchor) and Foil (flaps
+   can't be lifted back; `excludes: ['crab']`) appended to `TWIST_DEFS`
+   and `CODE_TWISTS`. At floor start run `checkFloor` (RUNTIME_SOLVE,
+   1 HP) with the twist on; where it leaves no clean win, the twist is
+   off for that floor and the HUD says so (`hud.setTag`). The check must
+   be deterministic (saves, replays: put "off" into the loadout) and
+   fast enough on a phone; skip it on floors with a stored `line` (the
+   Crane arenas: there Swarm/Foil are simply off, or proven up front).
+   Foil needs a rule field (`noLifts`) read where `foldMoves(...).lift`
+   is allowed (turn.js; the solver's `candidateActions` too).
 Smaller follow-ups from the PR 58 audit are now H1 (after E4).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
@@ -157,9 +163,9 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [x] E2 Twists: `TWIST_DEFS` with the six safe twists, the twist
     screen at each loop (1 of 3, or End here), +2 scraps per floor per
     twist, twists in the HUD, Relics page and save code (1.2.0) (PR 66)
-  - [ ] E3 Endless records: deepest loop and floor in Stats & History
+  - [x] E3 Endless records: deepest loop and floor in Stats & History
     (overall, per spirit); `run.end` `endless` field (dv bump), Privacy
-    page line
+    page line (1.3.0) (PR 67)
   - [ ] E4 Checked twists: Swarm and Foil, with a solver check at floor
     start (off for a floor it would make unwinnable; HUD says so)
   - [ ] H1 Solver speed: `reachField` speedup (`enemies.js`), f3-locks
@@ -171,23 +177,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     and Puzzle of the Day; split into PR chunks
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 64: post-1.0 direction round; E0 endless design
-- Plan after 1.0 (OPEN-QUESTIONS "Post-1.0 direction", Claude's choice
-  as creative lead): 1.1 endless (E1-E4), solver speed (H1), then 2.0
-  level editor and Puzzle mode (D0 on), then 2.x tiles, relics and
-  enemies; materials and fold verbs later; leaderboards and a second
-  boss parked. docs/08-roadmap.md "After 1.0: the plan".
-- E0 (OPEN-QUESTIONS "Endless design"): Keep folding after a Crane win
-  (not daily runs); loop L floor k draws from floors k..min(8, k+L-1);
-  six safe twists (HP economy, offers, hints, enemy hits; never charges
-  or layouts) plus two solver-checked ones later; End here at each loop.
-  Spec: docs/08-roadmap.md "Endless mode (1.1)".
-- Also settled: 2.0 headline, editor levels stay out of the roguelike
-  pool, no backend (Stage 5 parked), level codes re-proven on load
-  under a newer `LOGIC_VERSION`, levels in `localStorage`. Open now:
-  materials and fold verbs only.
-- No game code changes. Changelog 1.0.1 (a docs PR bumps p).
 
 ### PR 65: E1 endless loops (1.1.0)
 - `core/endless.js`: `loopPlan(seed, L)` picks every floor of loop L
@@ -226,3 +215,17 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   Chromium at 320x568, 360x740 and 740x360. Decisions: OPEN-QUESTIONS
   "Endless twists build".
 - Changelog 1.2.0.
+
+### PR 67: E3 endless records (1.3.0)
+- `core/stats.js` `recordEndless` (main.js `endRun` on an endless end):
+  no run, win or loss; floors, fold kills and Cranes since the win join
+  the totals; `stats.endless { runs, deepest }` and each spirit's
+  `deepest { loop, floor }`; the end is listed in Recent runs (record
+  outcome `endless`, `RECORD_OUTCOMES`). `deeper(a, b)` compares loop
+  then floor.
+- Stats & History: "Endless runs" in Totals, an Endless section
+  (deepest, spirit, twists, date), the per-spirit deepest. Checked in
+  Chromium at 320x568.
+- Telemetry: `run.end` dv 2 with `endless { loop, floor, twists }`;
+  Privacy page line. Decisions: OPEN-QUESTIONS "Endless records".
+- Changelog 1.3.0.

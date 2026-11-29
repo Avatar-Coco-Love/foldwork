@@ -19,7 +19,7 @@ export const PRIVACY_SECTIONS = Object.freeze([
     id: 'play-data',
     title: 'Play data',
     paras: [
-      'While Settings › Data › Share play data is on (it starts on), Foldwork sends how play goes: floors started and finished, the moves and folds on each floor, hints, relic, spirit and twist picks, settings changes, and errors.',
+      'While Settings › Data › Share play data is on (it starts on), Foldwork sends how play goes: floors started and finished, the moves and folds on each floor, hints, relic, spirit and twist picks, how far each run got (for endless runs, the loop and floor reached and the twists held), settings changes, and errors.',
       'Once a visit it also sends your device type: screen size, touch or mouse, language, and display preferences such as reduced motion or dark mode. Not your browser\'s name, your time zone or your location.',
       'Events carry random ids made on this device (one for the device, one per visit, one per run). They aren\'t linked to you, to any account or to other sites.',
       'Turn Share play data off and nothing more is recorded; play data not yet sent is deleted.',

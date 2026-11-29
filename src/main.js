@@ -67,15 +67,16 @@ import { createSave } from './core/save.js';
 import { createSaveStore } from './ui/saveStore.js';
 import { createMetaStore } from './ui/metaStore.js';
 import { bankScraps, createMeta } from './core/meta.js';
-import { recordRun, metaSummary } from './core/stats.js';
+import { recordRun, recordEndless, metaSummary } from './core/stats.js';
 import { seeLayout } from './core/layouts.js';
 import {
   owns, ownedIds, unlockCost, buyUnlock, relicPool, newlyAffordable,
 } from './core/unlocks.js';
 import { runScraps } from './core/scraps.js';
 import {
-  atGate, canKeepFolding, enterEndless, loopOf, FIRST_LOOP,
+  atGate, canKeepFolding, enterEndless, loopOf, endlessReach, FIRST_LOOP,
 } from './core/endless.js';
+import { twistsOf } from './core/twists.js';
 import { claimDaily, finishDaily } from './core/daily.js';
 import { createAudio } from './audio/sfx.js';
 import { createMusic } from './audio/music.js';
@@ -393,7 +394,8 @@ const ctx = {
     let scraps = 0;
     // An endless run (core/endless.js) was banked as a win already: its end
     // (a loss or End here) banks the scraps earned since, as 'endless', and
-    // counts as neither a win nor a loss. Abandoning it earns nothing.
+    // counts as neither a win nor a loss (core/stats.js recordEndless).
+    // Abandoning it earns and records nothing.
     if (run.endless && outcome !== 'abandoned') outcome = 'endless';
     if (run.endless) {
       if (outcome === 'endless') {
@@ -402,7 +404,7 @@ const ctx = {
         let unlocks = [];
         if (!devRun) {
           const before = ctx.meta;
-          ctx.meta = bankScraps(ctx.meta, scraps);
+          ctx.meta = recordEndless(bankScraps(ctx.meta, scraps), run, scraps, Date.now());
           metaStore.write(ctx.meta);
           unlocks = newlyAffordable(before, ctx.meta);
         }
@@ -439,7 +441,9 @@ const ctx = {
       scraps,
       daily: run.daily || null,
       practice: !!run.practice,
-    });
+      // dv 2 (1.1): endless runs carry how deep they went (core/endless.js).
+      endless: run.endless ? { ...endlessReach(run), twists: twistsOf(run).slice() } : null,
+    }, { dv: 2 });
     ctx.telemetry.flush();
     ctx.telemetry.setRun(null);
   },

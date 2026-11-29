@@ -3,6 +3,23 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 64: post-1.0 direction round; E0 endless design
+- Plan after 1.0 (OPEN-QUESTIONS "Post-1.0 direction", Claude's choice
+  as creative lead): 1.1 endless (E1-E4), solver speed (H1), then 2.0
+  level editor and Puzzle mode (D0 on), then 2.x tiles, relics and
+  enemies; materials and fold verbs later; leaderboards and a second
+  boss parked. docs/08-roadmap.md "After 1.0: the plan".
+- E0 (OPEN-QUESTIONS "Endless design"): Keep folding after a Crane win
+  (not daily runs); loop L floor k draws from floors k..min(8, k+L-1);
+  six safe twists (HP economy, offers, hints, enemy hits; never charges
+  or layouts) plus two solver-checked ones later; End here at each loop.
+  Spec: docs/08-roadmap.md "Endless mode (1.1)".
+- Also settled: 2.0 headline, editor levels stay out of the roguelike
+  pool, no backend (Stage 5 parked), level codes re-proven on load
+  under a newer `LOGIC_VERSION`, levels in `localStorage`. Open now:
+  materials and fold verbs only.
+- No game code changes. Changelog 1.0.1 (a docs PR bumps p).
+
 ### PR 63: 9k the 1.0 checklist; Foldwork 1.0.0
 - Checklist written (docs/08-roadmap.md "1.0 checklist"; OPEN-QUESTIONS
   "1.0 checklist", Claude's choice as creative lead): a launch bar a

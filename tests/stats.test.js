@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
-  createStats, parseStats, recordRun, dailyStreaks, statsView, metaSummary, RECENT_RUNS,
+  createStats, parseStats, recordRun, recordEndless, dailyStreaks, statsView, metaSummary, RECENT_RUNS,
 } from '../src/core/stats.js';
 import { createMeta, parseMeta, bankScraps } from '../src/core/meta.js';
 import { createRun, BOSS_FLOOR } from '../src/core/run.js';
@@ -99,7 +99,7 @@ test('stats: the screen view, in words', () => {
   const empty = statsView(createMeta(), NOW);
   assert.equal(empty.empty, true);
   assert.equal(empty.note, null);
-  assert.deepEqual(empty.sections.map((s) => s.id), ['totals', 'best', 'spirits', 'recent', 'daily']);
+  assert.deepEqual(empty.sections.map((s) => s.id), ['totals', 'best', 'endless', 'spirits', 'recent', 'daily']);
   for (const s of empty.sections.slice(1)) assert.ok(s.empty, `${s.id} says it is empty`);
 
   let meta = createMeta();
@@ -148,4 +148,60 @@ test('stats: Settings > Data has Reset progress (title only, by its action)', ()
   assert.equal(row.action, 'resetProgress');
   // What the reset leaves: a fresh meta, the same as a new player's.
   assert.deepEqual(parseMeta(createMeta()), createMeta());
+});
+
+// --- Endless records (E3) ---------------------------------------------------
+
+/** An endless run (won at 9 floors, 5 fold kills) ended on loop `loop`, floor `floor`. */
+function endlessRun({
+  loop = 3, floor = 4, gate = false, status = 'lost', spirit = 'fox', twists = ['no-rest', 'sharp-teeth'],
+} = {}) {
+  const cleared = 9 + (loop - 2) * 9 + floor - 1;
+  return {
+    ...createRun({ seed: 'S', spirit }),
+    floor,
+    cleared,
+    foldKills: 8,
+    status,
+    endless: {
+      loop, twists, twistFloors: 0, ...(gate ? { gate: true } : {}), won: { cleared: 9, foldKills: 5 },
+    },
+  };
+}
+
+test('stats: an endless end is no run, win or loss; it adds its floors and the deepest point', () => {
+  let meta = end(createMeta(), { ...ended({ floor: 9, cleared: 9, foldKills: 5 }), status: 'won' }, 'won', 70);
+  const before = parseStats(meta.stats);
+  meta = recordEndless(meta, endlessRun(), 30, NOW);
+  const s = parseStats(meta.stats);
+  assert.deepEqual([s.runs, s.won, s.lost], [before.runs, before.won, before.lost]);
+  assert.equal(s.cleared, before.cleared + 12);
+  assert.equal(s.foldKills, before.foldKills + 3);
+  assert.equal(s.crane, before.crane + 1);
+  assert.equal(s.endless.runs, 1);
+  assert.deepEqual([s.endless.deepest.loop, s.endless.deepest.floor, s.endless.deepest.twists], [3, 4, 2]);
+  assert.deepEqual(s.spirits.fox.deepest, { loop: 3, floor: 4 });
+  assert.equal(s.recent[0].outcome, 'endless');
+  // Shallower later runs don't replace it; End here counts the last loop's floor 9.
+  meta = recordEndless(meta, endlessRun({ loop: 3, floor: 1, gate: true, status: 'ended', spirit: 'frog' }), 5, NOW);
+  const t = parseStats(meta.stats);
+  assert.deepEqual([t.endless.runs, t.endless.deepest.floor, t.endless.deepest.loop], [2, 4, 3]);
+  assert.deepEqual(t.spirits.frog.deepest, { loop: 2, floor: 9 });
+  assert.equal(t.spirits.frog.runs, 0);
+  // Read back intact.
+  assert.deepEqual(parseStats(JSON.parse(JSON.stringify(meta.stats))), t);
+  assert.equal(recordEndless(meta, ended(), 0, NOW), meta, 'not endless: unchanged');
+});
+
+test('stats: the Stats screen shows the deepest endless point, overall and per spirit', () => {
+  let meta = end(createMeta(), { ...ended({ floor: 9, cleared: 9, foldKills: 5 }), status: 'won' }, 'won', 70);
+  meta = recordEndless(meta, endlessRun(), 30, NOW);
+  let view = statsView(meta, NOW);
+  const rows = view.sections.find((x) => x.id === 'endless').rows;
+  assert.equal(rows.find((r) => r.label === 'Deepest').value, 'Loop 3 · Floor 4');
+  assert.match(view.sections.find((x) => x.id === 'spirits').rows[0].value, /endless loop 3 · floor 4/);
+  assert.match(view.sections.find((x) => x.id === 'recent').items[0].text, /Endless: loop 3, floor 4 · 12 floors since the win/);
+  meta = createMeta();
+  view = statsView(meta, NOW);
+  assert.deepEqual(view.sections.find((x) => x.id === 'endless').rows, []);
 });

@@ -9,17 +9,23 @@
 //     abandoned,  given up (a new run started over it)
 //     cleared,    floors cleared, over all runs
 //     foldKills,  enemies killed by the player's folds
-//     crane,      Great Crane wins
+//     crane,      Great Crane wins (endless Cranes included)
+//     endless,    { runs, deepest }: endless runs ended (a loss or End
+//                 here; 1.1) and the deepest one's EndlessRecord, or null
 //     best,       null, or the run that cleared the most floors (the first
 //                 to reach that many): RunRecord
-//     spirits,    { [spirit id, or 'none']: { runs, won, best } }; best is
-//                 the most floors that spirit cleared in one run
+//     spirits,    { [spirit id, or 'none']: { runs, won, best, deepest? } };
+//                 best is the most floors that spirit cleared in one run,
+//                 deepest its deepest endless point { loop, floor }
 //     recent,     [RunRecord], newest first, at most RECENT_RUNS
 //   }
 //   RunRecord = {
 //     at,         when it ended (ms since epoch)
 //     spirit,     spirit id or null
-//     outcome,    'won' | 'lost' | 'abandoned'
+//     outcome,    'won' | 'lost' | 'abandoned' | 'endless' (an endless run's
+//                 end: then floor is the deepest floor reached, loop its
+//                 loop, cleared the floors since the win, twists the
+//                 twists held)
 //     floor,      the floor it ended on
 //     cleared,    floors cleared
 //     lastFloor,  floors in the run
@@ -37,11 +43,16 @@ import { BOSS_FLOOR } from './run.js';
 import { spiritDef, SPIRIT_DEFS } from './spirits.js';
 import { dailyDate, dailyLabel, dailyResultText, dayNumber } from './daily.js';
 import { layoutsFound } from './layouts.js';
+import { endlessReach, cranesAgain, loopLabel } from './endless.js';
+import { twistsOf } from './twists.js';
 
 /** How many runs the recent list keeps. */
 export const RECENT_RUNS = 20;
 
 export const RUN_OUTCOMES = Object.freeze(['won', 'lost', 'abandoned']);
+
+/** Outcomes a RunRecord may have: a run's, or an endless run's end. */
+export const RECORD_OUTCOMES = Object.freeze([...RUN_OUTCOMES, 'endless']);
 
 /** The spirits table key for a run with no spirit. */
 const NO_SPIRIT = 'none';
@@ -49,7 +60,8 @@ const NO_SPIRIT = 'none';
 /** A new player's stats. */
 export function createStats() {
   return {
-    runs: 0, won: 0, lost: 0, abandoned: 0, cleared: 0, foldKills: 0, crane: 0, best: null, spirits: {}, recent: [],
+    runs: 0, won: 0, lost: 0, abandoned: 0, cleared: 0, foldKills: 0, crane: 0, endless: { runs: 0, deepest: null },
+    best: null, spirits: {}, recent: [],
   };
 }
 
@@ -57,9 +69,10 @@ const count = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
 
 /** A RunRecord read back, or null when it isn't one. */
 function parseRecord(r) {
-  if (!r || typeof r !== 'object' || !RUN_OUTCOMES.includes(r.outcome)) return null;
+  if (!r || typeof r !== 'object' || !RECORD_OUTCOMES.includes(r.outcome)) return null;
   return {
     ...r,
+    ...(r.outcome === 'endless' ? { loop: Math.max(2, count(r.loop)), twists: count(r.twists) } : {}),
     at: Number.isFinite(r.at) ? r.at : 0,
     spirit: typeof r.spirit === 'string' ? r.spirit : null,
     floor: count(r.floor),
@@ -71,13 +84,35 @@ function parseRecord(r) {
   };
 }
 
+/** A { loop, floor } endless point read back, or null. */
+function parseReach(r) {
+  if (!r || typeof r !== 'object' || !(count(r.loop) >= 2) || !(count(r.floor) >= 1)) return null;
+  return { loop: r.loop, floor: r.floor };
+}
+
+function parseEndless(e) {
+  if (!e || typeof e !== 'object') return { runs: 0, deepest: null };
+  const deepest = parseRecord(e.deepest);
+  return { runs: count(e.runs), deepest: deepest && deepest.outcome === 'endless' ? deepest : null };
+}
+
+/** Whether endless point `a` ({ loop, floor }) is deeper than `b` (or b is null). */
+export function deeper(a, b) {
+  return !b || a.loop > b.loop || (a.loop === b.loop && a.floor > b.floor);
+}
+
 /** meta.stats read back: missing or broken fields start at zero; others kept. */
 export function parseStats(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return createStats();
   const spirits = {};
   if (data.spirits && typeof data.spirits === 'object' && !Array.isArray(data.spirits)) {
     for (const [id, s] of Object.entries(data.spirits)) {
-      if (s && typeof s === 'object') spirits[id] = { ...s, runs: count(s.runs), won: count(s.won), best: count(s.best) };
+      if (s && typeof s === 'object') {
+        spirits[id] = {
+          ...s, runs: count(s.runs), won: count(s.won), best: count(s.best), deepest: parseReach(s.deepest),
+        };
+        if (!spirits[id].deepest) delete spirits[id].deepest;
+      }
     }
   }
   return {
@@ -89,6 +124,7 @@ export function parseStats(data) {
     cleared: count(data.cleared),
     foldKills: count(data.foldKills),
     crane: count(data.crane),
+    endless: parseEndless(data.endless),
     best: parseRecord(data.best),
     spirits,
     recent: Array.isArray(data.recent) ? data.recent.map(parseRecord).filter(Boolean).slice(0, RECENT_RUNS) : [],
@@ -137,6 +173,39 @@ export function recordRun(meta, run, outcome, scraps = 0, at = 0) {
         ...sp, runs: sp.runs + 1, won: sp.won + (won ? 1 : 0), best: Math.max(sp.best, rec.cleared),
       },
     },
+    recent: [rec, ...s.recent].slice(0, RECENT_RUNS),
+  };
+  return { ...meta, stats };
+}
+
+/**
+ * The meta after an endless run ends (a loss or End here; core/endless.js)
+ * having banked `scraps`. It is neither a run nor a win or loss (the win
+ * was recorded when the Crane fell): it adds the floors, fold kills and
+ * Cranes since the win to the totals, counts an endless run, keeps the
+ * deepest point overall and per spirit, and lists it in recent runs.
+ */
+export function recordEndless(meta, run, scraps = 0, at = 0) {
+  if (!run || !run.endless) return meta;
+  const s = parseStats(meta.stats);
+  const reach = endlessReach(run);
+  const { won } = run.endless;
+  const rec = {
+    ...runRecord(run, 'endless', scraps, at),
+    floor: reach.floor,
+    loop: reach.loop,
+    cleared: Math.max(0, run.cleared - won.cleared),
+    twists: twistsOf(run).length,
+  };
+  const key = rec.spirit || NO_SPIRIT;
+  const sp = s.spirits[key] || { runs: 0, won: 0, best: 0 };
+  const stats = {
+    ...s,
+    cleared: s.cleared + rec.cleared,
+    foldKills: s.foldKills + Math.max(0, count(run.foldKills) - won.foldKills),
+    crane: s.crane + cranesAgain(run),
+    endless: { runs: s.endless.runs + 1, deepest: deeper(rec, s.endless.deepest) ? rec : s.endless.deepest },
+    spirits: { ...s.spirits, [key]: { ...sp, deepest: deeper(reach, sp.deepest) ? reach : sp.deepest } },
     recent: [rec, ...s.recent].slice(0, RECENT_RUNS),
   };
   return { ...meta, stats };
@@ -205,6 +274,7 @@ export function statsView(meta, now = Date.now()) {
       { label: 'Layouts found', value: `${layouts.found} / ${layouts.total}` },
       { label: 'Fold kills', value: String(s.foldKills) },
       { label: 'Great Crane beaten', value: String(s.crane) },
+      ...(s.endless.runs ? [{ label: 'Endless runs', value: String(s.endless.runs) }] : []),
       { label: 'Paper scraps earned', value: String(count(meta.earned)) },
     ],
   });
@@ -223,6 +293,21 @@ export function statsView(meta, now = Date.now()) {
     empty: 'No runs yet.',
   });
 
+  const deep = s.endless.deepest;
+  sections.push({
+    id: 'endless',
+    title: 'Endless',
+    rows: deep
+      ? [
+        { label: 'Deepest', value: loopLabel(deep.loop, deep.floor) },
+        { label: 'Spirit', value: spiritName(deep.spirit) },
+        { label: 'Twists held', value: String(deep.twists) },
+        ...(deep.at ? [{ label: 'Date', value: dateText(deep.at) }] : []),
+      ]
+      : [],
+    empty: 'Beat the Great Crane, then Keep folding.',
+  });
+
   const spiritIds = [...Object.keys(SPIRIT_DEFS), NO_SPIRIT, ...Object.keys(s.spirits)]
     .filter((id, i, all) => all.indexOf(id) === i && s.spirits[id] && s.spirits[id].runs);
   sections.push({
@@ -232,7 +317,8 @@ export function statsView(meta, now = Date.now()) {
       const sp = s.spirits[id];
       return {
         label: spiritName(id === NO_SPIRIT ? null : id),
-        value: `${plural(sp.runs, 'run')} · ${sp.won} won · best ${sp.best} ${sp.best === 1 ? 'floor' : 'floors'}`,
+        value: `${plural(sp.runs, 'run')} · ${sp.won} won · best ${sp.best} ${sp.best === 1 ? 'floor' : 'floors'}${
+          sp.deepest ? ` · endless ${loopLabel(sp.deepest.loop, sp.deepest.floor).toLowerCase()}` : ''}`,
       };
     }),
     empty: 'No runs yet.',
@@ -243,7 +329,9 @@ export function statsView(meta, now = Date.now()) {
     title: 'Recent runs',
     items: s.recent.map((r) => ({
       title: `${r.daily ? `Daily · ${dailyLabel(r.daily)}${r.practice ? ' (practice)' : ''}` : dateText(r.at)} · ${spiritName(r.spirit)}`,
-      text: `${dailyResultText(r)} · ${r.cleared} / ${r.lastFloor} floors · ${r.practice ? 'no scraps' : plural(r.scraps, 'scrap')}`,
+      text: r.outcome === 'endless'
+        ? `${dailyResultText(r)} · ${plural(r.cleared, 'floor')} since the win · ${plural(r.scraps, 'scrap')}`
+        : `${dailyResultText(r)} · ${r.cleared} / ${r.lastFloor} floors · ${r.practice ? 'no scraps' : plural(r.scraps, 'scrap')}`,
     })),
     empty: 'No runs yet.',
   });

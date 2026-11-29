@@ -20,6 +20,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.3.0', date: '2026-11-29', pr: 67,
+    title: 'Endless records',
+    notes: [
+      'Stats & History now keeps your deepest endless run: the loop and floor you reached, your spirit and how many twists you held, plus each spirit\'s deepest.',
+      'Endless runs show in Recent runs, and their floors, fold kills and Cranes count toward your totals. An endless run never counts as a second win or as a loss.',
+    ],
+  },
+  {
     version: '1.2.0', date: '2026-11-29', pr: 66,
     title: 'Endless twists',
     notes: [
