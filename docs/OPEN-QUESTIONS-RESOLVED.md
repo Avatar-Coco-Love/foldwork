@@ -4,6 +4,32 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Puzzle of the Day details (L5, PR 75, 2026-11-30, Claude's choice
+  (creative lead)): settled while building it (`core/potd.js`,
+  `core/parTable.js`, `tools/par-table.js`).
+  - **Pool:** every floor 1-8 template variant a level can hold
+    (`levelFromBuilt`: 102 of 110; the rest have non-floor lower layers)
+    × every spirit (no spirit-less days: the spirit is the day's twist),
+    keeping only pairs the solver proves within `PAR_CAPS` (100000
+    states, 40 turns; a little wider than the editor's so the Frog's
+    diagonal searches fit). The pick is `pick(createRng('potd-<date>'),
+    pool)`, UTC date as the daily seed. Adding a template or spirit
+    reshuffles future days; that is fine (every device on a version
+    agrees, and a past day isn't replayed).
+  - **Par from the table, not a stored line:** the floor is built from
+    its template at play time, so the table stores only [folds, turns]
+    (the solver's shortest-turn line). `tests/potd.test.js` re-proves a
+    sample of days and checks the table covers exactly the pool's
+    variants, so a template or rule change says to re-run the tool.
+  - **Stars** are the campaign's (`core/puzzles.js`), keyed by the level
+    (template variant + spirit), so the same pair on another day keeps
+    its stars. HP is the spirit's (no run HP). No streaks or day history
+    yet: a later idea, not needed for 2.0.
+  - **Where:** a title row right after Daily Seed (note: date, spirit,
+    stars), and a "Today" section at the top of the Puzzles screen with
+    the par. A win offers Play again and Puzzles (no Next).
+  - **Version:** this PR is 2.0.0; later releases follow `2.<m>.<p>` by
+    the 1.x rule (changelog header).
 - Puzzle mode details (L4, PR 74, 2026-11-30, Claude's choice (creative
   lead)): settled while building Puzzle mode (`core/puzzles.js`,
   `core/puzzleCampaign.js`, `ui/puzzles.js`, the floor screen's

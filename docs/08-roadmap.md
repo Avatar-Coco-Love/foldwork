@@ -273,6 +273,9 @@ makes content the game doesn't have to author.
   ("Storage for levels and replays").
 
 ### 2.0 design (D0)
+**Shipped** as 2.0.0 (PRs 71-75, 2026-11-30); details settled while
+building are in OPEN-QUESTIONS "Level model details" through "Puzzle of
+the Day details".
 Designed in D0 (PR 70, OPEN-QUESTIONS "Level editor design", Claude's
 choice as creative lead). Everything reuses the floor engine: a level
 becomes `createFloorState` options, plays on the floor screen, and is

@@ -13,22 +13,21 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.7.0: endless complete, 2.0 designed (D0,
-docs/08-roadmap.md "2.0 design (D0)"). L1-L4 done (PRs 71-74); L5 is the
-last 2.0 chunk and releases 2.0.0 (header of `src/core/changelog.js`).
-1. **L5 Puzzle of the Day** (docs/08-roadmap.md "2.0 design (D0)"): one
-   of the proven template variants picked by date (`potd-<YYYY-MM-DD>`
-   stream), no relics, spirit from the same stream (any spirit), pars
-   from a precomputed table (`core/parTable.js`, built by a tool like
-   `tools/twist-table.js`), stars kept like campaign puzzles
-   (`core/puzzles.js`; a template variant needs a key of its own, it has
-   no level code); a row on the Puzzles screen and beside the daily run
-   on the title. Release 2.0.0.
-2. Campaign follow-ups (from L4's design notes): no Creaseling level yet,
-   and 2-2 and 2-3 share the "fold a void onto it" idea; a later chapter
-   3 can fix both. Revisit after playtests.
+Foldwork 2.0.0: endless, the level editor, Puzzle mode and the Puzzle of
+the Day are done (roadmap Stage 2 complete). Releases are now `2.<m>.<p>`
+(header of `src/core/changelog.js`).
+1. **Health check** (Claude's own, due after the 2.0 push): docs trim
+   (PROGRESS, CONVENTIONS, roadmap "2.0 design" marked shipped),
+   `ui/screens.js` size (the floor screen's level/puzzle branches could
+   move to their own module), a layout and accessibility pass over the
+   2.0 screens, test-suite time.
+2. **D1 design round for 2.x** (docs/08-roadmap.md "Suggested order":
+   new tiles, relics, enemies), including campaign chapter 3 (a
+   Creaseling level; 2-2 and 2-3 share an idea) and Puzzle of the Day
+   extras (streaks, a past-days list).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
-4 cores; the fast test `twistCheck.test.js` says so).
+4 cores; the fast test `twistCheck.test.js` says so) and
+`node tools/par-table.js` (a few minutes; `potd.test.js` says so).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
 the Script property `READ_KEY`; then sessions can fetch events with
@@ -172,7 +171,7 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     place, cached fold mappings, `reachField`; f3-locks key proof via
     `relaxedFloors` (1.4.1) (PR 69)
   - [ ] 9c Balance from telemetry, whenever playtest data arrives
-- [ ] **2.0 Level editor and Puzzle mode** (roadmap Stage 2)
+- [x] **2.0 Level editor and Puzzle mode** (roadmap Stage 2)
   - [x] D0 Design round (docs/08-roadmap.md "2.0 design (D0)") (PR 70)
   - [x] L1 `core/level.js`: model, `levelSetup`, lint, level codes
     (encode, strict decode), tests; no UI (PR 71)
@@ -184,28 +183,9 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     (1.6.0) (PR 73)
   - [x] L4 Puzzle mode: Puzzles screen, stars in meta, 12 campaign
     levels proven in tests (1.7.0) (PR 74)
-  - [ ] L5 Puzzle of the Day with the par table; release 2.0.0
+  - [x] L5 Puzzle of the Day with the par table; release 2.0.0 (PR 75)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 72: L2 level editor screen (1.5.0)
-- Title row "Level editor": `ui/editor.js` draws the level with the game
-  renderer (drafts too, via `core/editor.js` `previewBoard` and
-  `level.js` `levelBoard`), 18 tools (44px, glyph and label, pressed
-  state marked), paint by tap, drag (one undo step per stroke) and
-  keyboard (cursor, map letters, Space/Enter, Z/Y, T), undo/redo (50),
-  Size, Charges, Spirit and title, lint in words (⚠/✓).
-- Painting never refuses: the latest paint wins (a creature on a wall
-  makes it floor; a wall under a creature clears it); one player; tap
-  again cycles plate/gate links or removes. Edits clear the proof.
-- `ui/levelStore.js`: autosave to `foldwork.levels` (cap 50; codes, or
-  the level object for drafts that don't lint). Test play is the floor
-  screen with `params.level`: no run touched, quiet telemetry, ends
-  back in the editor with its undo history.
-- Tests `editor.test.js` (16); layout audit covers the editor screens;
-  checked in Chromium at 360x740, 740x360 and 1280x720. Full suite 734
-  passed. Decisions: OPEN-QUESTIONS "Level editor details".
-- Changelog 1.5.0.
 
 ### PR 73: L3 prove and share (1.6.0)
 - `core/prove.js` (pure): `proveLevel` (editor caps 40000 / 40, the
@@ -245,3 +225,17 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   list and a puzzle floor; a 1-1 win checked in Chromium at 360x740.
   Full suite 781 passed. Decisions: OPEN-QUESTIONS "Puzzle mode details".
   Changelog 1.7.0.
+
+### PR 75: L5 Puzzle of the Day (2.0.0)
+- `core/potd.js` (pure): the pool is every floor 1-8 template variant a
+  level can hold × every spirit with a par in `core/parTable.js`
+  (generated by `tools/par-table.js`, `PAR_CAPS` 100000 / 40); the day's
+  pick comes from the `potd-<date>` stream (UTC).
+- Title row "Puzzle of the Day" after Daily Seed (date, spirit, stars);
+  a "Today" section on the Puzzles screen; plays in Puzzle mode
+  (`params.puzzle: 'potd'`, `date`) with the spirit's HP and rules, stars
+  as the campaign's.
+- Tests `potd.test.js`: the table covers exactly the pool, picks are
+  stable and vary, a sample of days re-proves to the table's pars.
+  Decisions: OPEN-QUESTIONS "Puzzle of the Day details". Changelog
+  2.0.0: Foldwork 2.0 complete.

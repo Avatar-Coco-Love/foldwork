@@ -12,6 +12,7 @@
 //                   enemy, floors, a feature) bumps m and resets p to 0
 //                   (1.1.0); any other PR (fixes, balance, polish, docs)
 //                   bumps p (1.0.1). 2.0.0 is the roadmap's 2.0 headline.
+//   2.<m>.<p>       after 2.0.0 (PR 75), the same rule as 1.x.
 //
 // An entry: { version, date: 'YYYY-MM-DD', pr, title, notes: [string] }.
 // Notes are for players: short, plain, what changed for them.
@@ -19,6 +20,15 @@
 // tests/offline.test.js checks).
 
 export const CHANGELOG = Object.freeze([
+  {
+    version: '2.0.0', date: '2026-11-30', pr: 75,
+    title: 'Foldwork 2.0: Puzzle of the Day',
+    notes: [
+      'New on the title: Puzzle of the Day. One floor from the game with a spirit, the same for everyone, new each day, with three stars to earn against its par.',
+      'With the Level editor, Prove & share and the 12-puzzle campaign, that completes Foldwork 2.0.',
+      'The Puzzles screen shows today\'s puzzle above the campaign.',
+    ],
+  },
   {
     version: '1.7.0', date: '2026-11-30', pr: 74,
     title: 'Puzzle mode',
