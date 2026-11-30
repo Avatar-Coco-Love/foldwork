@@ -4,6 +4,29 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Level editor design (D0, PR 70, 2026-11-30, Claude's choice (creative
+  lead)): the 2.0 design, written up in docs/08-roadmap.md "2.0 design
+  (D0)". The choices:
+  - **Level model:** 4-7 by 4-7 cells, each a height 1-3, a top tile, an
+    optional key and creature; charges 0-9 and an optional spirit; no
+    Great Crane and no relics (the boss is arena-only; relics are run
+    content). A short title from a fixed character set, so links never
+    carry arbitrary text.
+  - **Codes store the proof line**: a level opens by replaying it
+    (instant on a phone) instead of re-solving; it is also the par and
+    the hint source. Prefix `FL-`, the save codes' alphabet and CRC.
+  - **Saved levels capped at 50** in `localStorage` (about 15 KB).
+  - **Proofs run in the hint worker** with 40000 states / 40 turns
+    (the floor proofs' caps); capped means not shareable.
+  - **Stars:** cleared, folds ≤ par, turns ≤ par (both pars from the
+    proof line). No "no damage" star: not every level has a clean line.
+  - **Puzzle of the Day** reuses the 114 proven template variants with
+    a date-picked spirit and a precomputed par table, so it needs no new
+    authoring and no runtime solve.
+  - **Campaign:** 12 hand-made levels in 2.0, chapters of 6, linear.
+  - **Order:** L1 model and codes, L2 editor, L3 prove and share, L4
+    Puzzle mode, L5 Puzzle of the Day and 2.0.0. New-to-play chunks bump
+    the minor version until 2.0.0 (L2 1.5.0, L3 1.6.0, L4 1.7.0).
 - Checked twists (E4, PR 68, 2026-11-30, Claude's choice (creative
   lead)): how Swarm and Foil are checked and applied.
   - **Proven up front, not at floor start.** A failed 3000-state search

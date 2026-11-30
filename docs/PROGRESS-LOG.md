@@ -3,6 +3,20 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 67: E3 endless records (1.3.0)
+- `core/stats.js` `recordEndless` (main.js `endRun` on an endless end):
+  no run, win or loss; floors, fold kills and Cranes since the win join
+  the totals; `stats.endless { runs, deepest }` and each spirit's
+  `deepest { loop, floor }`; the end is listed in Recent runs (record
+  outcome `endless`, `RECORD_OUTCOMES`). `deeper(a, b)` compares loop
+  then floor.
+- Stats & History: "Endless runs" in Totals, an Endless section
+  (deepest, spirit, twists, date), the per-spirit deepest. Checked in
+  Chromium at 320x568.
+- Telemetry: `run.end` dv 2 with `endless { loop, floor, twists }`;
+  Privacy page line. Decisions: OPEN-QUESTIONS "Endless records".
+- Changelog 1.3.0.
+
 ### PR 66: E2 endless twists (1.2.0)
 - `core/twists.js`: `TWIST_DEFS` (Brittle Paper, No Rest, Glass Heart,
   Lean Offers, Sharp Teeth, Quiet Spirits) with hooks `gain`, `rules`,

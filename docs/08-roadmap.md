@@ -272,6 +272,106 @@ makes content the game doesn't have to author.
   ("LOGIC_VERSION policy"); levels stay in `localStorage` as codes
   ("Storage for levels and replays").
 
+### 2.0 design (D0)
+Designed in D0 (PR 70, OPEN-QUESTIONS "Level editor design", Claude's
+choice as creative lead). Everything reuses the floor engine: a level
+becomes `createFloorState` options, plays on the floor screen, and is
+proven by the same solver.
+
+**The level.** Plain data (`core/level.js`):
+`{ w, h, cells, charges, spirit, title, line }`.
+- Size 4-7 by 4-7 (the roguelike uses 5-7 square). Each cell has a
+  **height** 1-3 (paper thickness; lower layers are plain floor, as
+  `thick()` builds them), a top **tile** (floor, wall, void, lock,
+  exit, plate 1-3, gate a-c), an optional **key** and an optional
+  **creature**: the player (exactly one), Scrap Mite, Paper Wasp, Card
+  Brute, Creaseling, Lockjaw, Spore Bloom. No Great Crane (its arenas
+  and phases are boss-only) and no relics.
+- `charges` 0-9; `spirit` none or any spirit (its rules and HP apply,
+  so a Frog level is proven with diagonals).
+- `title`: up to 20 characters from A-Z, 0-9, space and `-'!?.,`
+  (6 bits each; nothing else can be typed, and it is shown as text).
+- `line`: the proof's winning line (replay codes), stored so a level
+  opens instantly: replaying it is the check, and it gives the par and
+  the Hint button's source.
+- Lint (blocks proving, says why in words): one player, at least one
+  exit, every gate's plate exists, the player not on a hole, a creature
+  only on footing.
+
+**Level codes.** `FL-` then the save codes' Crockford base32 in groups
+of four, same forgiving reading and CRC-10. Bits: version 4 |
+LOGIC_VERSION 6 | w-4 2 | h-4 2 | charges 4 | spirit 3 | title length 5,
+6 per character | per cell, row-major: 1 bit plain (height 1 floor,
+nothing on it), else height 2, tile 4, key 1, creature 3 | line length
+6, then per action 3 bits (move ×4, wait, fold, undo) and a fold adds
+axis 2 (v, h and the two diagonals), index 4, side 1 | CRC 10. A typical 6x6 level with a 15-step
+line is about 60 characters; the cap (7x7, all cells special, 60
+actions, 20-character title) is about 200. Links: `?level=CODE`.
+Decoding is strict (bounds, CRC, lint): a bad code says "This level
+code doesn't read" and never half-loads.
+
+**Versions.** A code made under an older LOGIC_VERSION is re-proven on
+load (OPEN-QUESTIONS "LOGIC_VERSION policy"): the stored line is
+replayed first; if it no longer wins, the solver runs (editor caps, in
+the worker); winnable plays with the new par, else "Made for an older
+version of Foldwork".
+
+**The editor screen** (title row "Level editor"). Phone portrait first:
+the board on top (the game renderer), a tool palette below, a bar at
+the bottom.
+- Tools (buttons at least 44px, icon and label, never colour alone):
+  Floor, Wall, Void, Exit, Lock, Key, Plate (tap again cycles 1-3), Gate
+  (cycles a-c), Thicker, Thinner, Player, the six enemies, Eraser (back
+  to height-1 floor).
+- Mouse and touch: tap or click a cell to paint; a drag paints every
+  cell it crosses (Pointer Events). Keyboard: arrows move a cell cursor,
+  the map letters pick tools (`. # o E L k 1 a @ m W B C J S`, `+`/`-`
+  for height, `x` eraser), Space or Enter paints, `Z`/`Y` undo/redo
+  (50 steps), `T` test-plays.
+- Bar: Size (w, h), Charges, Spirit, Test play, Prove & share, Menu.
+  Test play opens the level on the floor screen (not part of a run);
+  Back returns to the editor with the level as it was.
+- Saved levels: up to **50** codes in `localStorage`
+  (`foldwork.levels`, about 15 KB at the cap), listed with title, size
+  and whether proven. Editing a proven level clears its proof.
+
+**Solver-gated sharing.** Prove & share runs `solve` in the hint worker
+(module worker, off the main thread) with the editor caps (40000
+states, 40 turns, the level's own HP and spirit rules), with a progress
+note and Cancel. Won: the line is stored, the par shown, and Share /
+Copy code appear. Capped: "Too big for the solver: try fewer pieces or a
+smaller board" (a level the solver can't prove can't be shared).
+Unsolvable: "No way to win yet". Only proven levels get a code to share
+(an unproven one can still be saved and test-played).
+
+**Puzzle mode** (title row "Puzzles"), outside the roguelike: no
+relics, no run HP, no scraps.
+- **Stars** per level, from the proof line's pars: ★ cleared, ★ in no
+  more folds than par, ★ in no more turns than par. Best stars per level
+  in meta (`meta.puzzles`, keyed by level code hash).
+- **Campaign:** hand-made levels in `core/puzzles.js` as level codes,
+  in chapters of 6; each level opens the next. 2.0 ships 12 (two
+  chapters: folding and keys, then enemies), each proven in the tests
+  with its stored line and a fair opening.
+- **Puzzle of the Day:** one of the 114 proven template variants, picked
+  by date (`potd-<YYYY-MM-DD>` stream), with no relics, the spirit
+  picked by the same stream (any, not just unlocked ones), and pars from
+  a precomputed table (`core/parTable.js`, built by a tool like
+  `twist-table.js`). The same puzzle on every device, beside the daily
+  run on the title.
+- Levels from links play in Puzzle mode too (stars kept the same way).
+
+**PR chunks** (PROGRESS.md):
+- L1 `core/level.js`: model, `levelSetup`, lint, level codes (encode,
+  strict decode), tests. No UI.
+- L2 Editor screen: palette, paint (mouse, touch, keyboard), undo/redo,
+  size, charges, spirit, saved levels (cap 50), Test play.
+- L3 Prove & share: worker proof with progress and Cancel, par, share
+  link and copy, `?level=` links, re-prove on a newer LOGIC_VERSION.
+- L4 Puzzle mode: Puzzles screen, stars in meta, the first 12 campaign
+  levels (proven in tests).
+- L5 Puzzle of the Day with the par table; the 2.0.0 release.
+
 ## Stage 3 — Materials and acts
 A run becomes three acts, each on a material that changes the fold
 rules. Data-driven: material rules are entries like tile defs and the

@@ -20,6 +20,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.4.2', date: '2026-11-30', pr: 70,
+    title: 'Plans for 2.0',
+    notes: [
+      'No change to play. The plan for Foldwork 2.0 is set: a level editor, levels you can share as links once the solver proves them winnable, and a Puzzle mode with stars and a Puzzle of the Day.',
+    ],
+  },
+  {
     version: '1.4.1', date: '2026-11-30', pr: 69,
     title: 'Faster hints',
     notes: [
