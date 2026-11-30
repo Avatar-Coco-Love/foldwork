@@ -19,7 +19,7 @@ Status: draft based on decisions made so far. Items marked **[OPEN]** await desi
 | Gate | Blocks movement unless a plate with the same link is pressed. Updates in the environment step; can't close on a creature. |
 | Exit | Reaching it ends the floor. May be locked behind a door or plate. |
 
-Later (not v1): Ink hazards, Mirror tiles.
+Later (not v1): Ink and Tack tiles (2.x, designed in D1: `08-roadmap.md` "2.x content (D1)"; they replace the old mirror-tile idea).
 
 ## Layers (overlap rule)
 - A fold stacks tiles from the folded half onto the stationary half. Each cell can hold multiple layers.
