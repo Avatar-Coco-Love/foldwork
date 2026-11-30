@@ -16,7 +16,7 @@
 // index.html and src/main.js. `node tools/shell-files.js` prints it;
 // tests/offline.test.js fails when it's out of date.
 
-const VERSION = '1.4.3';
+const VERSION = '1.5.0';
 const CACHE_PREFIX = 'foldwork-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -36,6 +36,7 @@ const SHELL = [
   'src/core/codeBits.js',
   'src/core/creatures.js',
   'src/core/daily.js',
+  'src/core/editor.js',
   'src/core/endless.js',
   'src/core/twists.js',
   'src/core/twistCheck.js',
@@ -48,6 +49,7 @@ const SHELL = [
   'src/core/hintLine.js',
   'src/core/hints.js',
   'src/core/layouts.js',
+  'src/core/level.js',
   'src/core/maps.js',
   'src/core/meta.js',
   'src/core/relics.js',
@@ -81,6 +83,7 @@ const SHELL = [
   'src/ui/appManifest.js',
   'src/ui/backButton.js',
   'src/ui/dom.js',
+  'src/ui/editor.js',
   'src/ui/feedback.js',
   'src/ui/foldGesture.js',
   'src/ui/fpsMeter.js',
@@ -89,6 +92,7 @@ const SHELL = [
   'src/ui/hintWorker.js',
   'src/ui/hud.js',
   'src/ui/input.js',
+  'src/ui/levelStore.js',
   'src/ui/metaStore.js',
   'src/ui/moveInput.js',
   'src/ui/privacy.js',

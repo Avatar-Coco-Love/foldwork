@@ -81,7 +81,7 @@ function createRelicTray() {
 }
 
 export function createHud(root, {
-  floor, lastFloor = null, loop = 1, onMenu, onUndo, onCancel, onWait, onHint = null, onConfirmFold = null, onPocket = null,
+  floor, lastFloor = null, loop = 1, label = null, onMenu, onUndo, onCancel, onWait, onHint = null, onConfirmFold = null, onPocket = null,
   onReserve = null,
 }) {
   const hp = createMeter('hud-hp', HEART, 'HP');
@@ -94,8 +94,9 @@ export function createHud(root, {
       el('span', {
         class: 'hud-floor',
         // Endless loops (core/endless.js) read "Loop 2 · Floor 3".
-        text: loop > 1 ? `Loop ${loop} · Floor ${floor}` : (lastFloor ? `Floor ${floor}/${lastFloor}` : `Floor ${floor}`),
-        'aria-label': `${loop > 1 ? `Loop ${loop}, ` : ''}${lastFloor ? `Floor ${floor} of ${lastFloor}` : `Floor ${floor}`}`,
+        // `label` replaces it outside a run (a level's "Test play").
+        text: label || (loop > 1 ? `Loop ${loop} · Floor ${floor}` : (lastFloor ? `Floor ${floor}/${lastFloor}` : `Floor ${floor}`)),
+        'aria-label': label || `${loop > 1 ? `Loop ${loop}, ` : ''}${lastFloor ? `Floor ${floor} of ${lastFloor}` : `Floor ${floor}`}`,
       }),
       hp.node,
       charges.node,
