@@ -16,15 +16,12 @@ first; search it, don't read it whole).
 Foldwork 2.0.0: endless, the level editor, Puzzle mode and the Puzzle of
 the Day are done (roadmap Stage 2 complete). Releases are now `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **Health check** (Claude's own, due after the 2.0 push): docs trim
-   (PROGRESS, CONVENTIONS, roadmap "2.0 design" marked shipped),
-   `ui/screens.js` size (the floor screen's level/puzzle branches could
-   move to their own module), a layout and accessibility pass over the
-   2.0 screens, test-suite time.
-2. **D1 design round for 2.x** (docs/08-roadmap.md "Suggested order":
+1. **D1 design round for 2.x** (docs/08-roadmap.md "Suggested order":
    new tiles, relics, enemies), including campaign chapter 3 (a
    Creaseling level; 2-2 and 2-3 share an idea) and Puzzle of the Day
-   extras (streaks, a past-days list).
+   extras (streaks, a past-days list). Output: a spec section in the
+   roadmap and PR-sized chunks here.
+2. The first chunk D1 picks.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -43,168 +40,24 @@ back online: it should reach the Sheet's `feedback` tab). These are the
 "waiting on the user" rows of the 1.0 checklist; none holds a release.
 
 ## Phase checklist
-Larger phases are split into PR-sized chunks so each conversation stays small.
+Done phases are one line each; their full PR-by-PR checklist is archived
+at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 
-- [x] **Phase 0** — Scaffolding (PR 1)
-- [x] **Phase 1** — Board and folding core
-  - [x] 1a Fold logic + tests (`core/fold.js`) (PR 2)
-  - [x] 1b Drag-to-fold input + live preview (pointer + keyboard, `ui/input.js`) (PR 3)
-  - [x] 1c Fold animation + reduced-motion / speed setting (`render/fx.js`) (PR 4)
-- [x] **Phase 2** — Player, turns, combat
-  - [x] 2a Turn engine + event list, player move/bump/wait/HP (PR 5)
-  - [x] 2b Scrap Mite AI, pin/strand/void-drop, event playback (PR 6)
-- [x] **Phase 3** — Puzzle tiles, floors 1–3, tutorial hints, solver v1
-  - [x] 3a Keys, locks, plates, exit tiles (PR 7)
-  - [x] 3b Solver v1 + floor templates F1–3 + hints + telemetry (PR 8)
-- [x] **Phase 4** — Run structure, relics (12+), spirits
-  - [x] 4a Run state, floor progression, relic hooks + fold relics (PR 9)
-  - [x] 4b Relic offers screen, defense + utility relics (PR 10)
-  - [x] 4c Spirits (Fox, Frog, Turtle) + spirit select, diagonal creases (PR 11)
-- [x] **Phase 5** — Full enemy roster, floors 4–8
-  - [x] 5a Paper Wasp + Card Brute, Wax Coat, F2/F3 templates (PR 12)
-  - [x] 5b Creaseling + F4 templates (PR 13)
-  - [x] 5c Lockjaw + Spore Bloom, F6/F7 templates (PR 14)
-  - [x] 5d Floors 5 and 8 (mixes) (PR 15)
-- [x] **Playtest round 1** — fixes from the first playtests (user's
-  priority, before 6b; decisions in OPEN-QUESTIONS "Playtest round 1")
-  - [x] P1 Save and continue runs, Share button on the title (PR 19)
-  - [x] P2 Restart Floor, Hint button (nudge, next step, can't-win notice) (PR 20)
-  - [x] P3 Menus: title with icon corners (Share, Back to Projects),
-    Settings screen (options move off the title), pause menu from the HUD,
-    share-sheet fix (OPEN-QUESTIONS "Menu redesign") (PR 21)
-  - [x] P3 follow-up: phone/browser Back button = in-game Back (PR 22)
-  - [x] P4a Fold history: numbered crease marks, optional tap-to-confirm
-    folds (a Settings row) (PR 23)
-  - [x] P4b Fold history: list (pause menu) with peek and rewind (PR 24)
-  - [x] P5 Lockjaw bite warning + tip rewrite; HP economy (rest heals 2,
-    +1 HP for a floor cleared without damage); re-prove every floor (PR 25)
-  - [x] P6 Save code (move a run between devices, in Settings > Data),
-    Challenge-a-friend link (PR 26)
-- [x] **Phase 6** — Great Crane boss, run summary
-  - [x] 6a Great Crane phase 1, telegraphed crease, floor 9 arena
-    - [x] core rules: crane def, aimed strip crease, swat, drop, flee (PR 17)
-    - [x] arena template, stored-line proof, run to floor 9, telegraph render (PR 18)
-  - [x] 6b Crane phases 2–3 (minions, double creases, shrinking arena) (PR 27)
-  - [x] 6c Run summary and win/lose flow through the boss (PR 28)
-- [x] **Phase 7** — Meta-progression, daily seed, persistence
-  - [x] 7a Paper scraps: earned per run, shown on the summary, banked in
-    meta (PR 29)
-  - [x] 7b Unlocks shop: relics, spirits (Frog, Turtle), palettes; title
-    Unlocks row (PR 30)
-  - [x] 7c Remaining relics (9, to 24 total) with rarities and unlock
-    flags (PR 31)
-  - [x] 7d Daily seed mode (same run on every device) + title row (PR 32)
-  - [x] 7e Stats & History screen; Settings > Data Reset progress;
-    unlock/daily telemetry (PR 33)
-- [x] **Phase 8** — Audio and polish
-  - [x] 8a Audio engine, sound effects, Settings > Audio (PR 34)
-  - [x] 8b Generative ambient loop (music bus) (PR 35)
-  - [x] 8c Playtest round 2 fixes: lifting a flap (refolding a crease
-    unfolds it), Wasp sees a player standing higher, HUD top no longer
-    slides under the address bar (PR 36)
-  - [x] 8d Visual polish: paper grain, shadows, fold polish, screen shake
-    (PR 37)
-  - [x] 8e Alignment audit (phone, tablet, desktop, both orientations)
-    and the accessibility checklist (PR 38)
-  - [x] 8f Version from a changelog, What's New page, audible ambient
-    loop (PR 39)
-  - [x] 8g Restore default settings (audio, or all) (PR 40)
-- [ ] **Phase 9** — Playtesting, balance, manifest
-  - [x] 9a Hint search with diagonal creases (playtest: F8 with the Frog)
-    (PR 41)
-  - [x] 9b Telemetry live: Google Sheets collector, collection on (PR 42)
-  - [ ] 9c Balance from telemetry (`tools/replay-check.js`)
-  - [x] 9d Great Crane: lift tags, fresh sheet each phase, relic row
-    under the meters (PR 45; more arena templates wait on playtests)
-  - [x] 9e Home-screen manifest (icons drawn in code) (PR 43)
-  - [x] 9f Performance and cross-device pass (PR 44; real-device check
-    open, see Next up)
-  - [x] Roadmap beyond Phase 9 (`docs/08-roadmap.md`), offline play made
-    a requirement (PR 46)
-  - [x] Workflow housekeeping: smaller start-up docs, `test:fast`, CI
-    (PR 48)
-  - [x] 9g Frog-proof and fair floors (decided 2026-10-18: prove with
-    diagonals): `needs` proofs allow diagonal creases; retrofit
-    `f5-press`, `f3-ferry`, `f4-gatehouse`; re-prove every floor; replay
-    the logged losses on `f3-vault`, `f4-relay`, `f6-twin` and soften their
-    openings (no hit before the first real choice); "New layout" tag on
-    first sight and "Layouts found: n / total" in Stats (PR 53)
-  - [x] 9h Template depth: 4 per floor on F1-8 (32 total), existing
-    pieces only, each proven with diagonals
-    - [x] 9h1 F7 +3, F6 +2 (PR 54)
-    - [x] 9h2 F1 +3, F2 +2 (PR 55)
-    - [x] 9h3 F3 +1, F4 +2, F5 +2 (PR 56)
-    - [x] 9h4 F8 +2, 3 new Great Crane arenas (stored lines) (PR 57)
-  - [x] 9i Offline play: service worker for the app shell; queued play
-    data sent once back online (no beacon while offline, larger queue,
-    trim low-value events first, flush on focus) (PR 47)
-  - [x] 9j Send Feedback / Report a Bug (same collector and offline
-    queue, privacy note), Privacy page in Settings (PR 52)
-  - [x] 9k 1.0 checklist, then launch: 1.0.0 (PR 63; user-only checks
-    wait on the checklist, docs/08-roadmap.md "1.0 checklist")
-- [x] **Content push** (2026-10-18, user's choices; OPEN-QUESTIONS
-  "Content push"). Order: 9j (done, PR 52), 9g (done, PR 53), 9h1-9h4
-  above, then (endless's build moved to "1.x after launch", PR 64):
-  - [x] S0 Spirits design round: Crab and Heron chosen (OPEN-QUESTIONS
-    "New spirits") (PR 61)
-  - [x] S1 The Crab: lifting a flap is instant; every floor re-proven (PR 61)
-  - [x] S2 The Heron: pins deal 1 damage (Pocket Fold broke lessons:
-    OPEN-QUESTIONS "Heron rework") (PR 62)
-  - [x] E0 Endless design round: the twist list and the curve past
-    floor 9 (OPEN-QUESTIONS "Endless design"), with the post-1.0
-    direction round (PR 64)
-- [ ] **1.x after launch** (OPEN-QUESTIONS "Post-1.0 direction";
-  docs/08-roadmap.md "After 1.0: the plan")
-  - [x] E1 Endless loops: Keep folding after the Crane, loop template
-    window, Crane arena rotation, HUD loop label, endless summary and
-    scraps, save and save code (1.1.0) (PR 65)
-  - [x] E2 Twists: `TWIST_DEFS` with the six safe twists, the twist
-    screen at each loop (1 of 3, or End here), +2 scraps per floor per
-    twist, twists in the HUD, Relics page and save code (1.2.0) (PR 66)
-  - [x] E3 Endless records: deepest loop and floor in Stats & History
-    (overall, per spirit); `run.end` `endless` field (dv bump), Privacy
-    page line (1.3.0) (PR 67)
-  - [x] E4 Checked twists: Swarm and Foil, solver-checked per floor
-    ahead of time (`core/twistTable.js`; off where they'd leave no clean
-    win, HUD says so) (1.4.0) (PR 68)
-  - [x] H1 Solver speed: `act` scratch, fold checked once and applied in
-    place, cached fold mappings, `reachField`; f3-locks key proof via
-    `relaxedFloors` (1.4.1) (PR 69)
-  - [ ] 9c Balance from telemetry, whenever playtest data arrives
-- [x] **2.0 Level editor and Puzzle mode** (roadmap Stage 2)
-  - [x] D0 Design round (docs/08-roadmap.md "2.0 design (D0)") (PR 70)
-  - [x] L1 `core/level.js`: model, `levelSetup`, lint, level codes
-    (encode, strict decode), tests; no UI (PR 71)
-  - [x] L2 Editor screen: palette, paint (mouse, touch, keyboard),
-    undo/redo, size, charges, spirit, saved levels (cap 50), Test play
-    (1.5.0) (PR 72)
-  - [x] L3 Prove & share: worker proof (progress, Cancel), par, share
-    link and copy, `?level=` links, re-prove on a newer LOGIC_VERSION
-    (1.6.0) (PR 73)
-  - [x] L4 Puzzle mode: Puzzles screen, stars in meta, 12 campaign
-    levels proven in tests (1.7.0) (PR 74)
-  - [x] L5 Puzzle of the Day with the par table; release 2.0.0 (PR 75)
+- [x] **Phases 0-8** (PRs 1-40): scaffolding, folding, turns and combat,
+  puzzle tiles and solver, run structure and relics, the enemy roster and
+  floors 1-8, the Great Crane, meta-progression and daily seed, audio
+  and polish. **Playtest round 1** (PRs 19-26).
+- [ ] **Phase 9** — Playtesting, balance, manifest (PRs 41-63): all done
+  but **9c** Balance from telemetry (`tools/replay-check.js`), which waits
+  on playtest data. 1.0.0 shipped in PR 63.
+- [x] **Content push** (PRs 52-64): template depth, Crab and Heron, the
+  endless design round.
+- [x] **1.x after launch** (PRs 65-69): endless E1-E4, solver speed H1.
+- [x] **2.0 Level editor and Puzzle mode** (PRs 70-75): D0, L1-L5;
+  2.0.0 shipped in PR 75.
+- [x] **H2 Health check** after 2.0 (PR 76).
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 73: L3 prove and share (1.6.0)
-- `core/prove.js` (pure): `proveLevel` (editor caps 40000 / 40, the
-  level's own HP and rules; a line is kept only if it survives its code
-  and `checkLine` wins), `levelStatus` (ready, re-stamped older line,
-  needs a proof, bad, newer), the failure words, `proveMessage` (the
-  worker's handler). `ui/proveWorker.js` + `ui/proveSearch.js`: module
-  worker with progress and Cancel. `solve` gained `onProgress`.
-- Editor: Prove & share (`P`; disabled in words while the level doesn't
-  lint), par, Share link / Copy code, "Open a code" in the menu, saved
-  proven levels re-checked on open.
-- `?level=CODE` links (`share.js` `readLevelLink`, `ui/levelLink.js`):
-  play on the floor screen's `params.shared` variant (par on win, Open in
-  editor); bad, newer and older-unwinnable codes say so in words.
-- Fix from L1: stray text no longer reads as "made by a newer version"
-  (`codeBits.js` `endsWithCrc`).
-- Tests `prove.test.js` (12); layout audit 836/836; checked in Chromium
-  at 360x740 and 1280x720. Full suite 744 passed. Decisions:
-  OPEN-QUESTIONS "Prove and share details". Changelog 1.6.0.
 
 ### PR 74: L4 Puzzle mode (1.7.0)
 - `core/puzzles.js` (pure): stars as three goals (`STAR`: cleared, folds
@@ -239,3 +92,19 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   stable and vary, a sample of days re-proves to the table's pars.
   Decisions: OPEN-QUESTIONS "Puzzle of the Day details". Changelog
   2.0.0: Foldwork 2.0 complete.
+
+### PR 76: H2 health check after 2.0 (2.0.1)
+- The floor screen moved out of `ui/screens.js` (2101 → 946 lines) into
+  `ui/floorScreen.js` (with `floorSetup`, the dev floors and `runPanel`);
+  `screens.js` exports the panels it shares (`settingsPanel`,
+  `saveCodePanel`, `challengePanel`, `cleanText`). `sw.js` SHELL lists
+  the new file. Unused imports dropped from both.
+- Docs: `PROGRESS.md` checklist collapsed to one line per done phase (the
+  full one is the last section of `PROGRESS-LOG.md`); `CONVENTIONS.md`
+  grouped under headings (no rule dropped); roadmap marks Stage 2 shipped.
+- Checks: layout audit 968/968 clean (every 2.0 screen included); an
+  accessibility probe of Puzzles, editor, puzzle and Puzzle of the Day
+  floors found every control named (editor tool canvases are
+  `aria-hidden` beside their labels). Full suite 784 passed in 74 s on 4
+  cores (slowest: `f4-relay` proof 12 s): no speed work needed.
+  Changelog 2.0.1.

@@ -1,0 +1,1167 @@
+// The floor screen: a run floor, a dev floor, a level's test play, a
+// shared level or a puzzle. Registered with the router in main.js.
+
+import { el } from './dom.js';
+import { createHud } from './hud.js';
+import { createFoldInput } from './input.js';
+import { dirToward } from './moveInput.js';
+import {
+  buildFoldPreview, slidePreview, scoutPreview, bossForecast, buildHintMark, buildCreaseMarks,
+} from '../render/preview.js';
+import { createFxPlayer } from '../render/fx.js';
+import { createPlayback, buildClips } from '../render/playback.js';
+import {
+  createFloorState, defaultStart, act, canUndo, canTakeBack, foldCheck, playerOf, PLAYER_ID, DEFAULT_FOLD_CHARGES,
+} from '../core/turn.js';
+import { scatterEnemies } from '../core/enemies.js';
+import { CREATURE_DEFS } from '../core/creatures.js';
+import { whatsNewPanel } from './whatsNew.js';
+import { feedbackPanel } from './feedback.js';
+import { privacyPanel } from './privacy.js';
+import { feedbackContext } from '../telemetry/feedback.js';
+import { createBoard, findCreature } from '../core/board.js';
+import { TILE } from '../core/tiles.js';
+import { parseMap, DEV_MAPS } from '../core/maps.js';
+import { templateFloors } from '../core/floors.js';
+import { atGate, beginLoop, loopFloor, loopOf, loopTwists } from '../core/endless.js';
+import { twistsOf, twistDef } from '../core/twists.js';
+import { applyCheckedTwists, CHECKED_TWISTS } from '../core/twistCheck.js';
+import { SCRAP_RATES } from '../core/scraps.js';
+import { floorSetupFor, finishFloor, addHints } from '../core/run.js';
+import { encodeAction } from '../core/replay.js';
+import { foldsInEffect, foldText, rewindTo } from '../core/foldHistory.js';
+import { resumeFloor, savedHints } from '../core/save.js';
+import { lineKeys, nextStep } from '../core/hintLine.js';
+import { stateKey } from '../core/solver.js';
+import { createHintSearch } from './hintSearch.js';
+import { isCodeSeed } from '../core/saveCode.js';
+import { relicDef } from '../core/relics.js';
+import { runSummary } from '../core/summary.js';
+import { isBoss } from '../core/boss.js';
+import { moodFor } from '../audio/ambient.js';
+import { spiritDef } from '../core/spirits.js';
+import { hintDef, hintsFor } from '../core/hints.js';
+import { loadSeenHints, saveSeenHints } from './hintStore.js';
+import { createFloorRecorder } from '../telemetry/floorRecorder.js';
+import { createRng, fork, nextInt, chance } from '../core/rng.js';
+import { levelSetup, checkLine } from '../core/level.js';
+import { parText } from '../core/prove.js';
+import { editLevel } from './editor.js';
+import { puzzleEntry, nextCampaignEntry, playPuzzle } from './puzzles.js';
+import { starLines, starCount, starMarks, puzzleRecord, puzzleKey } from '../core/puzzles.js';
+import { settingsPanel, saveCodePanel, challengePanel, cleanText } from './screens.js';
+
+export const floorScreen = {
+  mount(root, ctx, routeParams) {
+    // A save to continue from (Continue Run) applies to this mount only:
+    // Retry and Next floor reuse params, and must start fresh. Restart
+    // Floor remounts with the floor's Hint count so far.
+    const { resume, restartHints, ...params } = routeParams;
+    const floorNo = params.floor || 1;
+    // A level's test play (`params.level`, the level editor) is outside any
+    // run: no run is started or touched, nothing is saved, no relics or
+    // scraps, and its telemetry goes nowhere. It ends back in the editor.
+    const testLevel = params.level || null;
+    // A shared level (a ?level= link, L3: ui/levelLink.js) plays the same
+    // way, but ends on Open in editor or the title instead.
+    const shared = !!(testLevel && params.shared);
+    // Puzzle mode (L4): a campaign level (`params.puzzle`, its id; L5:
+    // 'potd' with `params.date`, the Puzzle of the Day) or a
+    // shared one. A win earns stars against the proof's par
+    // (core/puzzles.js), kept in the meta.
+    const campaign = testLevel && params.puzzle ? puzzleEntry(params.puzzle, params.date) : null;
+    const puzzleMode = !!(campaign || shared);
+    if (testLevel) ctx = Object.create(ctx, { telemetry: { value: QUIET_TELEMETRY } });
+    else if (!ctx.run) ctx.startRun();
+    // A run on its loop screen (endless) that reaches a floor has begun it.
+    // (Only reached off the usual path: the loop screen begins loops. It
+    // takes the first twist offered, so the run can't stay on the gate.)
+    if (!testLevel && atGate(ctx.run)) ctx.run = beginLoop(ctx.run, loopTwists(ctx.run)[0] ?? null);
+    // A test play's stand-in run: the level's spirit (shown in the tray), no relics.
+    const run = testLevel ? { spirit: testLevel.spirit, relics: [], lastFloor: null, seed: null } : ctx.run;
+    const loop = loopOf(run);
+    const { setup: base, info } = floorSetup(floorNo, params, ctx.seed, loop);
+    // A template floor at the run's floor is part of the run: its result
+    // moves the run on. Dev floors get the run's relics and HP but leave
+    // the run alone.
+    const inRun = info.source === 'template' && run.floor === floorNo;
+    // Checked twists (endless, E4: Swarm, Foil) are on only where the
+    // floor was proven winnable with them (core/twistCheck.js).
+    // A level's setup already has its spirit's HP and rules (core/level.js).
+    const { setup, checked } = applyCheckedTwists(testLevel ? base : floorSetupFor(run, base), inRun ? twistsOf(run) : [], info);
+    let state = createFloorState(setup);
+    const floorStart = state; // the floor as it began (fold history rewinds from it)
+    // Run floors are saved after every action (core/save.js): the floor is
+    // rebuilt from the run seed and the accepted actions are replayed.
+    // Floors changed by dev overrides can't be rebuilt, so aren't saved.
+    const saving = inRun && !info.overrides;
+    let actionLog = [];
+    let restarted = false;
+    if (saving && resume) {
+      ({ state, actions: actionLog, restarted } = resumeFloor(resume, state, info));
+    }
+    // Continued from a save: the actions replayed first, so analysis can
+    // replay this session's log after them (floor.start and floor.end).
+    const resumeTag = actionLog.length ? { resumedFrom: actionLog.slice() } : {};
+    // Hint button presses on this floor, kept through Restart Floor and saves.
+    let hintCount = restartHints ?? (resume ? savedHints(resume, info) : 0);
+    let shownBoard = state.board; // what the renderer shows (lags during playback)
+    let newLayout = false; // tagged "New layout" until the first action (set once the HUD exists)
+    let preview = null;
+    let queued = null; // one action pressed during playback (docs/04 input buffer)
+
+    // Telemetry: the action log replays this floor exactly (core/replay.js),
+    // given the seed and the floor description in floor.start.
+    const recorder = createFloorRecorder();
+    const floorTag = {
+      floor: floorNo,
+      seed: ctx.seed,
+      source: info.source,
+      templateId: info.templateId || null,
+      variant: info.variant || null,
+      ...(info.loop ? { loop: info.loop } : {}), // endless loops (replays need only template and variant)
+      // What the floor started with, so replays rebuild it exactly.
+      loadout: {
+        spirit: run.spirit, relics: run.relics.slice(), hp: setup.hp, maxHp: setup.maxHp, landings: setup.landings,
+        rewinds: setup.rewinds,
+        ...(twistsOf(run).length ? { twists: twistsOf(run).slice() } : {}), // endless twists (core/twists.js)
+        ...(hasChecked(run) ? { checked } : {}), // which checked twists were on (core/twistCheck.js)
+      },
+      ...(info.overrides ? { overrides: info.overrides } : {}),
+    };
+    let reported = false;
+    ctx.telemetry.track('floor.start', {
+      ...floorTag,
+      map: info.map || null,
+      attempt: info.attempt ?? null,
+      checked: info.checked || null,
+      size: state.board.w,
+      charges: state.maxCharges,
+      enemies: setup.enemies.map((e) => ({ kind: e.kind, col: e.col, row: e.row })),
+      // Continued from a save: the actions replayed before this floor.end's
+      // log, or that the save no longer matched and the floor started over.
+      ...resumeTag,
+      ...(restarted ? { restarted: true } : {}),
+    });
+
+    function persist() {
+      if (!saving) return;
+      // A loss the Rewind Charm can still take back is saved as play goes
+      // on: the floor screen offers the charm again when it is continued.
+      if (state.status === 'playing' || canTakeBack(state)) {
+        ctx.saveRun({
+          floor: floorNo, templateId: info.templateId, variant: info.variant, actions: actionLog, hints: hintCount,
+        });
+        return;
+      }
+      // Decided the moment the action lands, not after playback, so closing
+      // the tab mid-animation can't undo a defeat (or lose a win).
+      ctx.run = addHints(finishFloor(run, state), floorNo, hintCount);
+      ctx.saveRun();
+    }
+
+    // Tutorial hints: one card at a time, each shown once per player.
+    const seenHints = loadSeenHints();
+    const hintQueue = [];
+    let hintShown = null;
+
+    // The ambient loop (8b): darker on the boss floor, its phrases seeded
+    // by the run seed and floor. Leaving the floor goes back to calm.
+    ctx.music.setMood(moodFor({ boss: setup.enemies.some(isBoss) }), `${ctx.seed}:${floorNo}`);
+
+    const canvas = ctx.renderer.canvas;
+    const fx = createFxPlayer({ onChange: () => ctx.renderer.invalidate() });
+    ctx.renderer.setFx(fx);
+    const playback = createPlayback({
+      fx,
+      show(b) {
+        shownBoard = b;
+        sync();
+      },
+      sound: (ids) => ctx.audio.playAll(ids),
+    });
+
+    // Crease marks for the folds still in effect, rebuilt when the log grows.
+    let creases = [];
+    let creasesFor = -1;
+    const sync = () => {
+      if (creasesFor !== actionLog.length) {
+        creasesFor = actionLog.length;
+        creases = buildCreaseMarks(state.board, foldsInEffect(actionLog));
+      }
+      ctx.renderer.setScene({
+        board: shownBoard, preview, hint: hintMark, creases, traps: state.traps, compass: !!state.rules.compass,
+      });
+      if (newLayout && actionLog.length) {
+        newLayout = false;
+        hud.setTag(null);
+      }
+      const me = playerOf(state);
+      hud.setHp(me ? me.hp : 0, me ? me.maxHp : CREATURE_DEFS.player.hp);
+      hud.setCharges(state.charges, state.maxCharges);
+      hud.setKeys(state.keys);
+      hud.setRelics(relicList);
+      hud.setUndoEnabled(canUndo(state));
+      hud.setFoldStatus(preview ? foldStatusText(preview) : null, !!preview && foldStatusWarns(preview));
+    };
+
+    // The tray shows the spirit first, then the relics, then endless twists.
+    const relicList = run.relics.map(relicDef);
+    if (run.spirit) {
+      const sp = spiritDef(run.spirit);
+      relicList.unshift({ id: `spirit-${sp.id}`, name: `${sp.name} (spirit)`, text: sp.perk, glyph: sp.glyph });
+    }
+    if (inRun) {
+      for (const t of twistsOf(run).map(twistDef)) {
+        const off = checked.off.includes(t.id);
+        relicList.push({ id: `twist-${t.id}`, name: `${t.name} (twist${off ? ', off this floor' : ''})`, text: t.text, glyph: t.glyph });
+      }
+    }
+    const hud = createHud(root, {
+      floor: floorNo,
+      // A shared level shows its title (else "Shared level").
+      label: testLevel ? levelLabel() : null,
+      lastFloor: inRun ? run.lastFloor : null,
+      loop: inRun ? loop : 1,
+      onMenu: () => openPause(),
+      onUndo: () => dispatch({ type: 'undo' }),
+      onWait: () => dispatch({ type: 'wait' }),
+      onCancel: () => input.cancel(),
+      // Quiet Spirits (an endless twist) turns the Hint button off.
+      onHint: state.rules.noHints ? null : () => askHint(),
+      onConfirmFold: () => input.confirmPending(),
+      onPocket: state.rules.pocket ? () => togglePocket() : null,
+      onReserve: (reserve) => ctx.renderer.setReserve(reserve),
+    });
+
+    // "New layout" (9g): a run floor whose template the player hasn't
+    // seen before is tagged until the first action.
+    newLayout = inRun && !!info.templateId && !!ctx.seeLayout?.(info.templateId);
+    // A checked twist that is off here says so in the same tag (E4).
+    const offText = checked.off.length ? `${checked.off.map((id) => twistDef(id).name).join(' and ')} off here` : null;
+    const tagText = [newLayout ? '✦ New layout' : null, offText].filter(Boolean).join(' · ');
+    if (tagText) {
+      newLayout = true; // cleared at the first action
+      hud.setTag(tagText);
+    }
+
+    // Pocket Fold: a mode, so a drag can fold one lane or a whole half.
+    let pocketMode = false;
+    function togglePocket() {
+      if (!state.rules.pocket || state.status !== 'playing') return;
+      pocketMode = !pocketMode;
+      input.cancel();
+      hud.setPocket(pocketMode);
+      hud.notify(pocketMode ? 'Pocket mode: a fold moves just the row or column you drag.' : 'Pocket mode off.', { info: true });
+    }
+
+    // Rewind Charm (once per run): back to before the latest action, from
+    // the pause menu or the defeat panel. No animation: the board is simply
+    // as it was.
+    function takeBack() {
+      if (playback.busy || !canTakeBack(state)) return;
+      if (input.active) input.cancel();
+      const result = act(state, { type: 'takeback' });
+      if (!result.ok) {
+        refuse(result.reason);
+        return;
+      }
+      recorder.action({ type: 'takeback' }, ctx.inputSource(), { ok: true, tookTurn: false });
+      ctx.telemetry.track('floor.takeback', { ...floorTag, turn: state.turn, lost: state.status === 'lost' });
+      state = result.state;
+      actionLog.push(encodeAction({ type: 'takeback' }));
+      persist();
+      shownBoard = state.board;
+      preview = null;
+      clearHelp();
+      hud.hideOutcome();
+      ctx.music.duck(false);
+      input.setEnabled(true);
+      sync();
+      hud.notify('Rewind Charm: your last turn is undone.', { info: true });
+    }
+
+    // A loss the charm can take back: ask before the run ends.
+    function offerTakeBack() {
+      const cause = state.outcome && state.outcome.cause;
+      hud.showOutcome({
+        title: 'Torn',
+        text: `${cause === 'fall' ? 'You fell through the paper.' : 'Out of HP.'} Your Rewind Charm can take that turn back (once per run).`,
+        actions: [
+          { label: 'Rewind that turn', primary: true, onclick: takeBack },
+          { label: 'Accept defeat', onclick: acceptDefeat },
+        ],
+      });
+    }
+
+    function acceptDefeat() {
+      state = { ...state, prev: null }; // the charm is no longer on offer
+      persist();
+      endFloor();
+    }
+
+    // Runs one action through the turn engine, then plays its events back.
+    // Logic is final before playback starts; input pressed meanwhile is
+    // buffered (one action, the latest wins) and runs when playback ends.
+    function dispatch(action) {
+      if (state.status !== 'playing') return;
+      if (playback.busy) {
+        queued = action;
+        return;
+      }
+      if (input.active) input.cancel(); // a held or dragged fold was for this board
+      const before = state;
+      const result = act(state, action, { snapshots: true });
+      const src = ctx.inputSource();
+      if (!result.ok) {
+        recorder.action(action, src, { ok: false, reason: result.reason });
+        refuse(result.reason);
+        return;
+      }
+      recorder.action(action, src, { ok: true, tookTurn: action.type !== 'undo' });
+      state = result.state;
+      actionLog.push(encodeAction(action));
+      persist();
+      preview = null;
+      clearHelp(); // a step shown was for the state before this action
+      announce(result.events);
+      queueHints({ type: 'events', events: result.events });
+      input.setBusy(true);
+      const endSfx = [];
+      playback.play(buildClips(before.board, result.events, ctx.motion(), endSfx), state.board, settle, endSfx);
+    }
+
+    function settle() {
+      input.setBusy(false);
+      sync();
+      if (state.status !== 'playing') {
+        queued = null;
+        endFloor();
+        return;
+      }
+      const next = queued;
+      queued = null;
+      if (next) dispatch(next);
+    }
+
+    function refuse(reason) {
+      queueHints({ type: 'refuse', reason });
+      const text = REFUSALS[reason];
+      if (text) hud.notify(text);
+      if (reason === 'no-charges' || reason === 'invalid-fold') {
+        fx.playShake({ reducedMotion: ctx.motion().reducedMotion });
+      }
+    }
+
+    // Short HUD notes for environment events (the board shows them too).
+    function announce(events) {
+      for (const ev of events) {
+        const text = NOTICES[ev.type] && NOTICES[ev.type](ev);
+        if (text) hud.notify(text, { info: true });
+      }
+    }
+
+    // Hints from a newer trigger replace the card on screen (and anything
+    // still queued): the latest one is about what just happened.
+    function queueHints(trigger) {
+      const ids = hintsFor(info.hints, trigger, seenHints, PLAYER_ID).filter((id) => id !== hintShown);
+      if (!ids.length) return;
+      if (hintShown && trigger.type !== 'start') dismissHint('replaced');
+      hintQueue.length = 0;
+      hintQueue.push(...ids);
+      showNextHint();
+    }
+
+    let hintShownAt = 0;
+    function dismissHint(by) {
+      ctx.telemetry.track('hint.dismiss', { ...floorTag, id: hintShown, by, ms: recorder.elapsed() - hintShownAt });
+      hud.hideHint();
+      hintShown = null;
+    }
+
+    function showNextHint() {
+      if (hintShown || !hintQueue.length) return;
+      const id = hintQueue.shift();
+      const def = hintDef(id);
+      hintShown = id;
+      helpCard = false; // the tutorial card takes the card's place
+      seenHints.add(id); // shown once, even if never dismissed
+      saveSeenHints(seenHints);
+      recorder.hintShown();
+      hintShownAt = recorder.elapsed();
+      ctx.telemetry.track('hint.show', { ...floorTag, id, turn: state.turn });
+      hud.showHint({
+        title: def.title,
+        text: def.text,
+        onDismiss() {
+          dismissHint('player');
+          showNextHint();
+        },
+      });
+    }
+
+    // Hint button (OPEN-QUESTIONS "Playtest round 1"): free and unlimited,
+    // one level more per press. First the floor's written tip, then the
+    // next step of a winning line from here (searched in a worker, and
+    // reused while the player follows it), or word that the floor can't be
+    // won from here. The boss floor is too big to search: tip only.
+    const canSearch = info.search !== false;
+    const search = createHintSearch();
+    let hintLevel = 0; // highest level shown: 1 tip, 2 steps
+    let line = null; // { keys, actions, clean }: the last line found
+    let job = null; // { key, result, promise }: the latest search
+    let hintMark = null; // the next step drawn on the board
+    let helpCard = false; // the hint card shows a Hint button answer
+    let gone = false;
+
+    function askHint() {
+      if (state.status !== 'playing') return;
+      hintCount += 1;
+      persist();
+      const level = hintLevel === 0 && info.tip ? 1 : 2;
+      hintLevel = Math.max(hintLevel, level);
+      ctx.telemetry.track('hint.ask', { ...floorTag, level, count: hintCount, turn: state.turn });
+      if (level === 1) {
+        showHelp('Hint', info.tip, canSearch ? [{ label: 'Next step', onclick: askHint }] : []);
+        if (canSearch) startSearch(); // ready by the time they ask for a step
+      } else if (!canSearch) {
+        showHelp('Hint', `${info.tip || ''} This floor is too big for step-by-step hints.`.trim());
+      } else {
+        showStep();
+      }
+    }
+
+    function startSearch() {
+      const key = stateKey(state);
+      if (job && job.key === key) return job;
+      const from = state;
+      const j = { key, result: null, promise: null };
+      j.promise = search.search({ ...from, undo: null }).then((result) => {
+        if (!result) return null;
+        j.result = result;
+        if (result.status === 'line') line = { keys: lineKeys(from, result.actions), actions: result.actions, clean: result.clean };
+        return result;
+      });
+      job = j;
+      return j;
+    }
+
+    function showStep() {
+      if (showLineStep()) return;
+      const j = startSearch();
+      if (j.result) {
+        showOutcomeOf(j.result);
+        return;
+      }
+      showHelp('Next step', 'Working it out…');
+      j.promise.then((result) => {
+        // Dropped if the player acted (or left) meanwhile.
+        if (!result || gone || job !== j || stateKey(state) !== j.key) return;
+        showOutcomeOf(result);
+      });
+    }
+
+    /** Shows the next step of the known line, if the player is on it. */
+    function showLineStep() {
+      const step = nextStep(line, state);
+      if (!step) return false;
+      hintMark = buildHintMark(state.board, step);
+      const cost = line.clean ? '' : ' Every winning line from here costs HP.';
+      showHelp('Next step', `${STEP_TEXT[step.type](step)}${cost}`);
+      sync();
+      return true;
+    }
+
+    function showOutcomeOf(result) {
+      if (result.status === 'line' && showLineStep()) return;
+      const actions = [{ label: 'Restart floor', onclick: confirmRestart }];
+      if (canUndo(state)) actions.unshift({ label: 'Undo', onclick: () => dispatch({ type: 'undo' }) });
+      showHelp('Hint', result.status === 'stuck'
+        ? 'This floor can\'t be won from here.'
+        : 'The search gave up before finding a winning line. There may still be one; Undo or Restart Floor gives it an easier start.', actions);
+    }
+
+    function showHelp(title, text, actions = []) {
+      if (hintShown) dismissHint('replaced');
+      hintQueue.length = 0;
+      helpCard = true;
+      hud.showHint({ title, text, actions, onDismiss: clearHelp });
+    }
+
+    function clearHelp() {
+      if (helpCard) hud.hideHint();
+      helpCard = false;
+      if (hintMark) {
+        hintMark = null;
+        sync();
+      }
+    }
+
+    // Restart Floor: the floor as it started (its starting HP and charges;
+    // the run only changes when a floor ends). Asks first, since it can't
+    // be undone.
+    let leaving = null; // floor.end outcome when this screen is left on purpose
+    function confirmRestart() {
+      if (state.status !== 'playing') return;
+      input.cancel();
+      input.setEnabled(false);
+      const close = () => {
+        hud.hideOutcome();
+        ctx.music.duck(false);
+        input.setEnabled(true);
+      };
+      hud.showOutcome({
+        title: 'Restart floor?',
+        text: 'The floor starts over as it began, with the HP and fold charges you had then.',
+        actions: [
+          { label: 'Keep playing', primary: true, onclick: close },
+          {
+            label: 'Restart floor',
+            onclick: () => {
+              leaving = 'restart';
+              ctx.router.go('floor', { ...params, restartHints: hintCount });
+            },
+          },
+        ],
+        onEscape: close,
+      });
+    }
+
+    // Pause menu (HUD Menu button, or Esc): board input pauses while it,
+    // or anything opened from it, is over the board. The run autosaves
+    // after every action, so Save & Quit just leaves.
+    let abandoning = false;
+    function openPause() {
+      if (state.status !== 'playing') return;
+      input.cancel();
+      input.setEnabled(false);
+      ctx.music.duck(true); // until Resume or leaving the floor
+      sync(); // back from a fold history peek
+      const runFloor = inRun && floorNo === run.floor;
+      hud.showOutcome({
+        title: 'Paused',
+        text: testLevel ? `${campaign ? levelLabel() : `${shared ? 'Shared level' : 'Test play'}${testLevel.title ? `: ${testLevel.title}` : ''}`}${puzzleMode && puzzlePar() ? ` · Par: ${parText(puzzlePar())}` : ''}`
+          : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
+        actions: [
+          { label: 'Resume', primary: true, onclick: resumePlay },
+          { label: 'Restart Floor', onclick: confirmRestart },
+          canTakeBack(state) ? { label: 'Rewind Charm: take back last turn', onclick: takeBack } : null,
+          { label: 'How to Play', onclick: () => hud.showSheet(howToPanel(openPause), { onEscape: openPause }) },
+          relicList.length ? { label: 'Relics', onclick: openRelics } : null,
+          { label: 'Fold history', onclick: openHistory },
+          { label: 'Send feedback', onclick: () => openFeedback(openPause, 'pause') },
+          { label: 'Settings', onclick: openSettings },
+          inRun && isCodeSeed(run.seed) ? { label: 'Challenge a friend', onclick: openChallenge } : null,
+          inRun ? { label: 'Abandon Run', onclick: confirmAbandon } : null,
+          testLevel && !puzzleMode ? { label: 'Back to editor', onclick: toEditor } : null,
+          shared ? { label: 'Open in editor', onclick: toEditor } : null,
+          campaign ? { label: 'Quit to Puzzles', onclick: toPuzzles } : null,
+          shared ? { label: 'Quit to Title', onclick: toTitle } : null,
+          testLevel ? null : { label: saving ? 'Save & Quit to Title' : 'Quit to Title', onclick: () => ctx.router.go('title') },
+        ].filter(Boolean),
+        onEscape: resumePlay,
+      });
+    }
+
+    function resumePlay() {
+      hud.hideOutcome();
+      ctx.music.duck(false);
+      input.setEnabled(true);
+    }
+
+    function openSettings() {
+      const back = () => {
+        // "Show tutorial hints again" may have cleared the seen list.
+        seenHints.clear();
+        for (const id of loadSeenHints()) seenHints.add(id);
+        openPause();
+      };
+      const saveCode = () => hud.showSheet(saveCodePanel(ctx, { onBack: openSettings, canLoad: false }), { onEscape: openSettings });
+      const whatsNew = () => {
+        hud.showSheet(whatsNewPanel(openSettings, ctx.seenVersion), { onEscape: openSettings });
+        ctx.markWhatsNewSeen();
+      };
+      const feedback = () => openFeedback(openSettings, 'settings');
+      const privacy = () => hud.showSheet(privacyPanel(openSettings), { onEscape: openSettings });
+      hud.showSheet(settingsPanel(ctx, back, {
+        saveCode, whatsNew, feedback, privacy,
+      }), { onEscape: back });
+    }
+
+    // Send feedback (9j) over the board, tagged with this floor; Privacy
+    // opens over it and comes back (the draft is kept).
+    function openFeedback(back, from) {
+      const reopen = () => openFeedback(back, from);
+      hud.showSheet(feedbackPanel(ctx, {
+        onBack: back,
+        onPrivacy: () => hud.showSheet(privacyPanel(reopen), { onEscape: reopen }),
+        from,
+        context: feedbackContext(floorTag, state.turn),
+      }), { onEscape: back });
+    }
+
+    function openChallenge() {
+      hud.showSheet(challengePanel(ctx, run.seed, openPause), { onEscape: openPause });
+    }
+
+    // Relics (PR 59): the spirit's perk and each owned relic, readable on
+    // touch and keyboard (the HUD chips only show their text on hover).
+    function openRelics() {
+      hud.showSheet(relicsPanel(relicList, openPause), { onEscape: openPause });
+    }
+
+    // Fold history (OPEN-QUESTIONS "Playtest round 1"): the folds still in
+    // effect, numbered like their crease marks. A row peeks at the board
+    // as it was just before that fold, with the paper it moved shown by the
+    // fold preview; "Rewind to here" goes back there. Rewinding is free
+    // (Restart Floor plus the same moves does the same) and keeps the Hint
+    // count. Back / Esc: peek → list → pause menu.
+    function openHistory() {
+      queued = null;
+      playback.finish(); // its last frame would replace the peek's board
+      sync();
+      const folds = foldsInEffect(actionLog);
+      const rows = folds.map((f) => {
+        const text = foldText(state.board, f.fold);
+        return el('li', {},
+          el('button', {
+            class: 'btn setting-row history-row', type: 'button', onclick: () => peekFold(f), 'aria-label': `Fold ${f.n}: ${text}`,
+          },
+          el('span', { class: 'history-tag', 'aria-hidden': 'true', text: String(f.n) }),
+          el('span', { class: 'setting-text' },
+            el('span', { class: 'setting-label', text: `Fold ${f.n}` }),
+            el('span', { class: 'setting-note', text }))));
+      });
+      hud.showSheet(el('div', { class: 'menu settings history' },
+        el('h2', { class: 'outcome-title', text: 'Fold history' }),
+        folds.length
+          ? el('p', { class: 'subtitle', text: 'Folds still in effect. Numbers match the square tags on the paper. Tap one to see the board before it.' })
+          : null,
+        folds.length
+          ? el('ol', { class: 'history-list' }, rows)
+          : el('p', { class: 'history-empty', text: 'No folds yet. Each fold you make shows up here, numbered like its crease on the paper.' }),
+        el('div', { class: 'menu-buttons' },
+          el('button', { class: 'btn btn-primary', type: 'button', onclick: openPause }, 'Back'),
+        ),
+      ), { onEscape: openPause });
+    }
+
+    /** The board just before fold `f`, with the paper it moved. */
+    function peekFold(f) {
+      const before = rewindTo(floorStart, actionLog, f.at);
+      if (!before) return;
+      const was = before.state;
+      ctx.renderer.setScene({
+        board: was.board,
+        preview: foldPreview(was, f.fold),
+        hint: null,
+        creases: buildCreaseMarks(was.board, foldsInEffect(before.actions)),
+        traps: was.traps,
+        compass: !!was.rules.compass,
+      });
+      // The meters show the floor as it was then, too.
+      const me = playerOf(was);
+      hud.setHp(me ? me.hp : 0, me ? me.maxHp : CREATURE_DEFS.player.hp);
+      hud.setCharges(was.charges, was.maxCharges);
+      hud.setKeys(was.keys);
+      hud.showPeek({
+        title: `Before fold ${f.n}`,
+        text: `${foldText(was.board, f.fold)}. The outlined paper is what it moved.`,
+        actions: [
+          { label: 'Rewind to here', primary: true, onclick: () => rewindFold(f, before) },
+          { label: 'Back', onclick: openHistory },
+        ],
+        onEscape: openHistory,
+      });
+    }
+
+    function rewindFold(f, before) {
+      if (state.status !== 'playing') return;
+      const to = f.at;
+      state = before.state;
+      actionLog = before.actions;
+      creasesFor = -1;
+      shownBoard = state.board;
+      preview = null;
+      recorder.action({ type: 'rewind', to }, ctx.inputSource(), { ok: true });
+      ctx.telemetry.track('floor.rewind', { ...floorTag, fold: f.n, to, turn: state.turn });
+      persist();
+      clearHelp();
+      resumePlay();
+      sync();
+      hud.notify(`Rewound to before fold ${f.n}.`, { info: true });
+    }
+
+    function confirmAbandon() {
+      hud.showOutcome({
+        title: 'Abandon run?',
+        text: 'The run ends here and its save is deleted. This can\'t be undone.',
+        actions: [
+          { label: 'Keep my run', primary: true, onclick: openPause },
+          {
+            label: 'Abandon run',
+            onclick: () => {
+              leaving = 'abandoned';
+              abandoning = true;
+              ctx.router.go('title');
+            },
+          },
+        ],
+        onEscape: openPause,
+      });
+    }
+
+    /** floor.end, once per floor: won, lost, or abandoned (left mid-floor). */
+    function report(outcome) {
+      if (reported) return;
+      reported = true;
+      const me = playerOf(state);
+      ctx.telemetry.track('floor.end', {
+        ...floorTag,
+        outcome,
+        cause: (state.outcome && state.outcome.cause) || null,
+        turn: state.turn,
+        chargesLeft: state.charges,
+        keys: state.keys,
+        hp: me ? me.hp : 0,
+        ...resumeTag,
+        ...recorder.summary(),
+      });
+      ctx.telemetry.flush(); // a floor is a natural checkpoint
+    }
+
+    function endFloor() {
+      input.setEnabled(false);
+      hud.hideHint();
+      if (state.status === 'lost' && canTakeBack(state)) {
+        offerTakeBack();
+        return;
+      }
+      const cause = state.outcome && state.outcome.cause;
+      report(state.status === 'won' ? 'won' : 'lost');
+      if (inRun) {
+        if (!saving) ctx.run = addHints(finishFloor(run, state), floorNo, hintCount); // else persist() did
+        // Cleared with more to come: the relic offer replaces the panel.
+        if (ctx.run.offer) ctx.router.go('offer', params);
+        else hud.showOutcome(runPanel(ctx, ctx.run, floorNo, params));
+        return;
+      }
+      if (state.status === 'won') {
+        hud.showOutcome(testLevel ? testWonPanel() : devVictoryPanel(ctx, params));
+        return;
+      }
+      hud.showOutcome({
+        title: 'Torn',
+        text: cause === 'fall' ? 'You fell through the paper.' : 'Out of HP.',
+        actions: [
+          { label: 'Retry', primary: true, onclick: () => ctx.router.go('floor', params) },
+          shared ? { label: 'Open in editor', onclick: toEditor } : null,
+          campaign ? { label: 'Puzzles', onclick: toPuzzles } : null,
+          testLevel && !campaign ? { label: shared ? 'Title' : 'Back to editor', onclick: shared ? toTitle : toEditor } : null,
+          testLevel ? null : { label: 'Menu', onclick: () => ctx.router.go('title') },
+        ].filter(Boolean),
+        onEscape: testLevel ? (campaign ? toPuzzles : shared ? toTitle : toEditor) : null,
+      });
+    }
+
+    // Test play: back to the editor, the level as it was (ui/editor.js
+    // keeps it, with its undo history). A shared level: copied into the
+    // editor as a new saved level (Open in editor).
+    function toEditor() {
+      if (!shared) {
+        ctx.router.go('editor');
+        return;
+      }
+      ctx.clearLevelLink();
+      editLevel(ctx, testLevel);
+    }
+
+    function toTitle() {
+      ctx.clearLevelLink();
+      ctx.router.go('title');
+    }
+
+    /** Puzzle mode's par (the proof line's), or null for a shared level without one. */
+    function puzzlePar() {
+      if (campaign) return campaign.par;
+      const check = testLevel.line ? checkLine(testLevel) : null;
+      return check && check.won ? check.par : null;
+    }
+
+    function toPuzzles() {
+      ctx.router.go('puzzles', { from: campaign.id });
+    }
+
+    /** The HUD's name for a level's play: "1-3 · Title", a shared level's title, or "Test play". */
+    function levelLabel() {
+      if (campaign) return campaign.name;
+      return shared ? testLevel.title || 'Shared level' : 'Test play';
+    }
+
+    /**
+     * Puzzle mode's win (L4): the stars, recorded in the meta, as a panel
+     * body: the three goals in words, each marked ✓ or ✗, and the best so far.
+     */
+    function starsPanel(play, par) {
+      const before = starCount(puzzleRecord(ctx.meta, puzzleKey(testLevel)).stars);
+      const { stars, total } = ctx.recordPuzzle(testLevel, play, par);
+      const now = starCount(stars);
+      const lines = starLines(play, par).map((l) => `${l.met ? '✓' : '✗'} ${l.text}`);
+      const best = total > now ? ` Best: ${starMarks(total)} ${total} of 3.` : '';
+      const gained = total > before && before > 0 ? ' New best!' : '';
+      return `${starMarks(now)} ${now} of 3 stars.${gained} ${lines.join(' · ')}.${best}`;
+    }
+
+    function testWonPanel() {
+      const folds = actionLog.filter((code) => code[0] === 'f').length;
+      const text = `You found the way out in ${state.turn} ${state.turn === 1 ? 'turn' : 'turns'} with ${folds} ${folds === 1 ? 'fold' : 'folds'}.`;
+      if (campaign) {
+        const next = nextCampaignEntry(campaign.id);
+        return {
+          title: 'Puzzle cleared',
+          text: starsPanel({ folds, turns: state.turn }, campaign.par),
+          actions: [
+            next ? { label: `Next: ${next.number}`, primary: true, onclick: () => playPuzzle(ctx, next) } : null,
+            { label: 'Play again', primary: !next, onclick: () => ctx.router.go('floor', params) },
+            { label: 'Puzzles', onclick: toPuzzles },
+          ].filter(Boolean),
+          onEscape: toPuzzles,
+        };
+      }
+      if (shared) {
+        const par = puzzlePar();
+        return {
+          title: 'Level cleared',
+          text: `${starsPanel({ folds, turns: state.turn }, par)}${par ? '' : ` ${text}`}`,
+          actions: [
+            { label: 'Play again', primary: true, onclick: () => ctx.router.go('floor', params) },
+            { label: 'Open in editor', onclick: toEditor },
+            { label: 'Title', onclick: toTitle },
+          ],
+          onEscape: toTitle,
+        };
+      }
+      return {
+        title: 'Level cleared',
+        text,
+        actions: [
+          { label: 'Back to editor', primary: true, onclick: toEditor },
+          { label: 'Play again', onclick: () => ctx.router.go('floor', params) },
+        ],
+        onEscape: toEditor,
+      };
+    }
+
+    const input = createFoldInput({
+      canvas,
+      getLayout: () => ctx.renderer.layout,
+      getBoard: () => state.board,
+      foldOptions: () => ({ diagonal: !!state.rules.diagonal, pocket: pocketMode }),
+      confirmFolds: () => ctx.settings.confirmFolds === 'on',
+      isValid: (crease) => !!foldPreview(state, crease)?.ok,
+      onPending: (on) => hud.setFoldPending(on),
+      onPreview(crease) {
+        recorder.preview(crease);
+        preview = crease ? foldPreview(state, crease) : null;
+        sync();
+      },
+      onConfirm(crease) {
+        const pv = foldPreview(state, crease);
+        recorder.foldAttempt();
+        if (!pv || !pv.ok) {
+          const reason = pv ? pv.reasons[0]?.code || 'invalid-fold' : 'invalid-fold';
+          recorder.action({ type: 'fold', fold: crease }, ctx.inputSource(), { ok: false, reason });
+          if (pv && pv.reasons[0]?.code === 'no-charges') hud.notify(REFUSALS['no-charges']);
+          return false;
+        }
+        preview = null;
+        dispatch({ type: 'fold', fold: crease });
+        return true;
+      },
+      onInvalid() {
+        fx.playShake({ reducedMotion: ctx.motion().reducedMotion });
+      },
+      onUndo: () => dispatch({ type: 'undo' }),
+      onWait: () => dispatch({ type: 'wait' }),
+      onHint: state.rules.noHints ? null : () => askHint(),
+      onRestart: () => confirmRestart(),
+      onPocket: () => togglePocket(),
+      onMove: (dir) => dispatch({ type: 'move', dir }),
+      onTap(cell) {
+        // Tap an adjacent tile to step (or bump) there. Measured from where
+        // the player will be once any running playback is done.
+        const me = findCreature(state.board, PLAYER_ID);
+        const dir = me && dirToward(me, cell);
+        if (dir) dispatch({ type: 'move', dir });
+      },
+    });
+
+    // Esc opens the pause menu, once a fold preview has had its turn to
+    // cancel (input.js marks the key handled). Open panels handle their
+    // own Esc while focus is in them; this covers focus elsewhere.
+    const onEscape = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.repeat) return;
+      if (hud.overlayShown) {
+        if (state.status === 'playing') {
+          e.preventDefault();
+          openPause();
+        }
+        return;
+      }
+      if (state.status !== 'playing' || input.active) return;
+      e.preventDefault();
+      openPause();
+    };
+    window.addEventListener('keydown', onEscape);
+
+    sync();
+    persist();
+    if (state.status === 'lost') endFloor(); // continued on a loss the charm can take back
+    else if (restartHints != null) hud.notify('Floor restarted.', { info: true });
+    else if (actionLog.length) hud.notify('Run continued where you left off.', { info: true });
+    else if (restarted) hud.notify('This floor changed in an update, so it starts over.', { info: true });
+    else if (puzzleMode && puzzlePar()) hud.notify(`Par: ${parText(puzzlePar())}`, { info: true, ms: 3200 });
+    queueHints({ type: 'start' });
+    return () => {
+      // Leaving a saved floor mid-play keeps the run: Continue Run on the
+      // title screen picks it up. An unsaved one (dev overrides) ends it.
+      const keep = saving && (state.status === 'playing' || canTakeBack(state));
+      report(leaving || (keep ? 'left' : 'abandoned'));
+      gone = true;
+      window.removeEventListener('keydown', onEscape);
+      search.destroy();
+      if ((abandoning || !keep) && inRun && state.status === 'playing' && ctx.run === run) ctx.endRun('abandoned');
+      playback.finish();
+      fx.destroy();
+      ctx.renderer.setFx(null);
+      input.destroy();
+      hud.destroy();
+      ctx.music.duck(false);
+      ctx.music.setMood('calm');
+    };
+  },
+};
+
+/** The pause menu's Relics sheet: `list` as the HUD tray has it (spirit first). */
+export function relicsPanel(list, onBack) {
+  return el('div', { class: 'menu settings history' },
+    el('h2', { class: 'outcome-title', text: 'Relics' }),
+    el('ul', { class: 'history-list' }, list.map((r) => el('li', { class: 'relic-row' },
+      el('span', { class: 'history-tag', 'aria-hidden': 'true', text: r.glyph || '' }),
+      el('span', { class: 'setting-text' },
+        el('span', { class: 'setting-label', text: r.name }),
+        el('span', { class: 'setting-note', text: r.text }))))),
+    el('div', { class: 'menu-buttons' },
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: onBack }, 'Back'),
+    ));
+}
+
+/** The Hint button's words for a step (the board shows it too). */
+const STEP_TEXT = {
+  fold: (a) => (a.fold.pocket != null
+    ? 'Turn on Pocket mode, then fold along the dashed line: drag across it the way the arrow points, on the lane it marks.'
+    : 'Fold along the dashed line: drag across it the way the arrow points.'),
+  move: (a) => `Move ${a.dir} (follow the arrow).`,
+  wait: () => 'Wait a turn (Wait, or Space).',
+};
+
+/** Why an action was refused, for the HUD (null = say nothing). */
+const REFUSALS = {
+  blocked: 'A wall blocks the way.',
+  locked: 'Locked. Find a key, or fold one onto the lock.',
+  'gate-closed': 'The gate is shut. Something must hold its plate.',
+  edge: null,
+  pinned: 'Pinned under paper. Undo the fold to get free.',
+  'no-charges': 'No fold charges left.',
+  'no-diagonal': 'Diagonal creases are locked.',
+  'no-pocket': 'Pocket folds need the Pocket Fold relic.',
+  'no-lift': 'Foil: folded flaps can\'t be lifted back.',
+  'no-rewind': 'Nothing to take back.',
+  'no-undo': 'Nothing to undo.',
+  'invalid-fold': null,
+};
+
+/** HUD notes per event type (null = say nothing). */
+const NOTICES = {
+  pickup: () => 'Got a key.',
+  unlock: (ev) => (ev.by === 'fold' ? 'The key opens the lock.' : ev.by === 'master-key' ? 'Master Key: the lock opens.' : 'Unlocked.'),
+  gate: (ev) => (ev.open ? 'A gate opens.' : 'A gate closes.'),
+  refund: () => 'Recycled Crease: charge refunded.',
+  echo: () => 'Echo Fold: the enemies hold still. Go again.',
+  spike: () => 'Crease Trap: an enemy steps on the spikes.',
+  tape: () => 'Sticky Tape: they stay stuck for 2 turns.',
+  block: (ev) => (ev.id !== PLAYER_ID ? null : BLOCK_NOTES[ev.by] || null),
+  catch: () => 'Soft Landing: you catch yourself at the edge.',
+  swat: () => 'The Crane\'s fold swats you aside.',
+  fizzle: () => 'The Crane\'s fold fizzles.',
+  flee: () => 'The Crane takes flight.',
+};
+
+const BLOCK_NOTES = {
+  guard: 'Folded Shield: hit negated.',
+  ward: 'Laminate: hit ignored.',
+  wax: 'Wax Coat: the sting slides off.',
+};
+
+/** Fold preview for the HUD and board, including the charge check. */
+function foldPreview(state, crease) {
+  const pv = buildFoldPreview(state.board, crease);
+  if (!pv) return null;
+  const check = foldCheck(state, crease);
+  const slides = check.ok ? slidePreview(state, crease) : [];
+  const scout = check.ok && state.rules.scout ? scoutPreview(state, crease) : [];
+  const boss = check.ok ? bossForecast(state, { type: 'fold', fold: crease }) : null;
+  return { ...pv, ok: check.ok, reasons: check.ok === pv.ok ? pv.reasons : check.reasons, slides, scout, boss };
+}
+
+/** What the Crane's fold will then do (bossForecast), for the fold status. */
+const BOSS_FORECAST = {
+  dropped: 'drops the Crane through a void',
+  pinned: 'pins the Crane, cancelling its fold',
+  swat: 'the Crane\'s fold will swat you',
+  fizzle: 'the Crane\'s fold will fizzle',
+  miss: 'the Crane\'s fold will miss you',
+};
+
+function foldStatusText(pv) {
+  const text = baseFoldStatus(pv);
+  const boss = pv.ok && BOSS_FORECAST[pv.boss];
+  return boss ? `${text}; ${boss}` : text;
+}
+
+/** Whether the fold status reads as a warning. */
+function foldStatusWarns(pv) {
+  return !pv.ok || pv.player === 'drop' || pv.boss === 'swat';
+}
+
+function baseFoldStatus(pv) {
+  if (!pv.ok) {
+    if (pv.reasons[0]?.code === 'no-charges') return 'No fold charges left';
+    if (pv.reasons[0]?.code === 'no-lift') return 'Foil: flaps can\'t be lifted back';
+    if (pv.reasons.some((r) => r.code === 'heavy')) return 'Too heavy: a Card Brute can\'t be pinned';
+    const n = pv.reasons.filter((r) => r.code === 'stack-overflow').length;
+    return `Too tall: ${n} stack${n === 1 ? '' : 's'} over ${pv.reasons[0]?.max ?? 3}`;
+  }
+  if (pv.player === 'drop') return 'Warning: a void lands on you';
+  if (pv.player === 'pin') return 'Warning: this pins you';
+  if (pv.unlocks) return pv.unlocks > 1 ? `Ready: opens ${pv.unlocks} locks` : 'Ready: opens a lock';
+  return 'Ready to fold';
+}
+
+const DEV_MITES = 2;
+
+/** Telemetry for a level's test play: it isn't a game floor, so nothing is recorded. */
+const QUIET_TELEMETRY = Object.freeze({ track: () => false, flush() {} });
+
+/** Whether a run holds a checked twist (its floors' loadouts record which were on). */
+function hasChecked(run) {
+  return twistsOf(run).some((id) => CHECKED_TWISTS.includes(id));
+}
+
+/**
+ * The floor to play: a seeded template floor (core/floors.js; an endless
+ * loop's pick from core/endless.js past loop 1), unless a dev
+ * param (`?map=`, `?size=`, `?demo=1`) asks for a dev floor. Returns
+ * { setup, info }: createFloorState() options and a plain description
+ * (info.source is 'template' or 'dev').
+ */
+function floorSetup(floorNo, params, seed, loop = 1) {
+  if (params.level) return { setup: levelSetup(params.level), info: { source: 'level', hints: [] } };
+  if (params.map || params.size || params.demo || !templateFloors().includes(floorNo)) {
+    return { setup: devFloor(params, seed), info: { source: 'dev', map: params.map || (params.size || params.demo ? 'open' : 'sandbox'), hints: [] } };
+  }
+  const { setup, info } = loopFloor(floorNo, seed, loop);
+  // Dev overrides change the floor, so telemetry flags them (replays skip).
+  const overrides = {};
+  if (Number.isInteger(params.charges)) overrides.charges = params.charges;
+  if (Number.isInteger(params.mites)) overrides.mites = params.mites;
+  const charges = overrides.charges ?? setup.charges;
+  const enemies = overrides.mites != null ? setup.enemies.slice(0, overrides.mites) : setup.enemies;
+  const tagged = Object.keys(overrides).length ? { overrides } : {};
+  return { setup: { ...setup, charges, enemies }, info: { ...info, ...tagged, source: 'template' } };
+}
+
+/** Dev floors (?map=, ?size=, ?demo=1): play again or leave. */
+function devVictoryPanel(ctx, params) {
+  return {
+    title: 'Floor cleared',
+    text: 'You found the way out.',
+    actions: [
+      { label: 'Play again', primary: true, onclick: () => ctx.router.go('floor', params) },
+      { label: 'Menu', onclick: () => ctx.router.go('title') },
+    ],
+  };
+}
+
+/**
+ * End-of-floor panel for a run floor, given the run after finishFloor():
+ * on to the next floor, or (the run over, won or lost) a short panel
+ * that leads to the run summary. Ends the run (and reports run.end) when
+ * it is over.
+ */
+function runPanel(ctx, run, floorNo, params) {
+  const menu = { label: 'Menu', onclick: () => ctx.router.go('title') };
+  const relics = run.relics.length ? ` Relics: ${run.relics.map((id) => relicDef(id).name).join(', ')}.` : '';
+  if (atGate(run)) {
+    // Endless: the Crane beaten again; the next loop waits on its screen.
+    return {
+      title: 'The Crane falls again',
+      text: `+${SCRAP_RATES.boss} paper scraps when the run ends. Loop ${run.endless.loop} is next. HP ${run.hp}/${run.maxHp}.`,
+      actions: [{ label: `On to loop ${run.endless.loop}`, primary: true, onclick: () => ctx.router.go('loop') }, menu],
+    };
+  }
+  if (run.status === 'playing') {
+    return {
+      title: `Floor ${floorNo} cleared`,
+      text: `${run.clean ? `${cleanText()} ` : ''}The stairs fold down to floor ${run.floor}. HP ${run.hp}/${run.maxHp}.${relics}`,
+      actions: [{ label: 'Next floor', primary: true, onclick: () => ctx.router.go('floor', { ...params, floor: run.floor }) }, menu],
+    };
+  }
+  ctx.endRun(run.status);
+  // A short panel over the final board, then the full summary screen.
+  const summary = runSummary(run);
+  return {
+    title: summary.title,
+    text: summary.text,
+    actions: [{ label: 'Run summary', primary: true, onclick: () => ctx.router.go('summary') }],
+  };
+}
+
+/**
+ * createFloorState() options for a dev floor.
+ * `?size=` or `?demo=1` gives the old open board with scattered Mites (no
+ * exit); otherwise a hand-made map from DEV_MAPS (`?map=`, default sandbox).
+ * `?charges=` and `?mites=` override either.
+ */
+function devFloor(params, seed) {
+  const charges = Number.isInteger(params.charges) ? params.charges : null;
+  if (!params.size && !params.demo) {
+    const map = DEV_MAPS[params.map] || DEV_MAPS.sandbox;
+    const parsed = parseMap(map.rows);
+    const enemies = Number.isInteger(params.mites) ? parsed.enemies.slice(0, params.mites) : parsed.enemies;
+    return { ...parsed, enemies, charges: charges ?? map.charges };
+  }
+  const size = clampSize(Number(params.size) || 5);
+  const board = params.demo ? demoBoard(size, seed) : createBoard(size, size);
+  const mites = Number.isInteger(params.mites) ? params.mites : DEV_MITES;
+  const player = defaultStart(board);
+  const enemies = scatterEnemies(board, fork(createRng(seed), 'enemies'), { kind: 'mite', count: mites, avoid: player });
+  return { board, player, enemies, charges: charges ?? DEFAULT_FOLD_CHARGES };
+}
+
+function clampSize(n) {
+  return Math.min(8, Math.max(5, Math.round(n)));
+}
+
+/** Dev-only seeded layout exercising every tile painter and layer stacking. */
+function demoBoard(size, seed) {
+  const rng = fork(createRng(seed), 'demo');
+  const board = createBoard(size, size, () => {
+    const roll = nextInt(rng, 0, 10);
+    return roll === 0 ? TILE.WALL : roll === 1 ? TILE.VOID : TILE.FLOOR;
+  });
+  for (const cell of board.cells) {
+    if (chance(rng, 0.15)) cell.layers.push({ ...cell.layers[0], tile: TILE.FLOOR });
+  }
+  return board;
+}

@@ -1,7 +1,8 @@
 # Foldwork — Roadmap (beyond Phase 9)
 
 Where the project goes after the build plan (`06-build-plan.md`). Stage 0
-is done (1.0.0, PR 63); the rest is not built yet, and nothing here
+is done (1.0.0, PR 63), endless shipped as 1.1-1.4 (Stage 1's headline)
+and Stage 2 as 2.0.0 (PR 75); the rest is not built yet, and nothing here
 overrides `CLAUDE.md` or the locked decisions in `01-overview.md` until it
 is moved into the build plan. Open decisions are in `OPEN-QUESTIONS.md`
 ("Roadmap"); settled ones in `OPEN-QUESTIONS-RESOLVED.md`.
@@ -30,8 +31,9 @@ direction", Claude's choice as creative lead). PR chunks in `PROGRESS.md`.
 2. **Solver speed** (H1, a health chunk; done in PR 69, ~25% faster): the `reachField` speedup and
    faster key proofs (PR 58 audit). The editor's solver-gated sharing
    runs the solver on phones, so it comes before 2.0.
-3. **2.0 Level editor and Puzzle mode** (Stage 2), starting with its own
-   design round (D0: the level code, the editor screen, puzzle stars).
+3. **2.0 Level editor and Puzzle mode** (Stage 2; done, PRs 70-75,
+   2.0.0), from its own design round (D0: the level code, the editor
+   screen, puzzle stars).
 4. **Then, as 2.x:** ink hazards and mirror tiles, more relics and
    enemies (the editor makes new pieces cheaper to author and prove),
    and 9c's balance pass whenever playtest data arrives.
