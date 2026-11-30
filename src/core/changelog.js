@@ -20,6 +20,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.7.0', date: '2026-11-30', pr: 74,
+    title: 'Puzzle mode',
+    notes: [
+      'New on the title: Puzzles. Twelve hand-made floors in two chapters (folding and keys, then enemies), outside the run: no relics, no scraps.',
+      'Each puzzle has three stars: clear it, use no more folds than par, and take no more turns than par. Clearing one opens the next.',
+      'Shared level links now play as puzzles too, with stars to earn.',
+    ],
+  },
+  {
     version: '1.6.0', date: '2026-11-30', pr: 73,
     title: 'Prove & share levels',
     notes: [

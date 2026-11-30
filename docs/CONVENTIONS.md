@@ -164,3 +164,12 @@ working. Read this at the start of every conversation (after
   one. `copyText` / `codeField` live in `ui/share.js`.
 - Typed codes keep the CRC-10 last in every version: `endsWithCrc`
   (`core/codeBits.js`) is how a newer level code is told from a typo.
+- Puzzle mode (L4) → `core/puzzles.js` (pure: `STAR` goals, `starsFor`,
+  `puzzleKey` (code hash without line or LOGIC_VERSION), `recordPuzzle`
+  into `meta.puzzles`, `campaignLevels(list)`, `isOpen`,
+  `campaignProgress`). Campaign levels are codes in `CAMPAIGN`
+  (`core/puzzleCampaign.js`, built by `node tools/puzzle-campaign.js`);
+  `tests/puzzleCampaign.test.js` proves each (line wins, fair opening,
+  needs a fold). Screen `ui/puzzles.js`; a puzzle plays on the floor
+  screen with `{ level, puzzle: id }` (`campaign` there; `puzzleMode`
+  covers shared links too) and records through `ctx.recordPuzzle`.

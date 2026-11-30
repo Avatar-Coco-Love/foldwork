@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from './harness.js';
+import { CAMPAIGN } from '../src/core/puzzleCampaign.js';
+import { decodeLevel, checkLine, levelSetup } from '../src/core/level.js';
+import { levelStatus, PROVE_CAPS } from '../src/core/prove.js';
+import { createFloorState, act } from '../src/core/turn.js';
+import { findCreature } from '../src/core/board.js';
+import { cannotWin } from '../src/core/floors.js';
+
+const read = (entry) => {
+  const r = decodeLevel(entry.code);
+  assert.ok(r.ok, `${entry.id}: ${r.reason}`);
+  return r.level;
+};
+const enemies = (level) => level.cells.filter((c) => c.creature && c.creature !== 'player').length;
+
+test('campaign: 12 levels, 6 per chapter, unique ids and titles', () => {
+  assert.equal(CAMPAIGN.length, 12);
+  assert.equal(new Set(CAMPAIGN.map((e) => e.id)).size, CAMPAIGN.length);
+  for (const chapter of [1, 2]) assert.equal(CAMPAIGN.filter((e) => e.chapter === chapter).length, 6);
+  const titles = CAMPAIGN.map((e) => read(e).title);
+  assert.ok(titles.every((t) => t.length > 0));
+  assert.equal(new Set(titles).size, titles.length);
+});
+
+test('campaign: chapter 1 has no enemies, every chapter 2 level has one', () => {
+  for (const entry of CAMPAIGN) {
+    const n = enemies(read(entry));
+    if (entry.chapter === 1) assert.equal(n, 0, entry.id);
+    else assert.ok(n > 0, entry.id);
+  }
+});
+
+for (const entry of CAMPAIGN) {
+  test(`campaign ${entry.id}: its line wins, ready to play, base HP and no spirit`, () => {
+    const level = read(entry);
+    assert.equal(level.spirit, null);
+    const check = checkLine(level);
+    assert.ok(check.won, `${entry.id}: refused ${JSON.stringify(check.refused)}`);
+    assert.ok(check.par.folds >= 1);
+    assert.equal(levelStatus(level).status, 'ready');
+  });
+}
+
+// Fair openings (as tests/floors.test.js FAIR_OPENINGS): nothing hits the
+// player in the first FAIR_TURNS turns, whatever they do with moves and
+// waits (stepping into a void aside).
+const FAIR_TURNS = 3;
+const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
+const playerOf = (state) => {
+  const found = findCreature(state.board, 'player');
+  return found ? found.creature : null;
+};
+
+function openingHits(start, turns) {
+  const hp = playerOf(start).hp;
+  const hits = [];
+  const walk = (s, depth) => {
+    if (depth === turns) return;
+    for (const a of PLAIN) {
+      const r = act(s, a);
+      if (!r.ok || !playerOf(r.state)) continue;
+      if (playerOf(r.state).hp < hp) hits.push(depth + 1);
+      else if (r.state.status === 'playing') walk(r.state, depth + 1);
+    }
+  };
+  walk(start, 0);
+  return hits;
+}
+
+for (const entry of CAMPAIGN.filter((e) => e.chapter > 1)) {
+  test(`campaign ${entry.id}: a fair opening (no hit in the first ${FAIR_TURNS} turns)`, () => {
+    assert.deepEqual(openingHits(createFloorState(levelSetup(read(entry))), FAIR_TURNS), []);
+  });
+}
+
+// Every level needs a fold: with no charges it can't be won (floors.js
+// cannotWin: the relaxed floors first, then the level itself).
+for (const entry of CAMPAIGN) {
+  test(`campaign ${entry.id}: can't be won without folding`, () => {
+    const setup = levelSetup(read(entry));
+    assert.equal(cannotWin({ ...setup, charges: 0 }, { ...PROVE_CAPS, noFolds: true }), true);
+  });
+}

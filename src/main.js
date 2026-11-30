@@ -75,6 +75,8 @@ import { createMetaStore } from './ui/metaStore.js';
 import { bankScraps, createMeta } from './core/meta.js';
 import { recordRun, recordEndless, metaSummary } from './core/stats.js';
 import { seeLayout } from './core/layouts.js';
+import { recordPuzzle, puzzleRecord, puzzleKey, starCount } from './core/puzzles.js';
+import { puzzlesScreen } from './ui/puzzles.js';
 import {
   owns, ownedIds, unlockCost, buyUnlock, relicPool, newlyAffordable,
 } from './core/unlocks.js';
@@ -236,6 +238,19 @@ const ctx = {
       metaStore.write(ctx.meta);
     }
     return fresh;
+  },
+  /**
+   * A Puzzle mode win (L4) at `level` (`play`: { folds, turns }; `par`:
+   * the proof's, or null): the stars go in the meta (dev runs save
+   * nothing). Returns { stars (this win's mask), total (best star count) }.
+   */
+  recordPuzzle(level, play, par) {
+    const result = recordPuzzle(ctx.meta, level, play, par);
+    if (!devRun) {
+      ctx.meta = result.meta;
+      metaStore.write(ctx.meta);
+    }
+    return { stars: result.stars, total: starCount(puzzleRecord(result.meta, puzzleKey(level)).stars) };
   },
   /** The relics a run on the player's own unlocks may offer. */
   relicPool() {
@@ -592,7 +607,8 @@ ctx.router
   .register('feedback', feedbackScreen)
   .register('privacy', privacyScreen)
   .register('editor', editorScreen)
-  .register('level', levelLinkScreen);
+  .register('level', levelLinkScreen)
+  .register('puzzles', puzzlesScreen);
 
 // --- Viewport tracking -----------------------------------------------------
 

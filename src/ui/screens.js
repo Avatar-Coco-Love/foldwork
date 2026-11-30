@@ -59,6 +59,10 @@ import { createRng, fork, nextInt, chance } from '../core/rng.js';
 import { levelSetup, checkLine } from '../core/level.js';
 import { parText } from '../core/prove.js';
 import { editLevel } from './editor.js';
+import {
+  puzzlesNote, campaignEntry, nextCampaignEntry, playPuzzle,
+} from './puzzles.js';
+import { starLines, starCount, starMarks, puzzleRecord, puzzleKey } from '../core/puzzles.js';
 
 /**
  * Title menu rows (OPEN-QUESTIONS "Menu redesign"): { id, label, show(c),
@@ -116,6 +120,8 @@ export const TITLE_ROWS = [
     note: (c) => `Version ${c.fresh[0].version}: ${c.fresh[0].title}`,
     go: (ctx) => ctx.router.go('whatsnew'),
   },
+  // Puzzles (2.0, L4): the hand-made campaign, with stars (ui/puzzles.js).
+  { id: 'puzzles', label: 'Puzzles', note: (c) => puzzlesNote(c.meta), go: (ctx) => ctx.router.go('puzzles') },
   // Level editor (2.0, L2): make a puzzle on the game's own board.
   { id: 'editor', label: 'Level editor', go: (ctx) => ctx.router.go('editor') },
   { id: 'howto', label: 'How to Play', go: (ctx) => ctx.router.go('howto') },
@@ -133,6 +139,7 @@ export const titleScreen = {
     const save = ctx.savedRun();
     const c = {
       save,
+      meta: ctx.meta,
       scraps: ctx.meta.scraps,
       ready: affordable(ctx.meta, ctx.unlockOpts).length,
       daily: dailyTitle(ctx.meta, save, Date.now()),
@@ -721,6 +728,11 @@ export const floorScreen = {
     // A shared level (a ?level= link, L3: ui/levelLink.js) plays the same
     // way, but ends on Open in editor or the title instead.
     const shared = !!(testLevel && params.shared);
+    // Puzzle mode (L4): a campaign level (`params.puzzle`, its id) or a
+    // shared one. A win earns stars against the proof's par
+    // (core/puzzles.js), kept in the meta.
+    const campaign = testLevel && params.puzzle ? campaignEntry(params.puzzle) : null;
+    const puzzleMode = !!(campaign || shared);
     if (testLevel) ctx = Object.create(ctx, { telemetry: { value: QUIET_TELEMETRY } });
     else if (!ctx.run) ctx.startRun();
     // A run on its loop screen (endless) that reaches a floor has begun it.
@@ -870,7 +882,7 @@ export const floorScreen = {
     const hud = createHud(root, {
       floor: floorNo,
       // A shared level shows its title (else "Shared level").
-      label: testLevel ? (shared ? testLevel.title || 'Shared level' : 'Test play') : null,
+      label: testLevel ? levelLabel() : null,
       lastFloor: inRun ? run.lastFloor : null,
       loop: inRun ? loop : 1,
       onMenu: () => openPause(),
@@ -1190,7 +1202,7 @@ export const floorScreen = {
       const runFloor = inRun && floorNo === run.floor;
       hud.showOutcome({
         title: 'Paused',
-        text: testLevel ? `${shared ? 'Shared level' : 'Test play'}${testLevel.title ? `: ${testLevel.title}` : ''}`
+        text: testLevel ? `${campaign ? `Puzzle ${levelLabel()}` : `${shared ? 'Shared level' : 'Test play'}${testLevel.title ? `: ${testLevel.title}` : ''}`}${puzzleMode && puzzlePar() ? ` · Par: ${parText(puzzlePar())}` : ''}`
           : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
         actions: [
           { label: 'Resume', primary: true, onclick: resumePlay },
@@ -1203,8 +1215,9 @@ export const floorScreen = {
           { label: 'Settings', onclick: openSettings },
           inRun && isCodeSeed(run.seed) ? { label: 'Challenge a friend', onclick: openChallenge } : null,
           inRun ? { label: 'Abandon Run', onclick: confirmAbandon } : null,
-          testLevel && !shared ? { label: 'Back to editor', onclick: toEditor } : null,
+          testLevel && !puzzleMode ? { label: 'Back to editor', onclick: toEditor } : null,
           shared ? { label: 'Open in editor', onclick: toEditor } : null,
+          campaign ? { label: 'Quit to Puzzles', onclick: toPuzzles } : null,
           shared ? { label: 'Quit to Title', onclick: toTitle } : null,
           testLevel ? null : { label: saving ? 'Save & Quit to Title' : 'Quit to Title', onclick: () => ctx.router.go('title') },
         ].filter(Boolean),
@@ -1405,10 +1418,11 @@ export const floorScreen = {
         actions: [
           { label: 'Retry', primary: true, onclick: () => ctx.router.go('floor', params) },
           shared ? { label: 'Open in editor', onclick: toEditor } : null,
-          testLevel ? { label: shared ? 'Title' : 'Back to editor', onclick: shared ? toTitle : toEditor }
-            : { label: 'Menu', onclick: () => ctx.router.go('title') },
+          campaign ? { label: 'Puzzles', onclick: toPuzzles } : null,
+          testLevel && !campaign ? { label: shared ? 'Title' : 'Back to editor', onclick: shared ? toTitle : toEditor } : null,
+          testLevel ? null : { label: 'Menu', onclick: () => ctx.router.go('title') },
         ].filter(Boolean),
-        onEscape: testLevel ? (shared ? toTitle : toEditor) : null,
+        onEscape: testLevel ? (campaign ? toPuzzles : shared ? toTitle : toEditor) : null,
       });
     }
 
@@ -1429,14 +1443,58 @@ export const floorScreen = {
       ctx.router.go('title');
     }
 
+    /** Puzzle mode's par (the proof line's), or null for a shared level without one. */
+    function puzzlePar() {
+      if (campaign) return campaign.par;
+      const check = testLevel.line ? checkLine(testLevel) : null;
+      return check && check.won ? check.par : null;
+    }
+
+    function toPuzzles() {
+      ctx.router.go('puzzles', { from: campaign.id });
+    }
+
+    /** The HUD's name for a level's play: "1-3 · Title", a shared level's title, or "Test play". */
+    function levelLabel() {
+      if (campaign) return `${campaign.number} · ${testLevel.title || 'Untitled'}`;
+      return shared ? testLevel.title || 'Shared level' : 'Test play';
+    }
+
+    /**
+     * Puzzle mode's win (L4): the stars, recorded in the meta, as a panel
+     * body: the three goals in words, each marked ✓ or ✗, and the best so far.
+     */
+    function starsPanel(play, par) {
+      const before = starCount(puzzleRecord(ctx.meta, puzzleKey(testLevel)).stars);
+      const { stars, total } = ctx.recordPuzzle(testLevel, play, par);
+      const now = starCount(stars);
+      const lines = starLines(play, par).map((l) => `${l.met ? '✓' : '✗'} ${l.text}`);
+      const best = total > now ? ` Best: ${starMarks(total)} ${total} of 3.` : '';
+      const gained = total > before && before > 0 ? ' New best!' : '';
+      return `${starMarks(now)} ${now} of 3 stars.${gained} ${lines.join(' · ')}.${best}`;
+    }
+
     function testWonPanel() {
       const folds = actionLog.filter((code) => code[0] === 'f').length;
       const text = `You found the way out in ${state.turn} ${state.turn === 1 ? 'turn' : 'turns'} with ${folds} ${folds === 1 ? 'fold' : 'folds'}.`;
+      if (campaign) {
+        const next = nextCampaignEntry(campaign.id);
+        return {
+          title: 'Puzzle cleared',
+          text: starsPanel({ folds, turns: state.turn }, campaign.par),
+          actions: [
+            next ? { label: `Next: ${next.number}`, primary: true, onclick: () => playPuzzle(ctx, next) } : null,
+            { label: 'Play again', primary: !next, onclick: () => ctx.router.go('floor', params) },
+            { label: 'Puzzles', onclick: toPuzzles },
+          ].filter(Boolean),
+          onEscape: toPuzzles,
+        };
+      }
       if (shared) {
-        const check = testLevel.line ? checkLine(testLevel) : null;
+        const par = puzzlePar();
         return {
           title: 'Level cleared',
-          text: check && check.won ? `${text} Par: ${parText(check.par)}.` : text,
+          text: `${starsPanel({ folds, turns: state.turn }, par)}${par ? '' : ` ${text}`}`,
           actions: [
             { label: 'Play again', primary: true, onclick: () => ctx.router.go('floor', params) },
             { label: 'Open in editor', onclick: toEditor },
@@ -1524,6 +1582,7 @@ export const floorScreen = {
     else if (restartHints != null) hud.notify('Floor restarted.', { info: true });
     else if (actionLog.length) hud.notify('Run continued where you left off.', { info: true });
     else if (restarted) hud.notify('This floor changed in an update, so it starts over.', { info: true });
+    else if (puzzleMode && puzzlePar()) hud.notify(`Par: ${parText(puzzlePar())}`, { info: true, ms: 3200 });
     queueHints({ type: 'start' });
     return () => {
       // Leaving a saved floor mid-play keeps the run: Continue Run on the
