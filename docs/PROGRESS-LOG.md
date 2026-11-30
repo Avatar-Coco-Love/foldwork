@@ -3,6 +3,26 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 65: E1 endless loops (1.1.0)
+- `core/endless.js`: `loopPlan(seed, L)` picks every floor of loop L
+  from the run seed's `loop-<L>` stream (floor k from floors
+  k..min(8, k+L-1), no repeats, floor 9 a Crane arena other than the last
+  loop's); `loopFloor` builds it (`generateFloor` gained `template` and
+  `stream` options; `info.floor` is now the run's floor). Loop 1 is
+  untouched (tested: same floors, same offer streams).
+- Run flow: Keep folding on a won run's summary (not daily) reopens it
+  as loop 2 on the new loop screen (`loop`; Begin loop, End here from
+  loop 3, Menu). An endless Crane win wraps to the next loop screen.
+  HUD and pause read "Loop 2 · Floor 3"; the title's Continue line too.
+- Ending: a loss or End here banks the scraps since the win (+25 per
+  Crane beaten again) and shows the endless summary (Deepest loop and
+  floor). No stats yet (E3). Saves keep `run.endless`; save codes v6.
+- Dev URLs `?screen=summary&won=1`, `?screen=loop&loop=3`,
+  `?screen=floor&loop=3&floor=k`. Checked in Chromium at 320x568 and
+  740x360: no horizontal scroll, the HUD label fits with 5 HP and 3
+  charges. Decisions: OPEN-QUESTIONS "Endless build details".
+- Changelog 1.1.0.
+
 ### PR 64: post-1.0 direction round; E0 endless design
 - Plan after 1.0 (OPEN-QUESTIONS "Post-1.0 direction", Claude's choice
   as creative lead): 1.1 endless (E1-E4), solver speed (H1), then 2.0

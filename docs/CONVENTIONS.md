@@ -4,7 +4,7 @@ Where things go and the rules that keep saves, replays and the solver
 working. Read this at the start of every conversation (after
 `docs/PROGRESS.md`). Add a line when a PR creates a new seam.
 
-- Dev URL params: `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
+- Dev URL params: `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
 - New draw layers → add a pass to `PASSES` in `renderer.js`.
 - New tile types → `TILE`/`TILE_DEFS` in `tiles.js` + a painter in
   `TILE_PAINTERS` (`renderer.js`; painters get the layer). Items →
@@ -114,6 +114,9 @@ working. Read this at the start of every conversation (after
 - Twists (endless) → `TWIST_DEFS` in `core/twists.js` (hooks `gain`,
   `rules`, `offer` ({ count, rest }, after relics), `cleanHeal`;
   `excludes` for spirits). A twist must never make a floor unwinnable
-  (unless solver-checked, E4). New ids are appended to `CODE_TWISTS`
+  unless it is `checked` (E4: Swarm, Foil; `core/twistCheck.js` applies
+  them per floor from `core/twistTable.js`, built by
+  `node tools/twist-table.js [ids]`: re-run it whenever a template
+  changes; a new checked twist needs a column there). New ids are appended to `CODE_TWISTS`
   (`saveCode.js`, 4 bits: room for 16). Floors get them via
   `floorSetupFor` (`twistsOf(run)`, also a loadout's `twists`).

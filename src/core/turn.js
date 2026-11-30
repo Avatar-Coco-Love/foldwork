@@ -173,11 +173,13 @@ export const SWAT_DAMAGE = 1;
  *   enemyDamage extra damage of an enemy's hit on the player: bumps,
  *               shots and the Crane's swat (Sharp Teeth twist, endless)
  *   noHints     the Hint button is off (Quiet Spirits twist; UI only)
+ *   noLifts     a fold that would lift flaps back is refused ('no-lift';
+ *               the Foil twist, endless, solver-checked per floor)
  */
 export const DEFAULT_RULES = Object.freeze({
   undoDepth: 1, foldRefund: 0, wards: 0, foldGuard: false, freeLocks: 0, stackBump: 0, plateHold: 0,
   diagonal: false, waxCoat: false, pinDamage: 0, tapeTurns: 0, trapTurns: 0, echoFolds: 0, pocket: false,
-  scout: false, compass: false, quickLifts: false, enemyDamage: 0, noHints: false,
+  scout: false, compass: false, quickLifts: false, enemyDamage: 0, noHints: false, noLifts: false,
 });
 
 /** Damage a Crease Trap spike deals. */
@@ -278,6 +280,7 @@ export function foldCheck(state, fold) {
   const extra = [];
   if (isDiagonal(fold) && !(state.rules && state.rules.diagonal)) extra.push({ code: 'no-diagonal' });
   if (isPocket(fold) && !(state.rules && state.rules.pocket)) extra.push({ code: 'no-pocket' });
+  if (state.rules && state.rules.noLifts && check.lift) extra.push({ code: 'no-lift' });
   if (state.charges <= 0) extra.push({ code: 'no-charges' });
   if (!extra.length) return check;
   return { ...check, ok: false, reasons: [...extra, ...check.reasons] };
@@ -494,7 +497,7 @@ function checkFold(s, action) {
   const check = foldCheck(s, action.fold);
   if (check.ok) return null;
   const code = check.reasons[0]?.code;
-  return code === 'no-charges' || code === 'no-diagonal' || code === 'no-pocket' ? code : 'invalid-fold';
+  return code === 'no-charges' || code === 'no-diagonal' || code === 'no-pocket' || code === 'no-lift' ? code : 'invalid-fold';
 }
 
 // checkFold already passed (act runs it first).

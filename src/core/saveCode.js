@@ -75,7 +75,7 @@ export const CODE_RELICS = Object.freeze([
 
 /** Code order for endless twists (core/twists.js). Append only. */
 export const CODE_TWISTS = Object.freeze([
-  'brittle-paper', 'no-rest', 'glass-heart', 'lean-offers', 'sharp-teeth', 'quiet-spirits',
+  'brittle-paper', 'no-rest', 'glass-heart', 'lean-offers', 'sharp-teeth', 'quiet-spirits', 'swarm', 'foil',
 ]);
 const MAX_TWIST_FLOORS = 1023;
 

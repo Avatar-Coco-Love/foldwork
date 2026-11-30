@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { setFile, run } from './harness.js';
 
-const SLOW_FILES = ['floors.test.js'];
+const SLOW_FILES = ['floors.test.js', 'twistProofs.test.js'];
 
 const args = process.argv.slice(2);
 const valueOf = (flag) => {

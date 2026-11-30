@@ -4,6 +4,36 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Checked twists (E4, PR 68, 2026-11-30, Claude's choice (creative
+  lead)): how Swarm and Foil are checked and applied.
+  - **Proven up front, not at floor start.** A failed 3000-state search
+    took up to ~3 s on a desktop (more on a phone), and many deep
+    floors only prove with the proof caps. `tools/twist-table.js` solves
+    every variant (114) with each twist and both (40000 states, 1 HP) and
+    writes `core/twistTable.js`; the full suite re-proves every "on"
+    entry; a fast test fails when a template changes without a re-run.
+    Floor start is a table lookup, the same on every device.
+  - The check uses the built floor without relics or spirit perks (they
+    only add ways to win, as every floor proof assumes). Foil is never
+    offered to the Crab.
+  - **Swarm's Mite** stands on the first empty `?` anchor that keeps a
+    clean win; a variant with none uses plain empty floor at least 4
+    steps from the start (farthest first); up to 3 spots tried. Result:
+    Swarm on for 113 of 114 variants, Foil for 102 (off on f4-lift,
+    f5-sink, f7-pocket, f7-garden and the Crane arenas, whose stored
+    lines lift flaps). Crane arenas are checked by replaying the stored
+    line with the twist on.
+  - **Both held:** both on where a spot works with Foil too; else the
+    twist taken first stays on (if it can), the other is off.
+  - The HUD tag says "Swarm off here" / "Foil off here" (with "New
+    layout" when both apply) until the first action; the tray marks the
+    twist "off this floor". Refused lifts say "Foil: folded flaps can't
+    be lifted back".
+  - Floor loadouts carry `checked { swarm, foil, off }` (optional, no dv
+    bump, as `twists`); `tools/replay-check.js` applies it. No existing
+    rule changed: `noLifts` defaults off, no LOGIC_VERSION bump. Adding
+    two twists reshuffles twist offers for loops not yet begun.
+  - New twists to play: version 1.4.0.
 - Endless records (E3, PR 67, 2026-11-29, Claude's choice (creative
   lead)): how an endless end counts in Stats & History.
   - Not a run, win or loss (the Crane win already counted), but its

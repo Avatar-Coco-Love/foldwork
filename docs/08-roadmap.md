@@ -228,9 +228,12 @@ spirits it would cancel).
 | Swarm (E4) | One more Scrap Mite on a free anchor | Solver-checked per floor |
 | Foil (E4) | Flaps can't be lifted back (not offered to the Crab) | Solver-checked per floor |
 
-E4's checked twists run `checkFloor` at floor start (RUNTIME_SOLVE, 1 HP);
-on a floor where the twist leaves no clean win, it is off for that floor
-and the HUD says so. Foil also tries out Stage 3's foil material.
+E4's checked twists are solver-checked per floor variant at 1 HP; on a
+floor where the twist leaves no clean win, it is off for that floor and
+the HUD says so. As built (PR 68), the check is proven up front
+(`core/twistTable.js`), not run at floor start: a failed search took
+seconds (OPEN-QUESTIONS "Checked twists"). Foil also tries out Stage 3's
+foil material.
 
 **Ending.** Endless ends on a loss or on End here; either way the run's
 endless result is recorded, not a second win or a loss. The summary

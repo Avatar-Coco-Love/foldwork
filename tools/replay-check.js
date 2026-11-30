@@ -13,6 +13,7 @@ import { templateById, buildFloor } from '../src/core/floors.js';
 import { createFloorState } from '../src/core/turn.js';
 import { replay } from '../src/core/replay.js';
 import { floorSetupFor } from '../src/core/run.js';
+import { checkedFromLoadout } from '../src/core/twistCheck.js';
 import { LOGIC_VERSION } from '../src/config.js';
 import { readEvents } from './sheet-to-ndjson.js';
 
@@ -25,7 +26,8 @@ export function checkFloorEnd(ev) {
   // Floors recorded before runs existed have no loadout: no relics, full
   // HP, which is what an empty loadout gives.
   const loadout = { relics: [], ...d.loadout };
-  const start = createFloorState(floorSetupFor(loadout, buildFloor(template, d.variant)));
+  // Endless checked twists (Swarm, Foil): the loadout says which were on.
+  const start = createFloorState(checkedFromLoadout(floorSetupFor(loadout, buildFloor(template, d.variant)), loadout));
   // A floor continued from a save logs only what came after; the save's
   // own (accepted) actions come first.
   const prior = d.resumedFrom || [];
