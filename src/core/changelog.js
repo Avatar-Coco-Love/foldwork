@@ -20,6 +20,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.4.3', date: '2026-11-30', pr: 71,
+    title: 'Groundwork for levels',
+    notes: [
+      'No change to play yet. Under the hood, levels for the coming editor now exist: a level can be checked, played and written as a short FL- code.',
+    ],
+  },
+  {
     version: '1.4.2', date: '2026-11-30', pr: 70,
     title: 'Plans for 2.0',
     notes: [

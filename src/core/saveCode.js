@@ -57,6 +57,7 @@ import { templateFloors } from './floors.js';
 import { isDailyDate, dayNumber, dateOfDay } from './daily.js';
 import { FIRST_LOOP } from './endless.js';
 import { TWIST_DEFS } from './twists.js';
+import { fieldsToCode, codeToBits, bitReader } from './codeBits.js';
 
 export const SAVE_CODE_VERSION = 7;
 
@@ -79,10 +80,7 @@ export const CODE_TWISTS = Object.freeze([
 ]);
 const MAX_TWIST_FLOORS = 1023;
 
-const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const PREFIX = 'FW';
-const CRC_BITS = 10;
-const CRC_POLY = 0x233;
 const MAX_HINTS = 63;
 const MAX_FOLD_KILLS = 63;
 
@@ -124,14 +122,7 @@ export function encodeSaveCode(run) {
     [hints.length, 4], ...hints.flatMap(([floor, n]) => [[floor, 4], [n, 6]]),
   ];
   // Anything that doesn't fit (or is unknown) means no code, never a wrong one.
-  if (fields.some(([v, bits]) => !Number.isInteger(v) || v < 0 || v >= 2 ** bits)) return null;
-  const out = [];
-  for (const [v, bits] of fields) writeBits(out, v, bits);
-  writeBits(out, crc10(out), CRC_BITS);
-  while (out.length % 5) out.push(0);
-  let chars = '';
-  for (let i = 0; i < out.length; i += 5) chars += ALPHABET[readNumber(out, i, 5)];
-  return `${PREFIX}-${chars.match(/.{1,4}/g).join('-')}`;
+  return fieldsToCode(fields, PREFIX);
 }
 
 /**
@@ -144,23 +135,9 @@ export function encodeSaveCode(run) {
  * own unlocks on this device (core/unlocks.js relicPool).
  */
 export function decodeSaveCode(text, { floors = templateFloors(), pool = RELIC_POOL_ALL } = {}) {
-  let s = String(text ?? '').toUpperCase().replace(/[\s-]+/g, '');
-  if (!s) return { ok: false, reason: 'empty' };
-  if (s.startsWith(PREFIX)) s = s.slice(PREFIX.length);
-  s = s.replace(/O/g, '0').replace(/[IL]/g, '1');
-  const bits = [];
-  for (const ch of s) {
-    const v = ALPHABET.indexOf(ch);
-    if (v < 0) return { ok: false, reason: 'format' };
-    writeBits(bits, v, 5);
-  }
-  let at = 0;
-  const read = (n) => {
-    if (at + n > bits.length) throw new RangeError('short');
-    const v = readNumber(bits, at, n);
-    at += n;
-    return v;
-  };
+  const { bits, reason } = codeToBits(text, PREFIX);
+  if (!bits) return { ok: false, reason };
+  const { read, check } = bitReader(bits);
   let f;
   try {
     const version = read(4);
@@ -183,10 +160,7 @@ export function decodeSaveCode(text, { floors = templateFloors(), pool = RELIC_P
       f.endless.twistFloors = version >= 7 ? read(10) : 0;
     }
     f.hints = Array.from({ length: read(4) }, () => [read(4), read(6)]);
-    const sum = crc10(bits.slice(0, at));
-    if (read(CRC_BITS) !== sum) return { ok: false, reason: 'check' };
-    // Padding: under one character, all zero.
-    if (bits.length - at >= 5 || bits.slice(at).some((b) => b)) return { ok: false, reason: 'check' };
+    if (!check()) return { ok: false, reason: 'check' };
   } catch {
     return { ok: false, reason: 'format' };
   }
@@ -244,25 +218,4 @@ function toRun(f, floors) {
   // The offer waiting after the floor before this one (core/run.js finishFloor).
   if (f.offer) run.offer = rollOffer(run, f.floor - 1);
   return run;
-}
-
-function writeBits(out, value, bits) {
-  for (let i = bits - 1; i >= 0; i--) out.push(Math.floor(value / 2 ** i) % 2);
-}
-
-function readNumber(bits, at, n) {
-  let v = 0;
-  for (let i = 0; i < n; i++) v = v * 2 + bits[at + i];
-  return v;
-}
-
-/** CRC-10 (poly 0x233, start 0x3FF) of a bit list. */
-function crc10(bits) {
-  let crc = 0x3ff;
-  for (const b of bits) {
-    const top = (crc >> 9) & 1;
-    crc = (crc << 1) & 0x3ff;
-    if (top ^ b) crc ^= CRC_POLY;
-  }
-  return crc;
 }

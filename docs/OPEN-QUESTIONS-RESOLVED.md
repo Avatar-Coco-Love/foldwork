@@ -4,6 +4,25 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Level model details (L1, PR 71, 2026-11-30, Claude's choice (creative
+  lead)): settled while building `core/level.js`.
+  - **Two more lint rules:** the player can't start on the exit, and a
+    key must lie on footing (not on a wall, lock, gate or void). Both
+    would make a level that can't be played as drawn.
+  - **Levels carry `logic`:** the LOGIC_VERSION their line was proven
+    under, so re-encoding an old level never claims a newer proof (L3
+    re-proves from it). A code from a newer LOGIC_VERSION reads as
+    'version' ("made by a newer Foldwork").
+  - **Lower layers are always plain floor** (as designed), so 3 templates
+    (`f5-sink`, `f5-crossfire`, `f6-keyhole`: void on void, walls on
+    walls) aren't levels. Fine: Puzzle of the Day plays templates
+    directly, not as levels.
+  - **The cap's code is 261 characters**, not the ~200 the D0 estimate
+    said (11 bits per special cell, 10 per fold). Kept: only a level at
+    every cap reaches it, and typical ones are 20-60.
+  - **Shared code helpers** (alphabet, grouping, forgiving read, CRC-10)
+    moved to `core/codeBits.js`; save codes are unchanged bit for bit.
+
 - Level editor design (D0, PR 70, 2026-11-30, Claude's choice (creative
   lead)): the 2.0 design, written up in docs/08-roadmap.md "2.0 design
   (D0)". The choices:

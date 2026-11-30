@@ -13,17 +13,18 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.4.2: endless complete, solver faster, 2.0 designed (D0,
-docs/08-roadmap.md "2.0 design (D0)"). Build 2.0 in chunks L1-L5 (the
+Foldwork 1.4.3: endless complete, 2.0 designed (D0,
+docs/08-roadmap.md "2.0 design (D0)"). L1 done (PR 71); build the rest in chunks L2-L5 (the
 checklist below). Releases are `1.<m>.<p>` until L5's 2.0.0 (header of
 `src/core/changelog.js`; L2 1.5.0, L3 1.6.0, L4 1.7.0).
-1. **L1 Level model and codes** (`core/level.js`, pure, no UI): the
-   level data, `levelSetup(level)` → createFloorState options (spirit
-   rules and HP via `spiritHook`), `lintLevel` (reasons in words),
-   `encodeLevel` / `decodeLevel` (strict: bounds, CRC, lint; reuse
-   saveCode.js's alphabet, grouping and CRC, exported if needed), and
-   tests: round trips, every template's base variant as a level, bad
-   codes refused, the cap's code length.
+1. **L2 Editor screen** (title row "Level editor", `ui/editor.js`):
+   the board drawn by the game renderer, the tool palette (44px buttons,
+   icon and label), paint by tap, drag (Pointer Events) and keyboard
+   (cell cursor, map letters, `Z`/`Y`, `T`), undo/redo (50), Size,
+   Charges, Spirit, lint shown in words, saved levels (cap 50,
+   `foldwork.levels` as codes), Test play on the floor screen (Back
+   returns to the editor). Builds on `core/level.js` (`emptyLevel`,
+   `lintLevel`, `levelSetup`, `encodeLevel`/`decodeLevel`).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
@@ -171,8 +172,8 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [ ] 9c Balance from telemetry, whenever playtest data arrives
 - [ ] **2.0 Level editor and Puzzle mode** (roadmap Stage 2)
   - [x] D0 Design round (docs/08-roadmap.md "2.0 design (D0)") (PR 70)
-  - [ ] L1 `core/level.js`: model, `levelSetup`, lint, level codes
-    (encode, strict decode), tests; no UI
+  - [x] L1 `core/level.js`: model, `levelSetup`, lint, level codes
+    (encode, strict decode), tests; no UI (PR 71)
   - [ ] L2 Editor screen: palette, paint (mouse, touch, keyboard),
     undo/redo, size, charges, spirit, saved levels (cap 50), Test play
   - [ ] L3 Prove & share: worker proof (progress, Cancel), par, share
@@ -182,23 +183,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [ ] L5 Puzzle of the Day with the par table; release 2.0.0
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 68: E4 checked twists (1.4.0)
-- Swarm (one more Scrap Mite) and Foil (no lifting flaps back; new rule
-  `noLifts`, refused in `foldCheck` as `no-lift`, so the solver and Hint
-  search respect it) join `TWIST_DEFS` (flag `checked`) and
-  `CODE_TWISTS`; Foil `excludes: ['crab']`.
-- `core/twistCheck.js` applies them per floor from `core/twistTable.js`,
-  built by `tools/twist-table.js` (every variant solved at 1 HP with
-  each twist and both; Swarm on for 113/114, Foil 102/114). Off floors
-  say so in the HUD tag and the tray. Loadouts carry `checked`;
-  `replay-check` applies it. `freeAnchors` in floors.js.
-- Tests: `twistCheck.test.js` (fast: table coverage, on/off rules, Foil
-  refusal, Crab never offered Foil), `twistProofs.test.js` (slow:
-  re-proves every "on" entry). Dev `?twists=swarm,foil` with `loop=`;
-  checked in Chromium at 360x740. Decisions: OPEN-QUESTIONS "Checked
-  twists".
-- Changelog 1.4.0.
 
 ### PR 69: H1 solver speed (1.4.1)
 - Solver about 20-30% faster (same results; the twist table rebuilt
@@ -226,3 +210,19 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   variants with a par table).
 - Split into L1-L5 below. Decisions: OPEN-QUESTIONS "Level editor
   design". Docs only; changelog 1.4.2.
+
+### PR 71: L1 level model and codes (1.4.3)
+- `core/level.js`: the level as plain data (`emptyLevel`, cells of
+  height, tile, key, creature), `lintLevel` (problems in words; adds
+  player-not-on-exit and key-on-footing), `levelSetup` (spirit HP, setup
+  and rules, no relics), `checkLine` (replays the stored line: won and
+  par), `encodeLevel` / `decodeLevel` (`FL-` codes, strict: ranges, CRC,
+  LOGIC_VERSION, lint), `levelFromBuilt`, `cleanTitle`.
+- `core/codeBits.js`: the save codes' alphabet, forgiving read and CRC
+  shared by both codes (save codes unchanged).
+- Tests (`level.test.js`): 29 template base variants as levels set up the
+  same floor and round-trip (3 with non-floor lower layers aren't
+  levels), a solver-proven line survives its code, lint cases, every
+  mistyped character and neighbour swap refused, the cap's code is 261
+  characters. Decisions: OPEN-QUESTIONS "Level model details".
+- Changelog 1.4.3.
