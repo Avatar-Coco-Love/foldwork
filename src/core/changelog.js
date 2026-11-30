@@ -21,6 +21,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.0.2', date: '2026-11-30', pr: 77,
+    title: 'What comes next',
+    notes: [
+      'Planned for the next updates: ink (a hazard paper can\'t cover), tacks (they hold paper in place when you fold), a new enemy, two relics, a third puzzle chapter and Puzzle of the Day streaks.',
+    ],
+  },
+  {
     version: '2.0.1', date: '2026-11-30', pr: 76,
     title: 'Tidy-up after 2.0',
     notes: [

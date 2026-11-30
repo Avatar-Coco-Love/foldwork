@@ -16,12 +16,10 @@ first; search it, don't read it whole).
 Foldwork 2.0.0: endless, the level editor, Puzzle mode and the Puzzle of
 the Day are done (roadmap Stage 2 complete). Releases are now `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **D1 design round for 2.x** (docs/08-roadmap.md "Suggested order":
-   new tiles, relics, enemies), including campaign chapter 3 (a
-   Creaseling level; 2-2 and 2-3 share an idea) and Puzzle of the Day
-   extras (streaks, a past-days list). Output: a spec section in the
-   roadmap and PR-sized chunks here.
-2. The first chunk D1 picks.
+1. **T1 Ink** (2.1.0): the tile, soaking, enemy avoidance, painter and
+   preview, editor tool and level code, hint and How to Play line.
+   Spec: docs/08-roadmap.md "2.x content (D1)".
+2. **T2 Tack** (2.2.0), then C3, F1, P1, M1 (checklist below).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -56,28 +54,18 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [x] **2.0 Level editor and Puzzle mode** (PRs 70-75): D0, L1-L5;
   2.0.0 shipped in PR 75.
 - [x] **H2 Health check** after 2.0 (PR 76).
+- [ ] **2.x content** (D1; docs/08-roadmap.md "2.x content (D1)")
+  - [x] D1 Design round (PR 77)
+  - [ ] T1 Ink tile (2.1.0)
+  - [ ] T2 Tack tile (2.2.0)
+  - [ ] C3 Campaign chapter 3 (ink and tacks), 2-3 becomes a Creaseling
+    level (2.3.0)
+  - [ ] F1 Four templates on floors 5-8, relics Blotting Paper and Wet
+    Ink, twist and par tables re-run (2.4.0)
+  - [ ] P1 Puzzle of the Day streak and the last 7 days (2.5.0)
+  - [ ] M1 Paper Moth, level code version with 4-bit creatures (2.6.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 74: L4 Puzzle mode (1.7.0)
-- `core/puzzles.js` (pure): stars as three goals (`STAR`: cleared, folds
-  ≤ par, turns ≤ par) kept as a mask with the best folds and turns in
-  `meta.puzzles` (keyed by `puzzleKey`: the code hashed without line or
-  LOGIC_VERSION, so re-proving keeps stars), `campaignLevels`, `isOpen`
-  (each level opens the next), `campaignProgress`.
-- Campaign: 12 levels in `core/puzzleCampaign.js` (chapter 1 folding and
-  keys, chapter 2 enemies), built and proven by
-  `tools/puzzle-campaign.js`; `tests/puzzleCampaign.test.js` checks each
-  line wins, a fair opening (chapter 2) and that no fold-free win exists.
-- Title row "Puzzles" (`ui/puzzles.js`): chapters, stars in marks and
-  words, locked rows say what opens them. A puzzle plays on the floor
-  screen (`params.puzzle`): par in the HUD note and pause menu; the win
-  panel lists each goal ✓/✗ with Next, Play again, Puzzles. Shared
-  `?level=` links earn stars the same way.
-- Tests `puzzles.test.js` (5) + campaign (32); layout audit covers the
-  list and a puzzle floor; a 1-1 win checked in Chromium at 360x740.
-  Full suite 781 passed. Decisions: OPEN-QUESTIONS "Puzzle mode details".
-  Changelog 1.7.0.
 
 ### PR 75: L5 Puzzle of the Day (2.0.0)
 - `core/potd.js` (pure): the pool is every floor 1-8 template variant a
@@ -108,3 +96,15 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   `aria-hidden` beside their labels). Full suite 784 passed in 74 s on 4
   cores (slowest: `f4-relay` proof 12 s): no speed work needed.
   Changelog 2.0.1.
+
+### PR 77: D1 design round for 2.x (2.0.2)
+- Spec in docs/08-roadmap.md "2.x content (D1)": **Ink** (1 damage on
+  stepping or soaking onto it; plain floor folded onto it soaks the ink
+  up, other tiles cover it; enemies never walk onto it), **Tack** (holds
+  its sheet and everything under it in every fold; replaces the mirror
+  tile idea), **Paper Moth** (flies over voids and ink), relics
+  **Blotting Paper** and **Wet Ink** (help only, so no proof can break),
+  campaign chapter 3 and a Creaseling 2-3, Puzzle of the Day streak and
+  last 7 days. Order T1, T2, C3, F1, P1, M1 (2.1.0-2.6.0).
+- Decisions: OPEN-QUESTIONS "2.x content design". Docs only; changelog
+  2.0.2.

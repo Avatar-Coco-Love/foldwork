@@ -34,9 +34,10 @@ direction", Claude's choice as creative lead). PR chunks in `PROGRESS.md`.
 3. **2.0 Level editor and Puzzle mode** (Stage 2; done, PRs 70-75,
    2.0.0), from its own design round (D0: the level code, the editor
    screen, puzzle stars).
-4. **Then, as 2.x:** ink hazards and mirror tiles, more relics and
-   enemies (the editor makes new pieces cheaper to author and prove),
-   and 9c's balance pass whenever playtest data arrives.
+4. **Then, as 2.x** (designed in D1, PR 77: "2.x content (D1)"): ink
+   and tack tiles, a new enemy, two relics, campaign chapter 3 and
+   Puzzle of the Day streaks (the editor makes new pieces cheaper to
+   author and prove), and 9c's balance pass whenever playtest data arrives.
 5. **Later, each with its own design round:** materials and acts
    (Stage 3), fold verbs (Stage 4). **Parked:** fair competition
    (Stage 5) and a second boss.
@@ -168,7 +169,8 @@ docs/07-telemetry.md "Offline play"):
   data'?"); built in 9j.
 
 ## Stage 1 — 1.x content (the existing backlog)
-- Ink hazards and mirror tiles, with templates and relic interactions.
+- Ink hazards and mirror tiles, with templates and relic interactions
+  (D1, PR 77: ink and tacks instead; see "2.x content (D1)").
 - Two more spirits: Crab and Heron (OPEN-QUESTIONS "New spirits"). Done
   before 1.0 (PRs 61-62).
 - More relics and enemies; a second boss.
@@ -378,6 +380,82 @@ relics, no run HP, no scraps.
 - L4 Puzzle mode: Puzzles screen, stars in meta, the first 12 campaign
   levels (proven in tests).
 - L5 Puzzle of the Day with the par table; the 2.0.0 release.
+
+## 2.x content (D1)
+Designed in D1 (PR 77, 2026-11-30, OPEN-QUESTIONS "2.x content design",
+Claude's choice as creative lead). Two tiles, one enemy, two relics,
+campaign chapter 3, Puzzle of the Day extras. Rule for all of it: **no
+existing floor, line or code changes meaning**, so no `LOGIC_VERSION`
+bump until a chunk changes an existing rule (none planned). Each piece
+is plain data plus a rule hook, as the conventions say.
+
+**Ink** (tile, T1). A wet blot. The hazard that can't be covered.
+- Walkable. A creature takes 1 damage when it **steps onto** ink, or
+  when the top layer under it **becomes** ink (see soaking). Standing
+  on ink, or riding an ink layer through a fold, does no more damage.
+- **Soaking:** plain paper soaks ink up. When a fold lands a stack on
+  ink, its layers turn to ink from the bottom up while they are plain
+  floor; the first other tile (wall, plate, lock, gate, exit, void)
+  stops it and covers the ink. So floor folded onto ink stays a hazard
+  (unlike a void, which floor covers), but a wall or plate covers it.
+- Stains stay: a stained layer folded away (lift, later fold) is ink.
+  Free undo restores the board as before (snapshot), stains included.
+- **Enemies avoid it:** walkers never step onto ink (it is not footing
+  for their paths; with no other way they wait). Creaseling slides stop
+  before it. Spore Bloom never sprouts on it. Wasp lanes pass over it.
+  So ink hurts enemies only through folds, which is the point: fold a
+  Mite onto ink, or fold plain paper under it.
+- Drawn as a dark blot with drips and a droplet glyph (never by color
+  alone); the fold preview marks cells that would soak.
+- Level code: appended to `LEVEL_TILES` (5 free codes). Editor tool,
+  How to Play line, tutorial hint on first sight.
+
+**Tack** (tile, T2). A brass paper fastener. Mirror tiles are dropped
+for it (a mirror only mattered to Wasp lanes; a tack changes folding).
+- A tack **holds its sheet to the table**: in any fold or lift, the
+  tack's layer and every layer under it stay on their cell (like a
+  clipped cell). Layers above it move as usual. A creature or key
+  standing on an uncovered tack stays put while the rest of its side
+  folds.
+- Walkable, otherwise plain floor. Paper can land on it; that paper is
+  free to move again later.
+- The preview shows held cells (a tack mark, nothing moves from them);
+  the fold's mirror cells receive nothing from a held cell.
+- Level code: appended to `LEVEL_TILES`. Editor tool, How to Play line,
+  hint on first sight.
+
+**Campaign chapter 3** (C3): six levels on ink and tacks (first blot,
+soaking, covering with a wall, a tacked Mite, a tacked exit row, a
+finale). Chapter 2's 2-3 (a second void drop, the same idea as 2-2) is
+replaced with a Creaseling level (steer its slide with the crease).
+Stars are keyed by the level, so the old 2-3's stars stay in meta but
+no longer count; the new 2-3 opens as 2-2 does.
+
+**Roguelike floors and relics** (F1): four new templates, one each on
+floors 5-8 (ink on 5 and 7, tacks on 6 and 8), proven like every
+template (`needs`, fair openings, tip lines), then the twist and par
+tables re-run. Two relics, both of which only help (so no floor proof
+can break): **Blotting Paper** (common: ink never hurts you) and
+**Wet Ink** (uncommon: an enemy hurt by ink takes 1 more). Appended to
+`CODE_RELICS` (6 bits, 24 used).
+
+**Puzzle of the Day extras** (P1): a **streak** (consecutive UTC days
+with the day's puzzle cleared; shown on the title row and the Puzzles
+screen, best streak in Stats) and **the last 7 days** on the Puzzles
+screen, each playable for stars. A past day is this version's pick for
+that date (a template added since may change it); only the day itself
+counts toward the streak.
+
+**Paper Moth** (enemy, M1). 1 HP; moves like a Scrap Mite but **flies**:
+voids and ink don't affect it (it crosses voids, can't be void-dropped,
+takes no ink damage). Answer: pin it or bump it. `LEVEL_CREATURES` is
+full (3 bits), so level codes get a new version with 4-bit creatures
+(older codes keep reading). One template on floor 7 or 8 and a campaign
+level.
+
+**Order:** T1 Ink (2.1.0) → T2 Tack (2.2.0) → C3 chapter 3 (2.3.0) →
+F1 floors and relics (2.4.0) → P1 streaks (2.5.0) → M1 Moth (2.6.0).
+Tiles before content, so the editor and solver can prove the levels.
 
 ## Stage 3 — Materials and acts
 A run becomes three acts, each on a material that changes the fold

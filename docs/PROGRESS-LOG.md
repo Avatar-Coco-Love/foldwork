@@ -4,6 +4,26 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 74: L4 Puzzle mode (1.7.0)
+- `core/puzzles.js` (pure): stars as three goals (`STAR`: cleared, folds
+  ≤ par, turns ≤ par) kept as a mask with the best folds and turns in
+  `meta.puzzles` (keyed by `puzzleKey`: the code hashed without line or
+  LOGIC_VERSION, so re-proving keeps stars), `campaignLevels`, `isOpen`
+  (each level opens the next), `campaignProgress`.
+- Campaign: 12 levels in `core/puzzleCampaign.js` (chapter 1 folding and
+  keys, chapter 2 enemies), built and proven by
+  `tools/puzzle-campaign.js`; `tests/puzzleCampaign.test.js` checks each
+  line wins, a fair opening (chapter 2) and that no fold-free win exists.
+- Title row "Puzzles" (`ui/puzzles.js`): chapters, stars in marks and
+  words, locked rows say what opens them. A puzzle plays on the floor
+  screen (`params.puzzle`): par in the HUD note and pause menu; the win
+  panel lists each goal ✓/✗ with Next, Play again, Puzzles. Shared
+  `?level=` links earn stars the same way.
+- Tests `puzzles.test.js` (5) + campaign (32); layout audit covers the
+  list and a puzzle floor; a 1-1 win checked in Chromium at 360x740.
+  Full suite 781 passed. Decisions: OPEN-QUESTIONS "Puzzle mode details".
+  Changelog 1.7.0.
+
 ### PR 73: L3 prove and share (1.6.0)
 - `core/prove.js` (pure): `proveLevel` (editor caps 40000 / 40, the
   level's own HP and rules; a line is kept only if it survives its code

@@ -4,6 +4,32 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- 2.x content design (D1, PR 77, 2026-11-30, Claude's choice (creative
+  lead)): what 2.x adds after the editor, and in what order. Spec:
+  docs/08-roadmap.md "2.x content (D1)".
+  - **Ink, not just another void:** a hazard plain paper can't cover
+    (it soaks through floor; walls, plates and the rest cover it), 1
+    damage on stepping or soaking onto it, and enemies never walk onto
+    it, so it hurts them only through folds. Options weighed: a spike
+    tile (covered like a void: nothing new) or ink that blocks like a
+    wall (no fold play).
+  - **Tack instead of mirror tiles:** the roadmap's mirror tile would
+    only have redirected Wasp lanes, a rule about one enemy; a tack
+    (holds its sheet and everything under it in place in every fold)
+    changes folding itself, which is the game's pillar, and foreshadows
+    Stage 3's material rules.
+  - **One enemy, the Paper Moth** (flies: voids and ink don't touch it),
+    because void drops are the strongest answer in the game and a flier
+    is the cleanest counter; it needs a level code version (creatures
+    are full at 3 bits), so it goes last.
+  - **Relics that only help** (Blotting Paper, Wet Ink), so no floor
+    proof can break; relics that change fold rules wait for Stage 4.
+  - **Campaign:** chapter 3 on ink and tacks; 2-3 (a second void drop)
+    becomes a Creaseling level. **Puzzle of the Day:** streaks and the
+    last 7 days, as the L5 note promised.
+  - **Order:** T1 Ink, T2 Tack, C3, F1 floors and relics, P1 streaks,
+    M1 Moth (2.1.0-2.6.0).
+
 - Puzzle of the Day details (L5, PR 75, 2026-11-30, Claude's choice
   (creative lead)): settled while building it (`core/potd.js`,
   `core/parTable.js`, `tools/par-table.js`).
