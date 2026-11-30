@@ -3,6 +3,25 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 72: L2 level editor screen (1.5.0)
+- Title row "Level editor": `ui/editor.js` draws the level with the game
+  renderer (drafts too, via `core/editor.js` `previewBoard` and
+  `level.js` `levelBoard`), 18 tools (44px, glyph and label, pressed
+  state marked), paint by tap, drag (one undo step per stroke) and
+  keyboard (cursor, map letters, Space/Enter, Z/Y, T), undo/redo (50),
+  Size, Charges, Spirit and title, lint in words (⚠/✓).
+- Painting never refuses: the latest paint wins (a creature on a wall
+  makes it floor; a wall under a creature clears it); one player; tap
+  again cycles plate/gate links or removes. Edits clear the proof.
+- `ui/levelStore.js`: autosave to `foldwork.levels` (cap 50; codes, or
+  the level object for drafts that don't lint). Test play is the floor
+  screen with `params.level`: no run touched, quiet telemetry, ends
+  back in the editor with its undo history.
+- Tests `editor.test.js` (16); layout audit covers the editor screens;
+  checked in Chromium at 360x740, 740x360 and 1280x720. Full suite 734
+  passed. Decisions: OPEN-QUESTIONS "Level editor details".
+- Changelog 1.5.0.
+
 ### PR 71: L1 level model and codes (1.4.3)
 - `core/level.js`: the level as plain data (`emptyLevel`, cells of
   height, tile, key, creature), `lintLevel` (problems in words; adds

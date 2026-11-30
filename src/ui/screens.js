@@ -60,7 +60,7 @@ import { levelSetup, checkLine } from '../core/level.js';
 import { parText } from '../core/prove.js';
 import { editLevel } from './editor.js';
 import {
-  puzzlesNote, campaignEntry, nextCampaignEntry, playPuzzle,
+  puzzlesNote, puzzleEntry, nextCampaignEntry, playPuzzle, potdNote, playPotd, todaysPuzzle,
 } from './puzzles.js';
 import { starLines, starCount, starMarks, puzzleRecord, puzzleKey } from '../core/puzzles.js';
 
@@ -99,6 +99,9 @@ export const TITLE_ROWS = [
       else start();
     },
   },
+  // Puzzle of the Day (2.0, L5): beside the daily run; the note is its
+  // date, spirit and stars so far.
+  { id: 'potd', label: 'Puzzle of the Day', show: () => !!todaysPuzzle(), note: (c) => potdNote(c.meta), go: (ctx) => playPotd(ctx) },
   {
     id: 'unlocks',
     label: 'Unlocks',
@@ -728,10 +731,11 @@ export const floorScreen = {
     // A shared level (a ?level= link, L3: ui/levelLink.js) plays the same
     // way, but ends on Open in editor or the title instead.
     const shared = !!(testLevel && params.shared);
-    // Puzzle mode (L4): a campaign level (`params.puzzle`, its id) or a
+    // Puzzle mode (L4): a campaign level (`params.puzzle`, its id; L5:
+    // 'potd' with `params.date`, the Puzzle of the Day) or a
     // shared one. A win earns stars against the proof's par
     // (core/puzzles.js), kept in the meta.
-    const campaign = testLevel && params.puzzle ? campaignEntry(params.puzzle) : null;
+    const campaign = testLevel && params.puzzle ? puzzleEntry(params.puzzle, params.date) : null;
     const puzzleMode = !!(campaign || shared);
     if (testLevel) ctx = Object.create(ctx, { telemetry: { value: QUIET_TELEMETRY } });
     else if (!ctx.run) ctx.startRun();
@@ -1202,7 +1206,7 @@ export const floorScreen = {
       const runFloor = inRun && floorNo === run.floor;
       hud.showOutcome({
         title: 'Paused',
-        text: testLevel ? `${campaign ? `Puzzle ${levelLabel()}` : `${shared ? 'Shared level' : 'Test play'}${testLevel.title ? `: ${testLevel.title}` : ''}`}${puzzleMode && puzzlePar() ? ` · Par: ${parText(puzzlePar())}` : ''}`
+        text: testLevel ? `${campaign ? levelLabel() : `${shared ? 'Shared level' : 'Test play'}${testLevel.title ? `: ${testLevel.title}` : ''}`}${puzzleMode && puzzlePar() ? ` · Par: ${parText(puzzlePar())}` : ''}`
           : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
         actions: [
           { label: 'Resume', primary: true, onclick: resumePlay },
@@ -1456,7 +1460,7 @@ export const floorScreen = {
 
     /** The HUD's name for a level's play: "1-3 · Title", a shared level's title, or "Test play". */
     function levelLabel() {
-      if (campaign) return `${campaign.number} · ${testLevel.title || 'Untitled'}`;
+      if (campaign) return campaign.name;
       return shared ? testLevel.title || 'Shared level' : 'Test play';
     }
 

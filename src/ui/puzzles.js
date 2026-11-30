@@ -7,8 +7,12 @@
 
 import { el } from './dom.js';
 import {
-  campaignLevels, campaignProgress, isOpen, puzzleRecord, starCount, starMarks, CHAPTER_NAMES,
+  campaignLevels, campaignProgress, isOpen, puzzleRecord, puzzleKey, starCount, starMarks, CHAPTER_NAMES,
 } from '../core/puzzles.js';
+import { puzzleOfTheDay } from '../core/potd.js';
+import { dailyDate, dailyLabel } from '../core/daily.js';
+import { spiritDef } from '../core/spirits.js';
+import { parText } from '../core/prove.js';
 import { CAMPAIGN } from '../core/puzzleCampaign.js';
 
 let campaign = null;
@@ -22,11 +26,46 @@ export function campaignEntry(id) {
   return campaignList().find((lv) => lv.id === id) || null;
 }
 
-/** The campaign entry after `id` (null after the last). */
+/**
+ * What the floor screen needs for puzzle `id` ('potd' with its `date`, or
+ * a campaign id): { id, name (the HUD's), par, level }, or null.
+ */
+export function puzzleEntry(id, date) {
+  if (id === POTD_ID) {
+    const p = todaysPuzzle(date);
+    return p && { id, name: `Daily puzzle · ${dailyLabel(date)}`, par: p.par, level: p.level };
+  }
+  const lv = campaignEntry(id);
+  return lv && { ...lv, name: `${lv.number} · ${lv.level.title || 'Untitled'}` };
+}
+
+/** The campaign entry after `id` (null after the last, or for the Puzzle of the Day). */
 export function nextCampaignEntry(id) {
   const list = campaignList();
   const i = list.findIndex((lv) => lv.id === id);
   return i >= 0 ? list[i + 1] || null : null;
+}
+
+export const POTD_ID = 'potd';
+let potd = null;
+/** The Puzzle of the Day for `date` (core/potd.js), kept for the day. */
+export function todaysPuzzle(date = dailyDate()) {
+  if (!potd || potd.date !== date) potd = puzzleOfTheDay(date);
+  return potd;
+}
+
+/** Play the Puzzle of the Day for `date` (today by default). */
+export function playPotd(ctx, date = dailyDate()) {
+  const p = todaysPuzzle(date);
+  if (p) ctx.router.go('floor', { floor: 1, level: p.level, puzzle: POTD_ID, date });
+}
+
+/** The Puzzle of the Day's note: its spirit and today's stars in words. */
+export function potdNote(meta, date = dailyDate()) {
+  const p = todaysPuzzle(date);
+  if (!p) return null;
+  const n = starCount(puzzleRecord(meta, puzzleKey(p.level)).stars);
+  return `${dailyLabel(date)} · ${spiritDef(p.spirit).name} · ${n ? `${starMarks(n)} ${n} of 3 stars` : 'not cleared yet'}`;
 }
 
 /** Play campaign entry `lv`. */
@@ -69,11 +108,32 @@ export const puzzlesScreen = {
           el('span', { class: 'setting-note', text: note }))));
     };
 
+    // The Puzzle of the Day (L5): a template floor with a spirit, new each day.
+    const today = todaysPuzzle();
+    const todayRow = () => {
+      const n = starCount(puzzleRecord(ctx.meta, puzzleKey(today.level)).stars);
+      const sp = spiritDef(today.spirit);
+      const note = `${sp.name} · ${n ? `${starMarks(n)} ${n} of 3 stars` : 'Not cleared yet'} · Par: ${parText(today.par)}`;
+      return el('li', { class: 'level-item' },
+        el('button', {
+          class: 'btn setting-row level-row puzzle-row',
+          type: 'button',
+          'data-puzzle': POTD_ID,
+          'aria-label': `Puzzle of the Day, ${dailyLabel(today.date)}. ${sp.name}. ${n ? `${n} of 3 stars` : 'Not cleared yet'}. Par: ${parText(today.par)}`,
+          onclick: () => playPotd(ctx, today.date),
+        }, el('span', { class: 'setting-text' },
+          el('span', { class: 'setting-label', text: `Puzzle of the Day · ${dailyLabel(today.date)}` }),
+          el('span', { class: 'setting-note', text: note }))));
+    };
+
     const panel = el('div', { class: 'menu settings puzzles' },
       el('h2', { class: 'outcome-title', text: 'Puzzles' }),
       el('p', { class: 'subtitle', text: `${progress.stars} of ${progress.max} stars · ${progress.cleared} of ${progress.total} cleared` }),
       el('p', { class: 'settings-about', text: 'Hand-made floors, outside the run: no relics, no scraps. ★ Clear it, ★ use no more folds than par, ★ take no more turns than par.' }),
-      el('div', { class: 'settings-groups' }, chapters.map((ch) => el('section', {
+      el('div', { class: 'settings-groups' }, today ? el('section', { class: 'settings-group', 'aria-labelledby': 'puzzles-today' },
+        el('h3', { class: 'settings-heading', id: 'puzzles-today', text: 'Today' }),
+        el('ul', { class: 'level-list' }, todayRow())) : null,
+      chapters.map((ch) => el('section', {
         class: 'settings-group', 'aria-labelledby': `puzzles-ch${ch}`,
       },
       el('h3', { class: 'settings-heading', id: `puzzles-ch${ch}`, text: `Chapter ${ch}: ${CHAPTER_NAMES[ch] || ''}` }),
