@@ -73,6 +73,9 @@ const SCREENS = [
   { name: 'editor-levels', url: '', steps: [['click', 'Level editor'], ['click', 'Menu']] },
   { name: 'editor-spirit', url: '', steps: [['click', 'Level editor'], ['click', 'Spirit']] },
   { name: 'editor-proven', url: '', steps: [['click', 'Level editor'], ['click', 'Prove & share'], ['wait', '.prove-par']] },
+  // Puzzle mode (L4): the list, and the first campaign level.
+  { name: 'puzzles', url: '', steps: [['click', 'Puzzles']] },
+  { name: 'puzzle-floor', url: '', steps: [['click', 'Puzzles'], ['click', '1-1']] },
   // A shared level's link (L3): the empty 6x6 level, proven; and a bad code.
   { name: 'level-link', url: '?level=FL-25MC-0120-0000-0101-0CAJ-0KJ' },
   { name: 'level-link-bad', url: '?level=nope' },
@@ -199,7 +202,7 @@ for (const d of DEVICES) {
           for (const step of s.steps || []) await runStep(page, step);
           const res = await page.evaluate(inPage);
           problems = res.problems;
-          if (s.name.startsWith('floor') || s.name === 'pause' || s.name === 'editor' || s.name === 'level-link') problems.push(...await floorChecks(page));
+          if (s.name.startsWith('floor') || s.name === 'pause' || s.name === 'editor' || s.name === 'level-link' || s.name === 'puzzle-floor') problems.push(...await floorChecks(page));
         } catch (e) {
           problems.push(`step failed: ${e.message.split('\n')[0]}`);
         }

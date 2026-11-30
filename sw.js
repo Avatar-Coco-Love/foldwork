@@ -16,7 +16,7 @@
 // index.html and src/main.js. `node tools/shell-files.js` prints it;
 // tests/offline.test.js fails when it's out of date.
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const CACHE_PREFIX = 'foldwork-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -53,6 +53,8 @@ const SHELL = [
   'src/core/maps.js',
   'src/core/meta.js',
   'src/core/prove.js',
+  'src/core/puzzleCampaign.js',
+  'src/core/puzzles.js',
   'src/core/relics.js',
   'src/core/replay.js',
   'src/core/rng.js',
@@ -100,6 +102,7 @@ const SHELL = [
   'src/ui/privacy.js',
   'src/ui/proveSearch.js',
   'src/ui/proveWorker.js',
+  'src/ui/puzzles.js',
   'src/ui/router.js',
   'src/ui/saveStore.js',
   'src/ui/screens.js',

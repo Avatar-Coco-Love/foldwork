@@ -4,6 +4,37 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Puzzle mode details (L4, PR 74, 2026-11-30, Claude's choice (creative
+  lead)): settled while building Puzzle mode (`core/puzzles.js`,
+  `core/puzzleCampaign.js`, `ui/puzzles.js`, the floor screen's
+  `params.puzzle`).
+  - **Stars are three separate goals, kept as a mask:** ★ cleared, ★ folds
+    ≤ par, ★ turns ≤ par. A win under the fold par and another under the
+    turn par make three stars; the record also keeps the fewest folds and
+    turns of any win. Separate goals let a player chase one bar at a time;
+    the par line meets both at once, so all three in one play is possible.
+  - **Folds counted** are fold actions played (lifting a flap is a fold),
+    turns are the floor's turn count at the win, matching `checkLine`'s
+    par.
+  - **Key:** `p` + FNV-1a 32 of the level's code with the line and
+    LOGIC_VERSION left out, so a level keeps its stars when re-proven
+    under newer rules (and the same level shared twice shares stars).
+  - **Order:** each campaign level opens the next once cleared; the first
+    is open. Locked rows stay in the list, disabled, saying "🔒 Clear 1-2
+    to open" in words.
+  - **Par shown up front:** a puzzle opens with "Par: 2 folds, 9 turns" in
+    the HUD note, and the pause menu repeats it. The win panel lists each
+    goal ✓ or ✗ in words with the marks (★★☆), the best so far, and Next
+    (campaign), Play again, Puzzles. A loss: Retry, Puzzles. Pause: Quit
+    to Puzzles.
+  - **Shared links play in Puzzle mode:** same stars and meta record; their
+    buttons stay as in L3 (Open in editor, Title). A level whose par
+    can't be read earns only the clear star.
+  - **Quiet telemetry** as for test play (no new event, no Privacy change);
+    dev-param runs save no stars, as with layouts.
+  - **Hints stay on** in Puzzle mode (the Hint button's search works on any
+    level); they don't cost stars. Revisit if playtests say stars feel
+    cheap.
 - Prove and share details (L3, PR 73, 2026-11-30, Claude's choice (creative
   lead)): settled while building Prove & share (`core/prove.js`,
   `ui/proveSearch.js`, `ui/proveWorker.js`, `ui/levelLink.js`).

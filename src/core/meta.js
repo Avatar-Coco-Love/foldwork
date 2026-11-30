@@ -14,6 +14,8 @@
 //               (core/stats.js; Phase 7e)
 //     layouts,  [template id]: floor layouts seen, for the "New layout"
 //               tag and "Layouts found" (core/layouts.js; 9g)
+//     puzzles,  { [key]: { stars, folds, turns } }: Puzzle mode bests
+//               (core/puzzles.js; 2.0 L4)
 //   }
 //
 // The meta only grows: later phases add fields, and parseMeta() fills any
@@ -27,6 +29,7 @@ import { SHOP_KINDS } from './unlocks.js';
 import { parseDaily } from './daily.js';
 import { createStats, parseStats } from './stats.js';
 import { parseLayouts } from './layouts.js';
+import { parsePuzzles } from './puzzles.js';
 
 export const META_VERSION = 1;
 
@@ -44,7 +47,7 @@ function emptyUnlocks() {
 /** A new player's meta. */
 export function createMeta() {
   return {
-    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [],
+    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {},
   };
 }
 
@@ -79,6 +82,7 @@ export function parseMeta(data) {
     daily: parseDaily(m.daily),
     stats: parseStats(m.stats),
     layouts: parseLayouts(m.layouts, count(m.runs)),
+    puzzles: parsePuzzles(m.puzzles),
   };
 }
 
