@@ -44,9 +44,10 @@ import { getPalette, cssVarName, DEFAULT_PALETTE_ID } from './render/palette.js'
 import { createRouter } from './ui/router.js';
 import { createBackButton } from './ui/backButton.js';
 import {
-  titleScreen, floorScreen, howToScreen, offerScreen, spiritScreen,
+  titleScreen, howToScreen, offerScreen, spiritScreen,
   summaryScreen, settingsScreen, saveCodeScreen, loopScreen,
 } from './ui/screens.js';
+import { floorScreen } from './ui/floorScreen.js';
 import { unlocksScreen } from './ui/unlocks.js';
 import { statsScreen } from './ui/stats.js';
 import { whatsNewScreen, loadSeenVersion, saveSeenVersion } from './ui/whatsNew.js';

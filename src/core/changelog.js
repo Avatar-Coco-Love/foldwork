@@ -21,6 +21,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.0.1', date: '2026-11-30', pr: 76,
+    title: 'Tidy-up after 2.0',
+    notes: [
+      'Behind the scenes: the game\'s code and notes were tidied after the 2.0 push, and every screen was rechecked on phones, tablets and desktops. Nothing changes in play.',
+    ],
+  },
+  {
     version: '2.0.0', date: '2026-11-30', pr: 75,
     title: 'Foldwork 2.0: Puzzle of the Day',
     notes: [

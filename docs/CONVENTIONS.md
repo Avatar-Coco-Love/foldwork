@@ -4,70 +4,40 @@ Where things go and the rules that keep saves, replays and the solver
 working. Read this at the start of every conversation (after
 `docs/PROGRESS.md`). Add a line when a PR creates a new seam.
 
+## Everywhere
+
 - Dev URL params: `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
-- New draw layers → add a pass to `PASSES` in `renderer.js`.
-- New tile types → `TILE`/`TILE_DEFS` in `tiles.js` + a painter in
-  `TILE_PAINTERS` (`renderer.js`; painters get the layer). Items →
-  `ITEM_DEFS` + `ITEM_PAINTERS`. Glyphs on tile faces use the `glyph` token.
-- Environment rules (plates, gates, locks) → `core/environment.js`, run
-  from the `environment` turn phase; fold-time tile rules go in
-  `resolveFold` next to the creature rules.
+- Rule change that alters replays → bump `LOGIC_VERSION` (`src/config.js`).
+  A telemetry event's changed `data` shape → bump its `dv`.
+- New random streams → `fork(runRng, 'label')`; never use `Math.random` in logic.
 - Anything a floor needs to rebuild after Continue must come from the
   run seed, the template + variant, or the action log (`core/save.js`).
   New action types need a code in `core/replay.js`, or saves lose them.
-- Hand-made layouts → `parseMap` rows (`core/maps.js`); new symbols go in
-  `MAP_LEGEND`.
-- Floors → a template in `FLOOR_TEMPLATES` (`core/floors.js`). `npm test`
-  proves every variant; keep `vary` cells and anchors few. List what it
-  teaches in `needs` (add a check to `NEEDS` for a new tool). Use thick
-  (3-high) stacks to stop folds from bypassing the lesson.
-- Tutorial hints → `HINTS` (`core/hints.js`) + the template's `hints`.
-- Telemetry → `ctx.telemetry.track(type, data)`; never change the backend.
-  Collection is gated by `TELEMETRY.collect` in `src/config.js`. Types
-  the player sends on purpose go in `ALWAYS_SEND` (`telemetry.js`): kept
-  and sent with "Share play data" off, with no install id. Anything newly
-  sent → say so on the Privacy page (`PRIVACY_SECTIONS`, `ui/privacy.js`).
-- Feedback → `ctx.sendFeedback({ kind, text, from, context })` (main.js);
-  data in `telemetry/feedback.js`, form in `ui/feedback.js`.
-- Spirits → `SPIRIT_DEFS` in `core/spirits.js` (hooks `gain`, `setup`,
-  `rules`; `covers` hides redundant relics from offers). A new spirit is
-  appended to `CODE_SPIRITS` (`saveCode.js`, 3 bits: room for 7) and its
-  rule fields go in `SPIRIT_RULES` (`tests/floors.test.js`), which
-  re-proves every floor's `needs` with them on and replays the boss
-  arenas' stored lines with them.
-- Relics → `RELIC_DEFS` in `core/relics.js` (hooks `gain`, `setup`,
-  `rules`, `cleared`, `offer`) with a `rarity` from `RARITY_WEIGHTS`. A
-  new in-play effect adds a `DEFAULT_RULES` field read by `turn.js`;
-  limited-use effects count down in `FloorState.uses` (add it to the
-  solver's `stateKey`). Run-wide state → `core/run.js`; floors get it
-  through `floorSetupFor` and hand it back in `finishFloor`.
-- Creature art follows the guide in `render/creatures.js` (bounds,
-  centring, foot line, `size` class); `tests/creatures.test.js` checks it,
-  poses included (Shape `poses`, picked by `partsFor`).
-- Rule change that alters replays → bump `LOGIC_VERSION` (`src/config.js`).
-  A telemetry event's changed `data` shape → bump its `dv`.
-- New screens → `ui/screens.js`, register in `main.js`.
 - Tests: `npm test` runs the suite in one process per core (`tests/run.js
   --jobs auto`); `--times` lists the slowest tests. Keep tests independent
   of order: a shard runs every nth one.
-- New random streams → `fork(runRng, 'label')`; never use `Math.random` in logic.
-- New fold kinds a relic unlocks → `candidateActions` (`solver.js`) must
-  try them, or the Hint search can say "stuck" wrongly; hold costly ones
-  back in `findLine` (`hintLine.js`) as diagonals and pocket folds are.
-- Fold geometry → add an entry to `AXES` in `fold.js`; creature effects of a
-  fold → `resolve` hook, not inside `applyFold`.
-- Fold preview visuals → `CELL` states in `render/preview.js` + `drawFoldPreview`.
-- Animations: model + timing in `render/fx.js`, painting in a renderer pass
-  reading `r.fx`; durations always go through `ctx.motion()` (speed + reduced
-  motion), and logic state is final before playback starts.
-- Settings: a choice field goes in `DEFAULT_SETTINGS` + `CHOICES` (`ui/settings.js`), its row in `SETTINGS_GROUPS`; side effects in `applySettings` (main.js). Title rows → `TITLE_ROWS` (`ui/screens.js`).
-- HUD sizes live only in `HUD_METRICS` (layout.js); CSS reads them as variables.
+
+## Rules engine (`core/`)
+
 - Player actions → `ACTIONS` in `turn.js`; per-turn systems → `TURN_PHASES`.
   Notes one action passes between its phases go in `turn.js` `scratch`
   (reset by `act`), never as temporary fields on the state (`delete` on
   states slowed the solver: H1).
   Logic emits events; anything visible needs a case in `clipFor`
   (`render/playback.js`).
+- Environment rules (plates, gates, locks) → `core/environment.js`, run
+  from the `environment` turn phase; fold-time tile rules go in
+  `resolveFold` next to the creature rules.
+- Fold geometry → add an entry to `AXES` in `fold.js`; creature effects of a
+  fold → `resolve` hook, not inside `applyFold`.
+- Fold-time creature rules (pin, void drop) → `resolveFold` in `turn.js`;
+  the per-cell rule is `coverEffect` (shared with the preview).
+- New fold kinds a relic unlocks → `candidateActions` (`solver.js`) must
+  try them, or the Hint search can say "stuck" wrongly; hold costly ones
+  back in `findLine` (`hintLine.js`) as diagonals and pocket folds are.
+
+## Creatures, enemies, bosses
+
 - Creature kinds → `CREATURE_DEFS` (`core/creatures.js`) + a shape in
   `CREATURE_SHAPES` (`render/creatures.js`). Damage goes through `damageAt`,
   falls through `fall`, steps through `stepCreature`.
@@ -82,6 +52,20 @@ working. Read this at the start of every conversation (after
   New per-creature counters must be primitives and go in `stateKey`
   (`creatureKey` in solver.js). Def flags `carry` (held item, dropped on
   death or fall) and `spawn` (`sprout` countdown, ai `spore`).
+- Bosses → def flag `boss` + `core/boss.js`; a boss's own fold goes
+  through `bossFold` (turn.js), so pins, drops and swats share the rules.
+
+## Floors, tiles and proofs
+
+- New tile types → `TILE`/`TILE_DEFS` in `tiles.js` + a painter in
+  `TILE_PAINTERS` (`renderer.js`; painters get the layer). Items →
+  `ITEM_DEFS` + `ITEM_PAINTERS`. Glyphs on tile faces use the `glyph` token.
+- Hand-made layouts → `parseMap` rows (`core/maps.js`); new symbols go in
+  `MAP_LEGEND`.
+- Floors → a template in `FLOOR_TEMPLATES` (`core/floors.js`). `npm test`
+  proves every variant; keep `vary` cells and anchors few. List what it
+  teaches in `needs` (add a check to `NEEDS` for a new tool). Use thick
+  (3-high) stacks to stop folds from bypassing the lesson.
 - Floor `needs` ids: `fold`, `key`, `plate`, `pin` (pin/strand/drop is
   the only clean way). Designing a template: sketch it, then run
   `checkFloor` and a 1 HP `solve` on each variant before adding it.
@@ -98,17 +82,32 @@ working. Read this at the start of every conversation (after
   of any move/wait line. Every new template (9h on) goes in it, and in
   `TIP_LINES`: its tip's own line, replayed at 1 HP, with the events the
   tip promises.
+- A template too big to solve carries a stored `line` (replay codes);
+  `checkFloor` replays it. Keep it to one variant.
+- Tutorial hints → `HINTS` (`core/hints.js`) + the template's `hints`.
 - Seen layouts → `meta.layouts` (`core/layouts.js`: `seeLayout`,
   `layoutsFound`); the floor screen tags a fresh one through
   `ctx.seeLayout` and `hud.setTag`. Every `FLOOR_TEMPLATES` entry counts
   toward "Layouts found". A pre-9g meta counts `LAYOUTS_9G` as found
   (frozen; never add to it).
-- A template too big to solve carries a stored `line` (replay codes);
-  `checkFloor` replays it. Keep it to one variant.
-- Bosses → def flag `boss` + `core/boss.js`; a boss's own fold goes
-  through `bossFold` (turn.js), so pins, drops and swats share the rules.
-- Fold-time creature rules (pin, void drop) → `resolveFold` in `turn.js`;
-  the per-cell rule is `coverEffect` (shared with the preview).
+
+## Spirits and relics
+
+- Spirits → `SPIRIT_DEFS` in `core/spirits.js` (hooks `gain`, `setup`,
+  `rules`; `covers` hides redundant relics from offers). A new spirit is
+  appended to `CODE_SPIRITS` (`saveCode.js`, 3 bits: room for 7) and its
+  rule fields go in `SPIRIT_RULES` (`tests/floors.test.js`), which
+  re-proves every floor's `needs` with them on and replays the boss
+  arenas' stored lines with them.
+- Relics → `RELIC_DEFS` in `core/relics.js` (hooks `gain`, `setup`,
+  `rules`, `cleared`, `offer`) with a `rarity` from `RARITY_WEIGHTS`. A
+  new in-play effect adds a `DEFAULT_RULES` field read by `turn.js`;
+  limited-use effects count down in `FloorState.uses` (add it to the
+  solver's `stateKey`). Run-wide state → `core/run.js`; floors get it
+  through `floorSetupFor` and hand it back in `finishFloor`.
+
+## Endless (1.x)
+
 - Endless (1.1) → `core/endless.js`: a loop is a pure function of seed
   and loop number (`loopPlan`, streams `loop-<L>`, `loop-<L>-floor-<k>`,
   `loop-<L>-offers-<k>`); never change loop 1's streams. Floors of a run
@@ -125,9 +124,14 @@ working. Read this at the start of every conversation (after
   changes; a new checked twist needs a column there). New ids are appended to `CODE_TWISTS`
   (`saveCode.js`, 4 bits: room for 16). Floors get them via
   `floorSetupFor` (`twistsOf(run)`, also a loadout's `twists`).
+
+## Codes, levels and puzzles (2.0)
+
 - Typed codes (save codes `FW-`, level codes `FL-`) → `core/codeBits.js`
   (fields to code, forgiving read, CRC-10). A field layout change bumps
   that code's version; older versions keep reading.
+- Typed codes keep the CRC-10 last in every version: `endsWithCrc`
+  (`core/codeBits.js`) is how a newer level code is told from a typo.
 - Levels (2.0) → `core/level.js`: plain data, `lintLevel` (reasons in
   words), `levelSetup` (createFloorState options: spirit HP and rules, no
   relics), `checkLine` (replays the stored line: won, par), `encodeLevel`
@@ -162,8 +166,6 @@ working. Read this at the start of every conversation (after
   why). `ctx.clearLevelLink()` drops the param once the player leaves;
   `editLevel(ctx, level)` (`ui/editor.js`) opens any level as a new saved
   one. `copyText` / `codeField` live in `ui/share.js`.
-- Typed codes keep the CRC-10 last in every version: `endsWithCrc`
-  (`core/codeBits.js`) is how a newer level code is told from a typo.
 - Puzzle mode (L4) → `core/puzzles.js` (pure: `STAR` goals, `starsFor`,
   `puzzleKey` (code hash without line or LOGIC_VERSION), `recordPuzzle`
   into `meta.puzzles`, `campaignLevels(list)`, `isOpen`,
@@ -180,3 +182,30 @@ working. Read this at the start of every conversation (after
   any template, spirit or rule change (`tests/potd.test.js` says so).
   UI: `ui/puzzles.js` (`todaysPuzzle`, `playPotd`, `puzzleEntry` gives the
   floor screen `{ name, par, level }` for 'potd' or a campaign id).
+
+## Rendering and UI
+
+- New draw layers → add a pass to `PASSES` in `renderer.js`.
+- Creature art follows the guide in `render/creatures.js` (bounds,
+  centring, foot line, `size` class); `tests/creatures.test.js` checks it,
+  poses included (Shape `poses`, picked by `partsFor`).
+- Fold preview visuals → `CELL` states in `render/preview.js` + `drawFoldPreview`.
+- Animations: model + timing in `render/fx.js`, painting in a renderer pass
+  reading `r.fx`; durations always go through `ctx.motion()` (speed + reduced
+  motion), and logic state is final before playback starts.
+- New screens → `ui/screens.js` (or a module of their own when large:
+  the floor screen is `ui/floorScreen.js`, shared panels like
+  `settingsPanel` are exported from `screens.js`), register in `main.js`
+  and list the file in `sw.js` `SHELL` (`tests/offline.test.js` checks).
+- Settings: a choice field goes in `DEFAULT_SETTINGS` + `CHOICES` (`ui/settings.js`), its row in `SETTINGS_GROUPS`; side effects in `applySettings` (main.js). Title rows → `TITLE_ROWS` (`ui/screens.js`).
+- HUD sizes live only in `HUD_METRICS` (layout.js); CSS reads them as variables.
+
+## Telemetry and feedback
+
+- Telemetry → `ctx.telemetry.track(type, data)`; never change the backend.
+  Collection is gated by `TELEMETRY.collect` in `src/config.js`. Types
+  the player sends on purpose go in `ALWAYS_SEND` (`telemetry.js`): kept
+  and sent with "Share play data" off, with no install id. Anything newly
+  sent → say so on the Privacy page (`PRIVACY_SECTIONS`, `ui/privacy.js`).
+- Feedback → `ctx.sendFeedback({ kind, text, from, context })` (main.js);
+  data in `telemetry/feedback.js`, form in `ui/feedback.js`.
