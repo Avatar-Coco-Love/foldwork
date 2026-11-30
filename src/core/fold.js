@@ -192,16 +192,27 @@ export function mirrorCell(board, fold, col, row) {
  *   [{ from: {col,row}, to: {col,row}, clipped }]
  */
 export function foldMapping(board, fold) {
-  const moves = [];
-  for (let row = 0; row < board.h; row++) {
-    for (let col = 0; col < board.w; col++) {
-      const dest = mirrorCell(board, fold, col, row);
-      if (!dest) continue;
-      moves.push({ from: { col, row }, to: { col: dest.col, row: dest.row }, clipped: dest.clipped });
+  // The mapping depends only on the board's size and the crease, so it is
+  // worked out once per shape (H1: the solver asks for it on every step).
+  // Callers get fresh move objects; `from` and `to` are shared and frozen.
+  const key = `${board.w}x${board.h}:${fold.axis}${fold.index}${fold.side}${fold.pocket ?? ''}`;
+  let cached = MAPPINGS.get(key);
+  if (!cached) {
+    cached = [];
+    for (let row = 0; row < board.h; row++) {
+      for (let col = 0; col < board.w; col++) {
+        const dest = mirrorCell(board, fold, col, row);
+        if (!dest) continue;
+        cached.push({ from: Object.freeze({ col, row }), to: Object.freeze({ col: dest.col, row: dest.row }), clipped: dest.clipped });
+      }
     }
+    MAPPINGS.set(key, cached);
   }
-  return moves;
+  return cached.map((m) => ({ from: m.from, to: m.to, clipped: m.clipped }));
 }
+
+/** foldMapping's cache: board size + crease → moves. */
+const MAPPINGS = new Map();
 
 /** The crease a layer remembers after `fold` moves it (pocket lanes share it). */
 export function hingeKey(fold) {
@@ -297,13 +308,16 @@ export function validateFold(board, fold) {
  * meaning `count` layers moved from `from` onto `to`, sitting above the
  * `baseHeight` layers already there. Default: no resolution.
  */
-export function applyFold(board, fold, { resolve = null } = {}) {
-  const check = validateFold(board, fold);
+export function applyFold(board, fold, { resolve = null, check: given = null, inPlace = false } = {}) {
+  // `check`: validateFold(board, fold)'s result when the caller already
+  // has it; `inPlace`: the board is the caller's own working copy, so it
+  // is changed instead of cloned (turn.js runFold; H1).
+  const check = given || validateFold(board, fold);
   if (!check.ok) {
     const codes = check.reasons.map((r) => r.code).join(', ');
     throw new Error(`Invalid fold: ${codes}`);
   }
-  const next = cloneBoard(board);
+  const next = inPlace ? board : cloneBoard(board);
   const landings = [];
   const hinge = hingeKey(fold);
   for (const m of check.moves) {

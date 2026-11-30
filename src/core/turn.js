@@ -393,6 +393,16 @@ export const TURN_PHASES = [
   { id: 'outcome', run: runOutcome },
 ];
 
+/**
+ * What one act() call notes for itself while it runs (reset per action):
+ * `lifted` (runFold: the Crab's instant lift), `fresh` (ids spawned
+ * during the player's action; runEnemies skips them) and `foldCheck`
+ * (checkFold's result, which runFold applies). Kept off the state
+ * so every state keeps one shape (H1: `delete` on a state slowed every
+ * later read of it, in the solver's hot loop).
+ */
+let scratch = { lifted: false, fresh: [], foldCheck: null };
+
 export function act(state, action, { snapshots = false } = {}) {
   const reject = (reason) => ({ ok: false, state, events: [], reason });
   if (!action || typeof action !== 'object') return reject('bad-action');
@@ -402,6 +412,7 @@ export function act(state, action, { snapshots = false } = {}) {
 
   const handler = ACTIONS[action.type];
   if (!handler) return reject('bad-action');
+  scratch = { lifted: false, fresh: [], foldCheck: null };
   const early = handler.check ? handler.check(state, action) : null;
   if (early) return reject(early);
   const next = {
@@ -419,9 +430,7 @@ export function act(state, action, { snapshots = false } = {}) {
   const reason = handler.run(next, action, emit, state);
   if (reason) return reject(reason);
   let takesTurn = handler.takesTurn;
-  const lifted = next.lifted;
-  delete next.lifted;
-  if (lifted && next.status === 'playing') {
+  if (scratch.lifted && next.status === 'playing') {
     takesTurn = false; // the Crab: a lift is instant (an Echo Fold use is kept)
     emit({ type: 'echo', lift: true });
   } else if (action.type === 'fold' && next.uses.echo > 0 && next.status === 'playing') {
@@ -440,7 +449,6 @@ export function act(state, action, { snapshots = false } = {}) {
       next.traps = next.traps.map((t) => ({ ...t, turns: t.turns - 1 })).filter((t) => t.turns > 0);
     }
   }
-  delete next.fresh; // this turn's spawns (bossSpawn): only runEnemies reads it
   return { ok: true, state: next, events, reason: null };
 }
 
@@ -495,6 +503,7 @@ function runWait(s, action, emit) {
 
 function checkFold(s, action) {
   const check = foldCheck(s, action.fold);
+  scratch.foldCheck = check; // runFold applies the fold with it (the same board, cloned)
   if (check.ok) return null;
   const code = check.reasons[0]?.code;
   return code === 'no-charges' || code === 'no-diagonal' || code === 'no-pocket' || code === 'no-lift' ? code : 'invalid-fold';
@@ -503,14 +512,17 @@ function checkFold(s, action) {
 // checkFold already passed (act runs it first).
 function runFold(s, action, outerEmit, before) {
   let landings = [];
+  // s.board is act()'s own clone of the board checkFold checked.
   s.board = applyFold(s.board, action.fold, {
+    check: scratch.foldCheck,
+    inPlace: true,
     resolve: (b, l) => {
       landings = l;
       return b;
     },
   });
   s.charges -= 1;
-  if (s.rules.quickLifts && foldMoves(before.board, action.fold).lift) s.lifted = true; // act() reads it
+  if (s.rules.quickLifts && foldMoves(before.board, action.fold).lift) scratch.lifted = true; // act() reads it
   if (s.rules.foldGuard) s.uses.guard = true;
   // The whole prior state, so undo also restores charges and anything the
   // enemy phase did after the fold. With undoDepth > 1 it keeps its own
@@ -615,10 +627,10 @@ function runTakeback(state, snapshots) {
 // crease the player folded this turn. Spawners (def `spawn`) count down
 // `sprout` while they have a path to the player and spawn when it reaches
 // 1; with no free neighbour they stay ready. Spawns act from next turn.
-// `s.fresh` lists ids spawned during the player's action (a boss's
+// `scratch.fresh` lists ids spawned during the player's action (a boss's
 // phase-entry minion); like every spawn they act from next turn.
 function runEnemies(s, emit, { action } = {}) {
-  const fresh = s.fresh || [];
+  const fresh = scratch.fresh;
   const player = findCreature(s.board, PLAYER_ID);
   if (!player) return;
   const fold = action && action.type === 'fold' ? action.fold : null;
@@ -740,7 +752,7 @@ function bossSpawn(s, id, spawn, landings, tag, emit) {
   if (!to) return;
   const minion = createCreature(spawn.kind, { id: `${id}-m${s.turn}-${tag}` });
   topLayer(s.board, to.col, to.row).creature = minion;
-  (s.fresh ||= []).push(minion.id);
+  scratch.fresh.push(minion.id);
   emit({ type: 'spawn', id, creature: { ...minion }, at: { ...to } });
 }
 

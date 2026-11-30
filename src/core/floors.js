@@ -1209,20 +1209,62 @@ export function withDiagonals(built) {
  * smaller search (no enemy positions or HP), which keeps diagonal proofs
  * inside the caps. Not for checks about enemies (`pin`).
  */
-export function relaxedFloor(built) {
+export function relaxedFloor(built, opened = null) {
   const layers = built.board.cells.flatMap((c) => c.layers);
   const plates = layers.some((l) => l.tile === TILE.PLATE);
-  const keys = layers.some((l) => l.item === ITEM.KEY)
-    || built.enemies.some((e) => (e.item !== undefined ? e.item === ITEM.KEY : creatureDef(e.kind).carry === ITEM.KEY));
+  const keys = keyCount(built) > 0;
+  let lock = -1;
   const open = (l) => {
     if (plates && (l.tile === TILE.GATE || l.tile === TILE.GATE_OPEN)) {
       const { link, ...rest } = l;
       return { ...rest, tile: TILE.FLOOR };
     }
-    if (keys && l.tile === TILE.LOCK) return { ...l, tile: TILE.DOOR };
+    if (l.tile === TILE.LOCK) {
+      lock += 1;
+      if (opened ? opened.has(lock) : keys) return { ...l, tile: TILE.DOOR };
+    }
+    // Only `opened` locks open: the keys are spent on them.
+    if (opened && l.item === ITEM.KEY) return { ...l, item: null };
     return l;
   };
   return { ...withLayers(built, open), enemies: [] };
+}
+
+/**
+ * The relaxed floors that together stand in for `built` (H1): one
+ * relaxedFloor, or, when there are fewer keys than locks, one per way to
+ * pick which locks the keys open (keys gone, the other locks shut for
+ * good). Each key opens one lock and is spent, so any winning line opens
+ * at most that many locks: the floor can't be won when none of these can.
+ * (Free Locks, from the Master Key, count as keys.)
+ */
+export function relaxedFloors(built) {
+  const k = keyCount(built) + ((built.rules && built.rules.freeLocks) || 0);
+  const locks = built.board.cells.reduce((n, c) => n + c.layers.filter((l) => l.tile === TILE.LOCK).length, 0);
+  if (k === 0 || k >= locks) return [relaxedFloor(built)];
+  return combinations(locks, k).map((set) => relaxedFloor(built, new Set(set)));
+}
+
+/** Keys on the floor: lying on the paper, or held by an enemy. */
+function keyCount(built) {
+  const lying = built.board.cells.reduce((n, c) => n + c.layers.filter((l) => l.item === ITEM.KEY).length, 0);
+  const held = built.enemies.filter((e) => (e.item !== undefined ? e.item === ITEM.KEY : creatureDef(e.kind).carry === ITEM.KEY)).length;
+  return lying + held;
+}
+
+/**
+ * Whether a floor can't be won (within `opts`, solve() caps): the relaxed
+ * floors first (relaxedFloors; much smaller searches), then, unless they
+ * settle it, the floor itself. `relax: false` skips the relaxed search
+ * (checks about enemies). A capped search proves nothing.
+ */
+export function cannotWin(floor, opts, { relax = true } = {}) {
+  if (relax) {
+    const loose = relaxedFloors(floor).map((f) => solve(createFloorState(f), opts));
+    if (loose.every((r) => !r.solvable && !r.capped)) return true;
+  }
+  const result = solve(createFloorState(floor), opts);
+  return !result.solvable && !result.capped;
 }
 
 function withLayers(built, fn) {
@@ -1339,20 +1381,13 @@ export function checkFloor(built, solveOpts = RUNTIME_SOLVE, { needs = true, dia
 
 /**
  * Whether the floor can't be won without need `id` (NEEDS), with diagonal
- * creases allowed unless `diagonal` is false. The enemy-free relaxedFloor
- * is tried first: when it can't be won, the floor can't; otherwise (it can,
- * or it ran past the caps) the full floor is searched.
+ * creases allowed unless `diagonal` is false (cannotWin: the enemy-free
+ * relaxed floors first, then the full floor).
  */
 export function needHolds(built, id, solveOpts = RUNTIME_SOLVE, { diagonal = true } = {}) {
   const without = NEEDS[id](built);
   const floor = diagonal ? withDiagonals(without.built) : without.built;
-  const opts = { ...solveOpts, ...without.solveOpts };
-  if (without.relax !== false) {
-    const loose = solve(createFloorState(relaxedFloor(floor)), opts);
-    if (!loose.solvable && !loose.capped) return true;
-  }
-  const result = solve(createFloorState(floor), opts);
-  return !result.solvable && !result.capped;
+  return cannotWin(floor, { ...solveOpts, ...without.solveOpts }, { relax: without.relax !== false });
 }
 
 /**

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import { parseMap, transformRows } from '../src/core/maps.js';
 import { topLayer, stackHeight, findCreature } from '../src/core/board.js';
-import { TILE } from '../src/core/tiles.js';
+import { TILE, ITEM } from '../src/core/tiles.js';
 import { createFloorState, act, playerOf } from '../src/core/turn.js';
 import { validateFold } from '../src/core/fold.js';
 import { solve, isPinEvent, candidateActions, stateKey } from '../src/core/solver.js';
@@ -10,7 +10,7 @@ import { replay, decodeAction } from '../src/core/replay.js';
 import { HINTS } from '../src/core/hints.js';
 import {
   FLOOR_TEMPLATES, NEEDS, templateFloors, templatesFor, buildFloor, baseVariant, rollVariant,
-  allVariants, checkFloor, generateFloor, templateById, needHolds, relaxedFloor, withDiagonals,
+  allVariants, checkFloor, generateFloor, templateById, needHolds, relaxedFloor, relaxedFloors, cannotWin, withDiagonals,
 } from '../src/core/floors.js';
 import { createRng } from '../src/core/rng.js';
 
@@ -368,6 +368,21 @@ test('checkFloor: needs are proven with diagonal creases (the pre-9g f3-vault fa
 // the player every option the real floor does (no enemies, gates open while
 // a plate exists, locks open while a key exists), and keep what a check
 // takes away.
+// H1: fewer keys than locks: one relaxed floor per choice of locks to open.
+test('relaxedFloors: k keys open at most k locks', () => {
+  const locks = (built) => built.board.cells.flatMap((c) => c.layers).filter((l) => l.tile === TILE.LOCK).length;
+  const keys = (built) => built.board.cells.flatMap((c) => c.layers).filter((l) => l.item === ITEM.KEY).length;
+  const built = buildFloor(templateById('f3-locks'));
+  assert.equal(relaxedFloors(built).length, 1, 'two keys, two locks: all open');
+  let n = -1;
+  const cells = built.board.cells.map((c) => ({ layers: c.layers.map((l) => (l.item && ++n === 0 ? { ...l, item: null } : l)) }));
+  const one = { ...built, board: { ...built.board, cells } };
+  const split = relaxedFloors(one);
+  assert.equal(split.length, 2, 'one key, two locks: either lock');
+  for (const f of split) assert.deepEqual([locks(f), keys(f), f.enemies.length], [1, 0, 0]);
+  assert.equal(relaxedFloors({ ...one, rules: { freeLocks: 1 } }).length, 1, 'a Free Lock counts as a key');
+});
+
 test('relaxedFloor: no enemies, gates open with a plate left, locks open with a key left', () => {
   const tiles = (built) => built.board.cells.flatMap((c) => c.layers.map((l) => l.tile));
   const relay = buildFloor(templateById('f4-relay'));
@@ -541,7 +556,7 @@ test('template f3-locks: each key opens one lock, so either key alone is not eno
     let n = -1;
     const cells = built.board.cells.map((c) => ({ layers: c.layers.map((l) => (l.item && ++n === drop ? { ...l, item: null } : l)) }));
     const one = withDiagonals({ ...built, board: { ...built.board, cells } });
-    assert.equal(solve(createFloorState(one), PROOF).solvable, false, `without key ${drop}`);
+    assert.equal(cannotWin(one, PROOF), true, `without key ${drop}`);
   }
 });
 

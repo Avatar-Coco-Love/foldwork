@@ -3,6 +3,24 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 66: E2 endless twists (1.2.0)
+- `core/twists.js`: `TWIST_DEFS` (Brittle Paper, No Rest, Glass Heart,
+  Lean Offers, Sharp Teeth, Quiet Spirits) with hooks `gain`, `rules`,
+  `offer`, `cleanHeal`; `twistChoices` (3 from `twists-<L>`, none held),
+  `addTwist`. New rule fields `enemyDamage` (bumps, shots, swat on the
+  player) and `noHints` (UI). `rollOffer`'s hook value gained `rest`.
+- The loop screen shows twist cards (number keys too); taking one begins
+  the loop (`beginLoop(run, twist)` refuses anything else while twists
+  are left). Twists in the HUD tray / Relics page and the endless
+  summary; +2 scraps per floor per twist (`endless.twistFloors`).
+- Saves keep them; save codes v7; floor loadouts carry `twists`;
+  telemetry `twist.pick`, Privacy page line.
+- Tests: `tests/twists.test.js` (each twist, choices, begin rule, Crane
+  stored lines at 1 HP with Sharp Teeth). Loop screen checked in
+  Chromium at 320x568, 360x740 and 740x360. Decisions: OPEN-QUESTIONS
+  "Endless twists build".
+- Changelog 1.2.0.
+
 ### PR 65: E1 endless loops (1.1.0)
 - `core/endless.js`: `loopPlan(seed, L)` picks every floor of loop L
   from the run seed's `loop-<L>` stream (floor k from floors
