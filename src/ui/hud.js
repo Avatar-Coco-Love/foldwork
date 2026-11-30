@@ -92,9 +92,10 @@ export function createHud(root, {
   const status = el('div', { class: 'hud-status', role: 'status' },
     el('div', { class: 'hud-meters' },
       el('span', {
-        class: 'hud-floor',
+        class: label ? 'hud-floor hud-label' : 'hud-floor',
         // Endless loops (core/endless.js) read "Loop 2 · Floor 3".
-        // `label` replaces it outside a run (a level's "Test play").
+        // `label` replaces it outside a run (a level's "Test play", or a
+        // shared level's title, which may be long: it shortens with "…").
         text: label || (loop > 1 ? `Loop ${loop} · Floor ${floor}` : (lastFloor ? `Floor ${floor}/${lastFloor}` : `Floor ${floor}`)),
         'aria-label': label || `${loop > 1 ? `Loop ${loop}, ` : ''}${lastFloor ? `Floor ${floor} of ${lastFloor}` : `Floor ${floor}`}`,
       }),

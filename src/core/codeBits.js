@@ -90,3 +90,18 @@ export function bitReader(bits) {
   };
   return { read, check };
 }
+
+/**
+ * Whether `bits` end in a sound CRC-10 over everything before it (with
+ * the zero padding under one character): how a code from a newer version,
+ * whose fields can't be read, is told from a typo or stray text. Every
+ * code version keeps the CRC last for this.
+ */
+export function endsWithCrc(bits) {
+  for (let pad = 0; pad < 5; pad++) {
+    const end = bits.length - pad;
+    if (end < CRC_BITS + 4 || bits.slice(end).some((b) => b)) continue;
+    if (crc10(bits.slice(0, end - CRC_BITS)) === readNumber(bits, end - CRC_BITS, CRC_BITS)) return true;
+  }
+  return false;
+}

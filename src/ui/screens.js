@@ -40,7 +40,9 @@ import { resumeFloor, saveSummary, savedHints } from '../core/save.js';
 import { lineKeys, nextStep } from '../core/hintLine.js';
 import { stateKey } from '../core/solver.js';
 import { createHintSearch } from './hintSearch.js';
-import { shareGame, shareUrl, challengeUrl } from './share.js';
+import {
+  shareGame, shareUrl, challengeUrl, copyText, codeField,
+} from './share.js';
 import { encodeSaveCode, decodeSaveCode, isCodeSeed } from '../core/saveCode.js';
 import { relicDef, RARITY_NAMES, GROUP_NAMES } from '../core/relics.js';
 import { affordable, unlockCost } from '../core/unlocks.js';
@@ -54,7 +56,9 @@ import { HINTS, hintDef, hintsFor } from '../core/hints.js';
 import { loadSeenHints, saveSeenHints } from './hintStore.js';
 import { createFloorRecorder } from '../telemetry/floorRecorder.js';
 import { createRng, fork, nextInt, chance } from '../core/rng.js';
-import { levelSetup } from '../core/level.js';
+import { levelSetup, checkLine } from '../core/level.js';
+import { parText } from '../core/prove.js';
+import { editLevel } from './editor.js';
 
 /**
  * Title menu rows (OPEN-QUESTIONS "Menu redesign"): { id, label, show(c),
@@ -555,28 +559,6 @@ function saveCodePanel(ctx, { onBack, canLoad }) {
   }
 }
 
-/** A read-only text box holding `value`, selected when focused (to copy by hand). */
-function codeField(value, label) {
-  const field = el('input', {
-    class: 'share-link code-field', type: 'text', readonly: true, value, 'aria-label': label,
-  });
-  field.addEventListener('focus', () => field.select());
-  return field;
-}
-
-/** Copy `text` to the clipboard; resolves to whether it worked. */
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Blocked: the player copies from the box.
-  }
-  return false;
-}
-
 export const saveCodeScreen = {
   mount(root, ctx, params) {
     ctx.renderer.setScene(null);
@@ -736,6 +718,9 @@ export const floorScreen = {
     // run: no run is started or touched, nothing is saved, no relics or
     // scraps, and its telemetry goes nowhere. It ends back in the editor.
     const testLevel = params.level || null;
+    // A shared level (a ?level= link, L3: ui/levelLink.js) plays the same
+    // way, but ends on Open in editor or the title instead.
+    const shared = !!(testLevel && params.shared);
     if (testLevel) ctx = Object.create(ctx, { telemetry: { value: QUIET_TELEMETRY } });
     else if (!ctx.run) ctx.startRun();
     // A run on its loop screen (endless) that reaches a floor has begun it.
@@ -884,7 +869,8 @@ export const floorScreen = {
     }
     const hud = createHud(root, {
       floor: floorNo,
-      label: testLevel ? 'Test play' : null,
+      // A shared level shows its title (else "Shared level").
+      label: testLevel ? (shared ? testLevel.title || 'Shared level' : 'Test play') : null,
       lastFloor: inRun ? run.lastFloor : null,
       loop: inRun ? loop : 1,
       onMenu: () => openPause(),
@@ -1204,7 +1190,7 @@ export const floorScreen = {
       const runFloor = inRun && floorNo === run.floor;
       hud.showOutcome({
         title: 'Paused',
-        text: testLevel ? `Test play${testLevel.title ? `: ${testLevel.title}` : ''}`
+        text: testLevel ? `${shared ? 'Shared level' : 'Test play'}${testLevel.title ? `: ${testLevel.title}` : ''}`
           : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
         actions: [
           { label: 'Resume', primary: true, onclick: resumePlay },
@@ -1217,9 +1203,10 @@ export const floorScreen = {
           { label: 'Settings', onclick: openSettings },
           inRun && isCodeSeed(run.seed) ? { label: 'Challenge a friend', onclick: openChallenge } : null,
           inRun ? { label: 'Abandon Run', onclick: confirmAbandon } : null,
-          testLevel
-            ? { label: 'Back to editor', onclick: toEditor }
-            : { label: saving ? 'Save & Quit to Title' : 'Quit to Title', onclick: () => ctx.router.go('title') },
+          testLevel && !shared ? { label: 'Back to editor', onclick: toEditor } : null,
+          shared ? { label: 'Open in editor', onclick: toEditor } : null,
+          shared ? { label: 'Quit to Title', onclick: toTitle } : null,
+          testLevel ? null : { label: saving ? 'Save & Quit to Title' : 'Quit to Title', onclick: () => ctx.router.go('title') },
         ].filter(Boolean),
         onEscape: resumePlay,
       });
@@ -1417,23 +1404,50 @@ export const floorScreen = {
         text: cause === 'fall' ? 'You fell through the paper.' : 'Out of HP.',
         actions: [
           { label: 'Retry', primary: true, onclick: () => ctx.router.go('floor', params) },
-          testLevel ? { label: 'Back to editor', onclick: toEditor } : { label: 'Menu', onclick: () => ctx.router.go('title') },
-        ],
-        onEscape: testLevel ? toEditor : null,
+          shared ? { label: 'Open in editor', onclick: toEditor } : null,
+          testLevel ? { label: shared ? 'Title' : 'Back to editor', onclick: shared ? toTitle : toEditor }
+            : { label: 'Menu', onclick: () => ctx.router.go('title') },
+        ].filter(Boolean),
+        onEscape: testLevel ? (shared ? toTitle : toEditor) : null,
       });
     }
 
     // Test play: back to the editor, the level as it was (ui/editor.js
-    // keeps it, with its undo history).
+    // keeps it, with its undo history). A shared level: copied into the
+    // editor as a new saved level (Open in editor).
     function toEditor() {
-      ctx.router.go('editor');
+      if (!shared) {
+        ctx.router.go('editor');
+        return;
+      }
+      ctx.clearLevelLink();
+      editLevel(ctx, testLevel);
+    }
+
+    function toTitle() {
+      ctx.clearLevelLink();
+      ctx.router.go('title');
     }
 
     function testWonPanel() {
       const folds = actionLog.filter((code) => code[0] === 'f').length;
+      const text = `You found the way out in ${state.turn} ${state.turn === 1 ? 'turn' : 'turns'} with ${folds} ${folds === 1 ? 'fold' : 'folds'}.`;
+      if (shared) {
+        const check = testLevel.line ? checkLine(testLevel) : null;
+        return {
+          title: 'Level cleared',
+          text: check && check.won ? `${text} Par: ${parText(check.par)}.` : text,
+          actions: [
+            { label: 'Play again', primary: true, onclick: () => ctx.router.go('floor', params) },
+            { label: 'Open in editor', onclick: toEditor },
+            { label: 'Title', onclick: toTitle },
+          ],
+          onEscape: toTitle,
+        };
+      }
       return {
         title: 'Level cleared',
-        text: `You found the way out in ${state.turn} ${state.turn === 1 ? 'turn' : 'turns'} with ${folds} ${folds === 1 ? 'fold' : 'folds'}.`,
+        text,
         actions: [
           { label: 'Back to editor', primary: true, onclick: toEditor },
           { label: 'Play again', onclick: () => ctx.router.go('floor', params) },

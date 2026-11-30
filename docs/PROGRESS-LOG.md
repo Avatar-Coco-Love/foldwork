@@ -3,6 +3,19 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 70: D0 design round for 2.0 (1.4.2)
+- docs/08-roadmap.md "2.0 design (D0)": the level model (4-7 square-ish,
+  height 1-3 per cell, tiles, key, creatures without the Crane, charges,
+  spirit, a fixed-charset title, the proof line), `FL-` level codes
+  (save-code alphabet and CRC, about 60 characters typical), re-prove on
+  a newer LOGIC_VERSION, the editor screen (palette, paint by mouse,
+  touch and keyboard, undo, 50 saved levels), solver-gated sharing in
+  the hint worker, Puzzle mode (stars from the proof's pars, a
+  12-level campaign, Puzzle of the Day from the proven template
+  variants with a par table).
+- Split into L1-L5 below. Decisions: OPEN-QUESTIONS "Level editor
+  design". Docs only; changelog 1.4.2.
+
 ### PR 69: H1 solver speed (1.4.1)
 - Solver about 20-30% faster (same results; the twist table rebuilt
   identical, 55 s → 32 s): `act` keeps per-action notes in a module

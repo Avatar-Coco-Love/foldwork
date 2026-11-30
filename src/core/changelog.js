@@ -20,6 +20,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.6.0', date: '2026-11-30', pr: 73,
+    title: 'Prove & share levels',
+    notes: [
+      'Level editor: Prove & share asks the solver to find a way through your level. Once it does, you get the par and a link or code to share.',
+      'Opening a level link plays it straight away, with the par to beat. Open in editor makes your own copy.',
+      'Editor menu: Open a code loads a level someone sent you.',
+    ],
+  },
+  {
     version: '1.5.0', date: '2026-11-30', pr: 72,
     title: 'Level editor',
     notes: [

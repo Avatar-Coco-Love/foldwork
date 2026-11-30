@@ -6,19 +6,34 @@
 //
 // Input: tap, click or drag on the board paints (Pointer Events); keys:
 // arrows move a cell cursor, Space / Enter paint under it, the map
-// letters pick tools, Z / Y undo and redo, T test-plays, Esc goes back.
+// letters pick tools, Z / Y undo and redo, T test-plays, P proves, Esc
+// goes back.
 // The level being edited (with its undo history) lives in `ctx.editor`
 // for the session, so Test play comes back to it as it was; every edit is
 // saved to its slot in the saved levels as it is made.
+//
+// Prove & share (L3): the solver runs in a worker (ui/proveSearch.js)
+// with a progress bar and Cancel; a proof is stored on the level (its
+// line and logic) and saved with it, and the sheet then offers the link
+// and the code. A saved proof is checked again when a level opens: an
+// older one whose line still wins is re-stamped, one that no longer wins
+// is proven again (core/prove.js levelStatus).
 
 import { el, svgIcon } from './dom.js';
 import { createLevelStore, LEVELS_MAX } from './levelStore.js';
+import { createProver } from './proveSearch.js';
+import {
+  shareGame, levelUrl, copyText, codeField,
+} from './share.js';
+import {
+  PROVE_CAPS, levelStatus, reproveOutcome, parText, codeProblemText,
+} from '../core/prove.js';
 import {
   EDITOR_TOOLS, toolDef, toolForKey, linkName, createEditor, commit, paintCell, setLink, undo, redo, canUndo, canRedo,
   resizeLevel, setCharges, setSpirit, setTitle, previewBoard, LEVEL_SPIRITS,
 } from '../core/editor.js';
 import {
-  emptyLevel, lintLevel, LEVEL_MIN, LEVEL_MAX, MAX_CHARGES, TITLE_MAX,
+  emptyLevel, lintLevel, encodeLevel, decodeLevel, checkLine, LEVEL_MIN, LEVEL_MAX, MAX_CHARGES, TITLE_MAX,
 } from '../core/level.js';
 import { spiritDef } from '../core/spirits.js';
 import { drawCreature } from '../render/creatures.js';
@@ -54,8 +69,20 @@ function session(ctx) {
 
 function newSession(level, id, tool = 'wall') {
   return {
-    ed: createEditor(level), id, tool, cursor: { col: 0, row: 0 }, full: false,
+    ed: createEditor(level), id, tool, cursor: { col: 0, row: 0 }, full: false, notice: null,
   };
+}
+
+/**
+ * Open `level` in the editor as a new saved level (a shared level's Open
+ * in editor). With 50 saved it opens unsaved, and says so.
+ */
+export function editLevel(ctx, level) {
+  const saved = levels().save(null, level);
+  ctx.editor = newSession(level, saved.ok ? saved.id : null);
+  ctx.editor.notice = saved.ok ? 'Saved as a new level.' : `${LEVELS_MAX} levels are saved: delete one (Menu) to keep this one.`;
+  ctx.editor.full = !saved.ok;
+  ctx.router.go('editor');
 }
 
 export const editorScreen = {
@@ -112,8 +139,13 @@ export const editorScreen = {
     const testBtn = el('button', {
       class: 'btn btn-primary bar-btn', type: 'button', 'data-bar': 'test', 'aria-keyshortcuts': 'T', onclick: () => testPlay(),
     }, 'Test play');
+    // Not `disabled` while the level doesn't lint: a tap says why, in words.
+    const proveBtn = el('button', {
+      class: 'btn bar-btn', type: 'button', 'data-bar': 'prove', 'aria-label': 'Prove & share', 'aria-keyshortcuts': 'P', onclick: () => proveShare(),
+    }, el('span', { class: 'bar-label', text: 'Prove' }), el('span', { class: 'bar-value', text: 'Share' })); // two short lines, as its neighbours
     const menuBtn = el('button', { class: 'btn bar-btn', type: 'button', 'data-bar': 'menu', onclick: () => openMenu() }, 'Menu');
-    const bar = el('div', { class: 'editor-bar' }, sizeBtn.btn, chargesBtn.btn, spiritBtn.btn, testBtn, menuBtn);
+    const bar = el('div', { class: 'editor-bar' }, sizeBtn.btn, chargesBtn.btn, spiritBtn.btn, testBtn, proveBtn, menuBtn);
+    const prover = createProver();
 
     const panel = el('div', { class: 'editor-panel' }, status, tools, bar);
     const view = el('div', { class: 'editor' }, top, el('div', { class: 'editor-board', 'aria-hidden': 'true' }), panel);
@@ -171,13 +203,19 @@ export const editorScreen = {
       chargesBtn.value.textContent = String(level.charges);
       spiritBtn.value.textContent = level.spirit ? spiritDef(level.spirit).name : 'None';
       for (const b of [sizeBtn, chargesBtn, spiritBtn]) b.btn.setAttribute('aria-label', `${b.label}: ${b.value.textContent}`);
+      const problems = lintLevel(level);
+      proveBtn.setAttribute('aria-disabled', String(problems.length > 0));
+      proveBtn.title = problems.length ? `Can't prove yet: ${problems[0].text}` : 'Prove & share (P)';
       if (!noteTimer) showLint();
       placeCursor();
     }
 
     function lintText() {
       const problems = lintLevel(s.ed.level);
-      if (!problems.length) return { text: s.ed.level.line ? 'Proven. Ready to test play.' : 'Ready to test play.', ok: true };
+      if (!problems.length) {
+        const { line } = s.ed.level;
+        return { text: line ? `Proven (par: ${parText(levelPar(s.ed.level))}). Ready to share.` : 'Ready to test play.', ok: true };
+      }
       const more = problems.length > 1 ? ` (${problems.length - 1} more to fix)` : '';
       return { text: `${problems[0].text}${more}`, ok: false, all: problems.map((p) => p.text).join(' ') };
     }
@@ -235,6 +273,118 @@ export const editorScreen = {
         return;
       }
       ctx.router.go('floor', { floor: 1, level: s.ed.level });
+    }
+
+    /** Put `level` in place of the open one, with no undo step (a proof, or a re-stamped one), and save it. */
+    function replaceLevel(level) {
+      s.ed = { ...s.ed, level };
+      persist();
+      render();
+    }
+
+    /**
+     * A level just opened: check its saved proof. An older one whose line
+     * still wins is re-stamped; one that no longer wins is dropped and,
+     * if the level was proven under an older LOGIC_VERSION, proven again.
+     */
+    function checkProof() {
+      const { level } = s.ed;
+      if (!level.line) return;
+      const st = levelStatus(level);
+      if (st.status === 'ready') {
+        if (st.level !== level) replaceLevel(st.level);
+        return;
+      }
+      replaceLevel({ ...level, line: null });
+      if (st.reason === 'older') startProof('older');
+    }
+
+    function proveShare() {
+      const problems = lintLevel(s.ed.level);
+      if (problems.length) {
+        note(`Can't prove yet: ${problems[0].text}`);
+        return;
+      }
+      const st = s.ed.level.line ? levelStatus(s.ed.level) : null;
+      if (st && st.status === 'ready') showProven(st.level, st.par);
+      else startProof();
+    }
+
+    /**
+     * Run the proof in the worker, with progress and Cancel (closing the
+     * sheet any way cancels it). `reason`: core/prove.js reproveOutcome's.
+     */
+    function startProof(reason = 'unproven') {
+      const level = s.ed.level;
+      const started = Date.now();
+      const bar = el('progress', { class: 'prove-progress', max: PROVE_CAPS.maxStates, 'aria-label': 'Positions checked' });
+      const count = el('p', { class: 'setting-note prove-count', text: 'Proving…' });
+      let explored = 0;
+      const tick = () => {
+        const secs = Math.floor((Date.now() - started) / 1000);
+        count.textContent = explored
+          ? `Proving… ${explored.toLocaleString('en')} of ${PROVE_CAPS.maxStates.toLocaleString('en')} positions checked · ${secs}s`
+          : `Proving… ${secs}s`;
+      };
+      const timer = setInterval(tick, 1000);
+      const body = el('div', { class: 'settings-groups prove' },
+        el('p', { class: 'setting-note', text: reason === 'older'
+          ? 'This level was proven by an older Foldwork, and its winning line no longer works. The solver is looking for a new one.'
+          : 'The solver is looking for a way to win, with this level\'s own HP and rules. Only a proven level can be shared.' }),
+        bar, count);
+      const node = openSheet('Proving…', body, { done: 'Cancel', doneClass: 'btn-secondary' });
+      prover.prove(level, {
+        onProgress: (p) => {
+          explored = p.explored;
+          bar.value = p.explored;
+          tick();
+        },
+      }).then((result) => {
+        clearInterval(timer);
+        if (sheet !== node) return; // cancelled, or the screen has gone
+        if (!result) {
+          closeSheet();
+          return;
+        }
+        const out = reproveOutcome(reason, result);
+        if (out.status === 'ready') {
+          if (s.ed.level === level) replaceLevel(out.level);
+          showProven(out.level, out.par);
+        } else showFailed(result.status === 'error' ? codeProblemText('error') : out.text);
+      });
+      // A cancelled proof resolves to null after the sheet closes.
+      node.addEventListener('sheetclose', () => clearInterval(timer));
+    }
+
+    function showProven(level, par) {
+      const code = encodeLevel(level);
+      const url = levelUrl(code);
+      const status = el('p', { class: 'code-status', role: 'status' });
+      const SAID = { shared: 'Shared.', copied: 'Link copied.', manual: 'Select the code above and copy it.' };
+      openSheet('Proven ✓', el('div', { class: 'settings-groups code-block' },
+        el('p', { class: 'subtitle prove-par', text: `Par: ${parText(par)}. Anyone with the link plays it as you made it.` }),
+        codeField(code, 'Level code'),
+        el('div', { class: 'menu-buttons' },
+          el('button', {
+            class: 'btn btn-primary sheet-focus', type: 'button', 'data-prove': 'share',
+            onclick: async () => {
+              const result = await shareGame(url, navigator, `Foldwork level${level.title ? `: ${level.title}` : ''}`);
+              status.textContent = SAID[result] || '';
+            },
+          }, 'Share link'),
+          el('button', {
+            class: 'btn btn-secondary', type: 'button', 'data-prove': 'copy',
+            onclick: async () => {
+              status.textContent = await copyText(code) ? 'Code copied.' : 'Select the code above and copy it.';
+            },
+          }, 'Copy code')),
+        status), { doneClass: 'btn-secondary' });
+    }
+
+    function showFailed(text) {
+      openSheet('Not proven', el('div', { class: 'settings-groups' },
+        el('p', { class: 'code-error', role: 'alert', text }),
+        el('p', { class: 'setting-note', text: 'You can still save it and test-play it; only a proven level gets a code to share.' })));
     }
 
     // --- Pointer: tap or drag paints ---------------------------------------
@@ -343,6 +493,11 @@ export const editorScreen = {
         testPlay();
         return;
       }
+      if (lower === 'p') {
+        e.preventDefault();
+        proveShare();
+        return;
+      }
       const pick = toolForKey(e.key);
       if (pick) {
         e.preventDefault();
@@ -353,23 +508,29 @@ export const editorScreen = {
     window.addEventListener('keydown', onKey);
 
     // --- Sheets: Size, Charges, Spirit, Menu ---------------------------------
-    function openSheet(title, body, { back = closeSheet } = {}) {
+    /** A sheet over the editor; its last button (`done`: 'Done') closes it. Returns the sheet. */
+    function openSheet(title, body, { back = closeSheet, done = 'Done', doneClass = 'btn-primary' } = {}) {
       closeSheet(false);
       const node = el('div', {
         class: 'menu settings hud-sheet editor-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'editor-sheet-title',
       },
       el('h2', { class: 'outcome-title', id: 'editor-sheet-title', text: title }),
       body,
-      el('div', { class: 'menu-buttons' }, el('button', { class: 'btn btn-primary', type: 'button', onclick: back }, 'Done')));
+      el('div', { class: 'menu-buttons' }, el('button', { class: `btn ${doneClass} sheet-done`, type: 'button', onclick: () => back() }, done)));
       sheet = node;
       root.append(node);
-      (node.querySelector('.sheet-focus') || node.querySelector('.btn-primary')).focus({ preventScroll: true });
+      (node.querySelector('.sheet-focus') || node.querySelector('.sheet-done')).focus({ preventScroll: true });
+      return node;
     }
 
+    /** Close the open sheet (a proof running under it is cancelled). */
     function closeSheet(refocus = true) {
+      prover.cancel();
       if (!sheet) return;
-      sheet.remove();
+      const node = sheet;
       sheet = null;
+      node.remove();
+      node.dispatchEvent(new Event('sheetclose'));
       if (refocus) menuBtn.focus({ preventScroll: true });
     }
 
@@ -435,7 +596,7 @@ export const editorScreen = {
           class: 'btn setting-row level-row', type: 'button', onclick: () => openLevel(entry),
         }, el('span', { class: 'setting-text' },
           el('span', { class: 'setting-label', text: `${entry.title || 'Untitled level'}${entry.id === s.id ? ' (open)' : ''}` }),
-          el('span', { class: 'setting-note', text: `${entry.size} · ${entry.proven ? 'Proven' : entry.playable ? 'Not proven yet' : 'Unfinished'}` })));
+          el('span', { class: 'setting-note', text: `${entry.size} · ${entry.proven ? 'Proven ✓' : entry.playable ? 'Not proven yet' : 'Unfinished'}` })));
         const del = el('button', { class: 'btn level-delete', type: 'button', 'aria-label': `Delete ${entry.title || 'untitled level'}` }, 'Delete');
         del.addEventListener('click', () => {
           if (!del.dataset.armed) {
@@ -452,6 +613,7 @@ export const editorScreen = {
       openSheet('Levels', el('div', { class: 'settings-groups' },
         el('div', { class: 'menu-buttons editor-menu-actions' },
           el('button', { class: 'btn btn-secondary sheet-focus', type: 'button', onclick: () => { startLevel(emptyLevel(), null); closeSheet(); } }, 'New level'),
+          el('button', { class: 'btn btn-secondary', type: 'button', 'data-menu': 'open-code', onclick: () => openCode() }, 'Open a code'),
           el('button', { class: 'btn btn-secondary', type: 'button', onclick: () => ctx.router.go('title') }, 'Title screen')),
         el('section', { class: 'settings-group', 'aria-labelledby': 'saved-levels' },
           el('h3', { class: 'settings-heading', id: 'saved-levels', text: `Saved levels (${list.length} of ${LEVELS_MAX})` }),
@@ -461,18 +623,61 @@ export const editorScreen = {
     }
 
     function openLevel(entry) {
-      startLevel(entry.level, entry.id);
       closeSheet();
+      startLevel(entry.level, entry.id);
     }
 
     function startLevel(level, id) {
       Object.assign(s, newSession(level, id, s.tool));
       render();
+      checkProof();
+    }
+
+    /** Menu > Open a code: paste a level code (FL-...) to open it as a new saved level. */
+    function openCode() {
+      const field = el('input', {
+        class: 'code-field sheet-focus', type: 'text', placeholder: 'FL-XXXX-XXXX', 'aria-label': 'Level code',
+        autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go',
+      });
+      const error = el('p', { class: 'code-error', role: 'alert' });
+      const open = () => {
+        const read = decodeLevel(field.value);
+        if (!read.ok) {
+          error.textContent = codeProblemText(read.reason);
+          field.focus();
+          return;
+        }
+        const saved = levels().save(null, read.level);
+        closeSheet();
+        startLevel(read.level, saved.ok ? saved.id : null);
+        s.full = !saved.ok;
+        note(saved.ok ? 'Opened as a new level.' : `${LEVELS_MAX} levels are saved: delete one (Menu) to keep this one.`);
+      };
+      field.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          open();
+        }
+      });
+      field.addEventListener('input', () => {
+        error.textContent = '';
+      });
+      openSheet('Open a code', el('div', { class: 'settings-groups code-block' },
+        el('p', { class: 'setting-note', text: 'Paste a level code someone shared (it starts FL-).' }),
+        field, error,
+        el('div', { class: 'menu-buttons' }, el('button', { class: 'btn btn-primary', type: 'button', onclick: open }, 'Open'))),
+      { back: openMenu, done: 'Back', doneClass: 'btn-secondary' });
     }
 
     reserve();
     render();
+    if (s.notice) {
+      note(s.notice);
+      s.notice = null;
+    }
+    checkProof();
     return () => {
+      prover.destroy();
       clearTimeout(noteTimer);
       sizer?.disconnect();
       window.removeEventListener('resize', onResize);
@@ -505,4 +710,9 @@ function toolArt(tool, palette) {
     drawCreature(g, palette, { kind: tool.creature, hp: 1, maxHp: 1 }, 0, 0, size, { shadow: false });
   }
   return node;
+}
+
+/** The par of a level whose line wins (core/level.js checkLine). */
+function levelPar(level) {
+  return checkLine(level).par;
 }
