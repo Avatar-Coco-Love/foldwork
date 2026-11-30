@@ -31,6 +31,7 @@ import {
   atGate, beginLoop, canEndHere, canKeepFolding, endHere, loopFloor, loopOf, loopTwists, FIRST_LOOP,
 } from '../core/endless.js';
 import { twistsOf, twistDef, TWIST_SCRAPS } from '../core/twists.js';
+import { applyCheckedTwists, CHECKED_TWISTS } from '../core/twistCheck.js';
 import { SCRAP_RATES, runScraps } from '../core/scraps.js';
 import { floorSetupFor, finishFloor, takeOffer, runTag, addHints, REST_HEAL, CLEAN_HEAL } from '../core/run.js';
 import { encodeAction } from '../core/replay.js';
@@ -740,7 +741,9 @@ export const floorScreen = {
     // moves the run on. Dev floors get the run's relics and HP but leave
     // the run alone.
     const inRun = info.source === 'template' && run.floor === floorNo;
-    const setup = floorSetupFor(run, base);
+    // Checked twists (endless, E4: Swarm, Foil) are on only where the
+    // floor was proven winnable with them (core/twistCheck.js).
+    const { setup, checked } = applyCheckedTwists(floorSetupFor(run, base), inRun ? twistsOf(run) : [], info);
     let state = createFloorState(setup);
     const floorStart = state; // the floor as it began (fold history rewinds from it)
     // Run floors are saved after every action (core/save.js): the floor is
@@ -777,6 +780,7 @@ export const floorScreen = {
         spirit: run.spirit, relics: run.relics.slice(), hp: setup.hp, maxHp: setup.maxHp, landings: setup.landings,
         rewinds: setup.rewinds,
         ...(twistsOf(run).length ? { twists: twistsOf(run).slice() } : {}), // endless twists (core/twists.js)
+        ...(hasChecked(run) ? { checked } : {}), // which checked twists were on (core/twistCheck.js)
       },
       ...(info.overrides ? { overrides: info.overrides } : {}),
     };
@@ -863,7 +867,10 @@ export const floorScreen = {
       relicList.unshift({ id: `spirit-${sp.id}`, name: `${sp.name} (spirit)`, text: sp.perk, glyph: sp.glyph });
     }
     if (inRun) {
-      for (const t of twistsOf(run).map(twistDef)) relicList.push({ id: `twist-${t.id}`, name: `${t.name} (twist)`, text: t.text, glyph: t.glyph });
+      for (const t of twistsOf(run).map(twistDef)) {
+        const off = checked.off.includes(t.id);
+        relicList.push({ id: `twist-${t.id}`, name: `${t.name} (twist${off ? ', off this floor' : ''})`, text: t.text, glyph: t.glyph });
+      }
     }
     const hud = createHud(root, {
       floor: floorNo,
@@ -883,7 +890,13 @@ export const floorScreen = {
     // "New layout" (9g): a run floor whose template the player hasn't
     // seen before is tagged until the first action.
     newLayout = inRun && !!info.templateId && !!ctx.seeLayout?.(info.templateId);
-    if (newLayout) hud.setTag('✦ New layout');
+    // A checked twist that is off here says so in the same tag (E4).
+    const offText = checked.off.length ? `${checked.off.map((id) => twistDef(id).name).join(' and ')} off here` : null;
+    const tagText = [newLayout ? '✦ New layout' : null, offText].filter(Boolean).join(' · ');
+    if (tagText) {
+      newLayout = true; // cleared at the first action
+      hud.setTag(tagText);
+    }
 
     // Pocket Fold: a mode, so a drag can fold one lane or a whole half.
     let pocketMode = false;
@@ -1517,6 +1530,7 @@ const REFUSALS = {
   'no-charges': 'No fold charges left.',
   'no-diagonal': 'Diagonal creases are locked.',
   'no-pocket': 'Pocket folds need the Pocket Fold relic.',
+  'no-lift': 'Foil: folded flaps can\'t be lifted back.',
   'no-rewind': 'Nothing to take back.',
   'no-undo': 'Nothing to undo.',
   'invalid-fold': null,
@@ -1578,6 +1592,7 @@ function foldStatusWarns(pv) {
 function baseFoldStatus(pv) {
   if (!pv.ok) {
     if (pv.reasons[0]?.code === 'no-charges') return 'No fold charges left';
+    if (pv.reasons[0]?.code === 'no-lift') return 'Foil: flaps can\'t be lifted back';
     if (pv.reasons.some((r) => r.code === 'heavy')) return 'Too heavy: a Card Brute can\'t be pinned';
     const n = pv.reasons.filter((r) => r.code === 'stack-overflow').length;
     return `Too tall: ${n} stack${n === 1 ? '' : 's'} over ${pv.reasons[0]?.max ?? 3}`;
@@ -1589,6 +1604,11 @@ function baseFoldStatus(pv) {
 }
 
 const DEV_MITES = 2;
+
+/** Whether a run holds a checked twist (its floors' loadouts record which were on). */
+function hasChecked(run) {
+  return twistsOf(run).some((id) => CHECKED_TWISTS.includes(id));
+}
 
 /**
  * The floor to play: a seeded template floor (core/floors.js; an endless

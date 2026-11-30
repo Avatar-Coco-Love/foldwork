@@ -1250,14 +1250,7 @@ export function templateById(id) {
  * Returns createFloorState() options plus { template, variant }.
  */
 export function buildFloor(template, variant = baseVariant(template)) {
-  const grid = toGrid(transformRows(template.rows, variant.transform));
-  const under = (template.under || []).map((g) => transformRows(g, variant.transform));
-  let n = 0;
-  const rows = grid.map((r) => r.map((ch) => {
-    const choices = template.vary && template.vary[ch];
-    return choices ? choices[variant.picks[n++] ?? 0] : ch;
-  }).join(' '));
-  const parsed = parseMap(rows, { under });
+  const parsed = parseVariant(template, variant);
   const enemies = [...parsed.enemies];
   let a = 0;
   for (const group of template.enemies || []) {
@@ -1267,6 +1260,27 @@ export function buildFloor(template, variant = baseVariant(template)) {
     }
   }
   return { board: parsed.board, player: parsed.player, enemies, charges: template.charges, template, variant };
+}
+
+/** parseMap() of a variant's layout (transform and `vary` picks applied). */
+function parseVariant(template, variant) {
+  const grid = toGrid(transformRows(template.rows, variant.transform));
+  const under = (template.under || []).map((g) => transformRows(g, variant.transform));
+  let n = 0;
+  const rows = grid.map((r) => r.map((ch) => {
+    const choices = template.vary && template.vary[ch];
+    return choices ? choices[variant.picks[n++] ?? 0] : ch;
+  }).join(' '));
+  return parseMap(rows, { under });
+}
+
+/**
+ * The `?` anchors a variant leaves empty ([{ col, row }], reading order):
+ * where the Swarm twist (core/twistCheck.js) may add a Scrap Mite.
+ */
+export function freeAnchors(template, variant) {
+  const used = new Set(variant.anchors);
+  return parseVariant(template, variant).anchors.filter((_, i) => !used.has(i));
 }
 
 /** The template's base variant (first choices, first anchors). */

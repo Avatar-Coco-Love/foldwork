@@ -4,7 +4,8 @@
 // floor cleared per twist held. Rule: a twist never makes a floor
 // unwinnable (every template is proven at 1 HP with no damage taken), so
 // twists press on the HP economy, offers, information and enemy hits,
-// never on fold charges or layouts.
+// never on fold charges or layouts; the two `checked` twists (Swarm, Foil)
+// do, and are on only for floors proven winnable with them.
 //
 // Like relics (core/relics.js), a twist is data plus hooks; the run stores
 // only ids (run.endless.twists, in the order taken). Hooks:
@@ -15,8 +16,9 @@
 //                              (after the relics' offer hooks)
 //   cleanHeal(n)     → n       HP healed for a floor cleared without damage
 //
-// Def fields: id, name, text, glyph, hooks, and `excludes` (spirit ids it
-// is never offered to: it would cancel their perk).
+// Def fields: id, name, text, glyph, hooks, `excludes` (spirit ids it
+// is never offered to: it would cancel their perk), and `checked` (E4:
+// solver-checked per floor, applied by core/twistCheck.js, not by hooks).
 
 import { createRng, fork, shuffle } from './rng.js';
 
@@ -73,6 +75,26 @@ export const TWIST_DEFS = Object.freeze({
     text: 'The Hint button is off.',
     glyph: '…',
     hooks: { rules: (rules) => ({ ...rules, noHints: true }) },
+  },
+  // Checked twists (E4): they change the layout's options, so each is on
+  // for a floor only where the solver proved a clean win with it
+  // (core/twistCheck.js applies them; no hooks here).
+  swarm: {
+    id: 'swarm',
+    name: 'Swarm',
+    text: 'One more Scrap Mite on each floor (off where it would leave no clean win).',
+    glyph: '⁂',
+    checked: true,
+    hooks: {},
+  },
+  foil: {
+    id: 'foil',
+    name: 'Foil',
+    text: 'Folded flaps can\'t be lifted back (off where it would leave no clean win).',
+    glyph: '◈',
+    checked: true,
+    excludes: ['crab'], // the Crab's perk is instant lifts
+    hooks: {},
   },
 });
 

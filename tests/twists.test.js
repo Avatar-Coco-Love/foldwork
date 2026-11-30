@@ -31,7 +31,7 @@ test('twists: choices are seeded, unheld, and run out', () => {
   assert.equal(a.length, TWIST_CHOICES);
   assert.deepEqual(a, twistChoices(run, 2));
   assert.deepEqual(loopTwists(run), a);
-  const held = withTwists(['brittle-paper', 'no-rest', 'glass-heart', 'lean-offers']);
+  const held = withTwists(['brittle-paper', 'no-rest', 'glass-heart', 'lean-offers', 'swarm', 'foil']);
   const left = twistChoices(held, 6);
   assert.deepEqual(left.slice().sort(), ['quiet-spirits', 'sharp-teeth']);
   assert.deepEqual(twistChoices(withTwists(Object.keys(TWIST_DEFS)), 8), []);

@@ -20,6 +20,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.4.0', date: '2026-11-30', pr: 68,
+    title: 'Swarm and Foil',
+    notes: [
+      'Two new endless twists. Swarm adds one more Scrap Mite to each floor. Foil stops you lifting folded flaps back (the Crab never gets it).',
+      'Every floor was checked ahead of time with each one on. Where a twist would leave no way to win cleanly, it is off for that floor, and the floor tells you so when it starts.',
+    ],
+  },
+  {
     version: '1.3.0', date: '2026-11-29', pr: 67,
     title: 'Endless records',
     notes: [

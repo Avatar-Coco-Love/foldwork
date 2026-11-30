@@ -76,7 +76,7 @@ import { runScraps } from './core/scraps.js';
 import {
   atGate, canKeepFolding, enterEndless, loopOf, endlessReach, FIRST_LOOP,
 } from './core/endless.js';
-import { twistsOf } from './core/twists.js';
+import { twistsOf, TWIST_DEFS } from './core/twists.js';
 import { claimDaily, finishDaily } from './core/daily.js';
 import { createAudio } from './audio/sfx.js';
 import { createMusic } from './audio/music.js';
@@ -658,7 +658,11 @@ if ((params.screen === 'loop' || params.screen === 'floor') && Number(params.loo
     ...ctx.run,
     cleared: BOSS_FLOOR * (loop - 1),
     endless: {
-      loop, twists: [], ...(params.screen === 'loop' ? { gate: true } : {}), won: { cleared: BOSS_FLOOR, foldKills: 0 },
+      loop,
+      // ?twists=swarm,foil: held twists (known ids only).
+      twists: String(params.twists || '').split(',').filter((id) => TWIST_DEFS[id]),
+      ...(params.screen === 'loop' ? { gate: true } : {}),
+      won: { cleared: BOSS_FLOOR, foldKills: 0 },
     },
   };
 }
