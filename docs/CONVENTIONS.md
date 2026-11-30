@@ -134,3 +134,14 @@ working. Read this at the start of every conversation (after
   / `decodeLevel` (strict). New tiles or creatures a level can hold are
   appended to `LEVEL_TILES` (4 bits, 11 used) / `LEVEL_CREATURES` (3
   bits, all 8 used: a new kind needs a code version bump).
+- Level editor (L2) → `core/editor.js` (pure: `EDITOR_TOOLS` with keys,
+  `paint` (the latest paint wins), `resizeLevel`, `setCharges` /
+  `setSpirit` / `setTitle`, editor state with `commit` (a `stroke` id
+  joins one undo step) and `undo` / `redo`, `previewBoard` for drafts);
+  screen `ui/editor.js` (session in `ctx.editor`); saved levels
+  `ui/levelStore.js` (`foldwork.levels`, 50, code or draft). A new tool
+  is a row in `EDITOR_TOOLS` (+ an icon in `TOOL_ICONS`).
+- Test play → `router.go('floor', { floor: 1, level })`: the floor screen
+  runs outside any run (stand-in run, quiet telemetry, no save) and ends
+  back on the editor. Anything new the floor screen does for runs must
+  stay off when `testLevel` is set.

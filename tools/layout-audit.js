@@ -14,7 +14,7 @@
 //   - every visible button is at least 44x44 CSS px
 //   - every visible button is on screen, or inside a scroll box that can
 //     bring it on screen
-//   - floor: the HUD never overlaps the board (board rect from layout.js)
+//   - floor and editor: the HUD never overlaps the board (board rect from layout.js)
 //   - text and controls don't spill out of their HUD bar
 // Exits 1 when anything fails, so it can gate a PR by hand.
 
@@ -69,6 +69,9 @@ const SCREENS = [
   { name: 'whats-new', url: '', steps: [['click', 'Settings'], ['click', 'Foldwork version']] },
   { name: 'unlocks', url: '?unlocks=all', steps: [['click', 'Unlocks']] },
   { name: 'spirit', url: '?unlocks=all', steps: [['click', 'New Run']] },
+  { name: 'editor', url: '', steps: [['click', 'Level editor']] },
+  { name: 'editor-levels', url: '', steps: [['click', 'Level editor'], ['click', 'Menu']] },
+  { name: 'editor-spirit', url: '', steps: [['click', 'Level editor'], ['click', 'Spirit']] },
   { name: 'offer-rest', url: '?screen=offer&cleared=4&seed=7' },
   { name: 'floor-1-hint', url: '?screen=floor&floor=1&seed=7' },
   { name: 'floor-relics', url: '?screen=floor&floor=5&seed=7&relics=all' },
@@ -132,14 +135,14 @@ function inPage() {
 async function floorChecks(page) {
   return page.evaluate(async () => {
     const problems = [];
-    const hud = document.querySelector('.hud');
+    const hud = document.querySelector('.hud, .editor'); // the level editor's panels too
     if (!hud) return problems;
     const L = window.foldworkLayout && window.foldworkLayout();
     if (!L) return ['no board layout (?audit=1 missing?)'];
     const board = { left: L.boardX, top: L.boardY, right: L.boardX + L.boardW, bottom: L.boardY + L.boardH };
     if (L.cellSize < 32) problems.push(`board cells only ${L.cellSize}px`);
     const hit = (r) => r.left < board.right - 1 && r.right > board.left + 1 && r.top < board.bottom - 1 && r.bottom > board.top + 1;
-    for (const node of hud.querySelectorAll('button, .hud-meters, .hud-fold, .hud-hint')) {
+    for (const node of hud.querySelectorAll('button, input, .hud-meters, .hud-fold, .hud-hint, .editor-status')) {
       const r = node.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if (hit(r)) problems.push(`HUD over board: ${node.className || node.tagName} (${Math.round(r.top)}-${Math.round(r.bottom)} vs board ${board.top}-${board.bottom})`);
@@ -190,7 +193,7 @@ for (const d of DEVICES) {
           for (const step of s.steps || []) await runStep(page, step);
           const res = await page.evaluate(inPage);
           problems = res.problems;
-          if (s.name.startsWith('floor') || s.name === 'pause') problems.push(...await floorChecks(page));
+          if (s.name.startsWith('floor') || s.name === 'pause' || s.name === 'editor') problems.push(...await floorChecks(page));
         } catch (e) {
           problems.push(`step failed: ${e.message.split('\n')[0]}`);
         }

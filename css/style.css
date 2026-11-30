@@ -1145,3 +1145,267 @@ body {
   white-space: pre;
   pointer-events: none;
 }
+
+/* --- Level editor (ui/editor.js) ----------------------------------------- */
+/* Portrait: the title row on top, the palette and bar below; the board
+   sits between them (the screen reports their heights to layout.js). */
+.editor {
+  position: absolute;
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.editor > * {
+  flex-shrink: 0;
+}
+.editor > .editor-board {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.editor-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--hud-top);
+  padding: 6px 12px;
+  pointer-events: auto;
+}
+.editor-title {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border: 2px solid var(--c-ui-border);
+  border-radius: var(--radius);
+  background: var(--c-ui-surface);
+  color: var(--c-ink);
+  font: 700 calc(16px * var(--text-scale))/1 var(--font);
+  letter-spacing: 0.04em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.editor-title::placeholder {
+  color: var(--c-ink-soft);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.editor-title:focus-visible {
+  outline: 3px solid var(--c-accent-ui);
+  outline-offset: 2px;
+}
+.editor-redo .icon {
+  transform: scaleX(-1);
+}
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px 8px;
+  pointer-events: auto;
+}
+/* Lint in words; a problem is marked with a sign, not only a color. */
+.editor-status {
+  min-height: 2.6em; /* two lines, so the board doesn't jump as the text changes */
+  margin: 0;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.3;
+}
+.editor-status[data-state='problem']::before {
+  content: '⚠ ';
+  white-space: pre;
+}
+.editor-status[data-state='ok']::before {
+  content: '✓ ';
+  white-space: pre;
+}
+.editor-tools {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.tool-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 2px;
+  font-size: calc(10.5px * var(--text-scale));
+  line-height: 1.1;
+}
+.tool-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.tool-label {
+  max-width: 100%;
+  /* Narrow phones with large text: names break at a syllable. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* The keyboard letter, as a small key cap in the corner. */
+.tool-key {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font: 600 calc(9px * var(--text-scale))/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--c-ink-soft);
+}
+/* The chosen tool: a heavy ink frame and a notch, not only a color. */
+.tool-btn[aria-pressed='true'] {
+  border-color: var(--c-ink);
+  box-shadow: inset 0 0 0 2px var(--c-ink);
+  background: var(--c-background);
+}
+.tool-btn[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--c-ink);
+}
+.editor-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.bar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 2px;
+  font-size: calc(13px * var(--text-scale));
+  line-height: 1.15;
+}
+.bar-label {
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 400;
+  color: var(--c-ink-soft);
+}
+/* The board cell the keyboard paints: a dashed frame (shape, not color). */
+.editor-cursor {
+  position: absolute;
+  border: 3px dashed var(--c-ink);
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--c-background);
+  pointer-events: none;
+}
+.editor-cursor[hidden] {
+  display: none;
+}
+/* Sheets: Size, Charges, Spirit, Levels. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stepper-label {
+  flex: 1;
+  font-weight: 700;
+}
+.stepper-btn {
+  width: var(--touch);
+  padding: 0;
+  font-size: calc(22px * var(--text-scale));
+}
+.stepper-value {
+  min-width: 2ch;
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 700;
+  text-align: center;
+}
+.editor-sheet .setting-row[aria-pressed='true'] {
+  border-color: var(--c-ink);
+}
+.editor-menu-actions {
+  width: 100%;
+}
+.level-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.level-item {
+  display: flex;
+  gap: 8px;
+}
+.level-row {
+  flex: 1;
+  min-width: 0;
+}
+.level-delete {
+  flex-shrink: 0;
+  padding: 0 10px;
+}
+
+/* Short portrait phones: tighter rows, so the board keeps its size. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .editor-status {
+    min-height: 1.3em;
+  }
+  .editor-panel {
+    gap: 4px;
+  }
+  .tool-btn {
+    min-height: var(--touch);
+    padding: 2px;
+  }
+}
+
+/* Landscape: everything in the side panel, which scrolls if it must. */
+@media (orientation: landscape) {
+  .editor {
+    left: auto;
+    width: var(--hud-side);
+    padding: 8px 0;
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+  [data-left-handed] .editor {
+    left: var(--safe-left);
+    right: auto;
+  }
+  .editor-board {
+    display: none;
+  }
+  .editor-top {
+    min-height: 0;
+    padding: 0 8px 8px;
+  }
+  .editor-tools {
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  }
+  .editor-bar {
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  }
+  .bar-btn {
+    min-height: 48px;
+  }
+}
+/* Short landscape (phones): the bar first, so Test play is in view; the
+   palette scrolls under it if the panel is too short. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .editor-bar {
+    order: -1;
+  }
+  .editor-status {
+    min-height: 0;
+  }
+}

@@ -3,6 +3,20 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 69: H1 solver speed (1.4.1)
+- Solver about 20-30% faster (same results; the twist table rebuilt
+  identical, 55 s → 32 s): `act` keeps per-action notes in a module
+  `scratch` instead of `delete`-ing fields off states; a fold is
+  validated once and applied in place on act's clone (`applyFold`
+  `check`, `inPlace`); `foldMapping` cached per board size and crease;
+  `reachField` on flat indices with a reused queue; one `seen` lookup
+  per child; hinge ids coded in `stateKey`.
+- Proofs: `relaxedFloors` (fewer keys than locks: one relaxed floor per
+  choice of locks the keys open) and `cannotWin` (relaxed first, then
+  the full floor; `needHolds` uses it). The f3-locks key test went from
+  11.3 s to 0.4 s. Full suite 708 passed.
+- Changelog 1.4.1.
+
 ### PR 68: E4 checked twists (1.4.0)
 - Swarm (one more Scrap Mite) and Foil (no lifting flaps back; new rule
   `noLifts`, refused in `foldCheck` as `no-lift`, so the solver and Hint

@@ -4,6 +4,47 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Level editor details (L2, PR 72, 2026-11-30, Claude's choice (creative
+  lead)): settled while building the editor (`core/editor.js`,
+  `ui/editor.js`, `ui/levelStore.js`).
+  - **The latest paint wins.** Painting never refuses: a creature or key
+    put on a wall, void, lock or gate turns it into floor (the player on
+    the exit too); a wall, void, lock or gate painted under a creature or
+    key clears them; the exit clears the player. So painting can't
+    create a footing lint problem, only the "one player / an exit / a
+    gate's plate" ones. One player: placing it moves it.
+  - **Tap again:** a plate or gate cycles its link (1-3, a-c) and new
+    ones get the link last chosen (keys 1-3, a-c pick it too); a key,
+    the player or an enemy of the same kind comes off. A drag paints
+    each cell it crosses once and never cycles or takes off. Thicker /
+    Thinner step the height by one, clamped to 1-3.
+  - **History:** 50 undo steps; a drag is one step, a burst of title
+    typing is one step, each Size / Charges / Spirit change is one.
+    Every change but the title clears the proof (`line`).
+  - **Resize** keeps the top-left cells; if the player is cut off it
+    comes back bottom-centre (on floor), so a level never loses it.
+  - **Saved levels autosave as you edit** (no Save button): the first
+    edit of a new level takes a slot. An entry is `{ id, at, code }` when
+    the level lints, else `{ id, at, draft }` (the level object: an
+    unfinished level can't have a code but must not be lost). At 50 a
+    new level isn't saved (the status line says so) until one is
+    deleted (Menu > Levels, with a second tap to confirm). The editor
+    opens the level from this session, else the newest saved one.
+  - **Drafts draw on the game board as they are** (`previewBoard`: the
+    level's own tiles and creatures, two players or a mite on a wall
+    included), so a problem shows where it is; the lint says it in words
+    under the board.
+  - **Test play** is the floor screen with `params.level`: no run is
+    started or touched, nothing saved, no relics, offers or scraps, and
+    its telemetry is dropped (a test play isn't a game floor). The HUD
+    reads "Test play"; win, loss, the pause menu and Back lead back to
+    the editor with the level and its undo history as they were.
+  - **Keys:** case-forgiving where it is free (`e`, `w`, `s`, `j`, `l`,
+    `X` work without or with Shift; `c` stays gate c and `C`
+    Creaseling); `=` and `_` for `+` and `-`; Ctrl/Cmd+Z, Ctrl+Y and
+    Ctrl+Shift+Z undo and redo too. Prove & share (L3) isn't in the bar
+    yet rather than shown disabled.
+
 - Level model details (L1, PR 71, 2026-11-30, Claude's choice (creative
   lead)): settled while building `core/level.js`.
   - **Two more lint rules:** the player can't start on the exit, and a

@@ -114,7 +114,8 @@ export function cleanTitle(text) {
     .slice(0, TITLE_MAX);
 }
 
-function footingTile(id) {
+/** Whether a creature can stand, or a key lie, on top tile `id` (a LEVEL_TILES id). */
+export function footingTile(id) {
   const def = tileDef(TILE_BY_ID[id].tile);
   return def.walkable && !def.hole;
 }
@@ -185,7 +186,23 @@ function shapeProblem(level) {
 export function levelSetup(level) {
   const problems = lintLevel(level);
   if (problems.length) throw new Error(`Level doesn't lint: ${problems[0].text}`);
-  const { w, h, spirit } = level;
+  const { spirit } = level;
+  const { board, player, enemies } = levelBoard(level);
+  const hp = spirit ? spiritDef(spirit).hp : creatureDef('player').hp;
+  const { charges } = spiritHook(spirit, 'setup', { charges: level.charges });
+  return {
+    board, player, enemies, charges, hp, maxHp: hp, rules: spiritHook(spirit, 'rules', { ...DEFAULT_RULES }),
+  };
+}
+
+/**
+ * The board `level`'s cells build, with no creatures on it: { board,
+ * player ({ col, row } or null), enemies ([{ kind, col, row }], row-major) }.
+ * Needs only a sound shape, not a clean lint (the editor draws drafts
+ * with it: core/editor.js previewBoard).
+ */
+export function levelBoard(level) {
+  const { w, h } = level;
   const board = createBoard(w, h);
   let player = null;
   const enemies = [];
@@ -200,11 +217,7 @@ export function levelSetup(level) {
     if (c.creature === 'player') player = { col, row };
     else if (c.creature) enemies.push({ kind: c.creature, col, row });
   });
-  const hp = spirit ? spiritDef(spirit).hp : creatureDef('player').hp;
-  const { charges } = spiritHook(spirit, 'setup', { charges: level.charges });
-  return {
-    board, player, enemies, charges, hp, maxHp: hp, rules: spiritHook(spirit, 'rules', { ...DEFAULT_RULES }),
-  };
+  return { board, player, enemies };
 }
 
 /**

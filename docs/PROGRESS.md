@@ -13,18 +13,21 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.4.3: endless complete, 2.0 designed (D0,
-docs/08-roadmap.md "2.0 design (D0)"). L1 done (PR 71); build the rest in chunks L2-L5 (the
+Foldwork 1.5.0: endless complete, 2.0 designed (D0,
+docs/08-roadmap.md "2.0 design (D0)"). L1-L2 done (PRs 71-72); build the rest in chunks L3-L5 (the
 checklist below). Releases are `1.<m>.<p>` until L5's 2.0.0 (header of
 `src/core/changelog.js`; L2 1.5.0, L3 1.6.0, L4 1.7.0).
-1. **L2 Editor screen** (title row "Level editor", `ui/editor.js`):
-   the board drawn by the game renderer, the tool palette (44px buttons,
-   icon and label), paint by tap, drag (Pointer Events) and keyboard
-   (cell cursor, map letters, `Z`/`Y`, `T`), undo/redo (50), Size,
-   Charges, Spirit, lint shown in words, saved levels (cap 50,
-   `foldwork.levels` as codes), Test play on the floor screen (Back
-   returns to the editor). Builds on `core/level.js` (`emptyLevel`,
-   `lintLevel`, `levelSetup`, `encodeLevel`/`decodeLevel`).
+1. **L3 Prove & share** (docs/08-roadmap.md "2.0 design (D0)"): a
+   "Prove & share" button in the editor bar runs `solve` in the hint
+   worker (`ui/hintWorker.js`) with the editor caps (40000 states, 40
+   turns), with a progress note and Cancel; won → store the line
+   (`level.line`, `logic`) and show the par (`checkLine`), Share / Copy
+   code; capped / unsolvable say so in words. `?level=CODE` links open a
+   level (decodeLevel; a bad code says "This level code doesn't read");
+   a code from an older LOGIC_VERSION replays its line, else re-proves.
+   Editor seams: `core/editor.js` (model), `ui/editor.js` (screen),
+   `ui/levelStore.js` (saved levels); test play is the floor screen with
+   `params.level`.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
@@ -174,8 +177,9 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [x] D0 Design round (docs/08-roadmap.md "2.0 design (D0)") (PR 70)
   - [x] L1 `core/level.js`: model, `levelSetup`, lint, level codes
     (encode, strict decode), tests; no UI (PR 71)
-  - [ ] L2 Editor screen: palette, paint (mouse, touch, keyboard),
+  - [x] L2 Editor screen: palette, paint (mouse, touch, keyboard),
     undo/redo, size, charges, spirit, saved levels (cap 50), Test play
+    (1.5.0) (PR 72)
   - [ ] L3 Prove & share: worker proof (progress, Cancel), par, share
     link and copy, `?level=` links, re-prove on a newer LOGIC_VERSION
   - [ ] L4 Puzzle mode: Puzzles screen, stars in meta, 12 campaign
@@ -183,20 +187,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [ ] L5 Puzzle of the Day with the par table; release 2.0.0
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 69: H1 solver speed (1.4.1)
-- Solver about 20-30% faster (same results; the twist table rebuilt
-  identical, 55 s → 32 s): `act` keeps per-action notes in a module
-  `scratch` instead of `delete`-ing fields off states; a fold is
-  validated once and applied in place on act's clone (`applyFold`
-  `check`, `inPlace`); `foldMapping` cached per board size and crease;
-  `reachField` on flat indices with a reused queue; one `seen` lookup
-  per child; hinge ids coded in `stateKey`.
-- Proofs: `relaxedFloors` (fewer keys than locks: one relaxed floor per
-  choice of locks the keys open) and `cannotWin` (relaxed first, then
-  the full floor; `needHolds` uses it). The f3-locks key test went from
-  11.3 s to 0.4 s. Full suite 708 passed.
-- Changelog 1.4.1.
 
 ### PR 70: D0 design round for 2.0 (1.4.2)
 - docs/08-roadmap.md "2.0 design (D0)": the level model (4-7 square-ish,
@@ -226,3 +216,22 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   mistyped character and neighbour swap refused, the cap's code is 261
   characters. Decisions: OPEN-QUESTIONS "Level model details".
 - Changelog 1.4.3.
+
+### PR 72: L2 level editor screen (1.5.0)
+- Title row "Level editor": `ui/editor.js` draws the level with the game
+  renderer (drafts too, via `core/editor.js` `previewBoard` and
+  `level.js` `levelBoard`), 18 tools (44px, glyph and label, pressed
+  state marked), paint by tap, drag (one undo step per stroke) and
+  keyboard (cursor, map letters, Space/Enter, Z/Y, T), undo/redo (50),
+  Size, Charges, Spirit and title, lint in words (⚠/✓).
+- Painting never refuses: the latest paint wins (a creature on a wall
+  makes it floor; a wall under a creature clears it); one player; tap
+  again cycles plate/gate links or removes. Edits clear the proof.
+- `ui/levelStore.js`: autosave to `foldwork.levels` (cap 50; codes, or
+  the level object for drafts that don't lint). Test play is the floor
+  screen with `params.level`: no run touched, quiet telemetry, ends
+  back in the editor with its undo history.
+- Tests `editor.test.js` (16); layout audit covers the editor screens;
+  checked in Chromium at 360x740, 740x360 and 1280x720. Full suite 734
+  passed. Decisions: OPEN-QUESTIONS "Level editor details".
+- Changelog 1.5.0.

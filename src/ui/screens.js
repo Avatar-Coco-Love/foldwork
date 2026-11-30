@@ -54,6 +54,7 @@ import { HINTS, hintDef, hintsFor } from '../core/hints.js';
 import { loadSeenHints, saveSeenHints } from './hintStore.js';
 import { createFloorRecorder } from '../telemetry/floorRecorder.js';
 import { createRng, fork, nextInt, chance } from '../core/rng.js';
+import { levelSetup } from '../core/level.js';
 
 /**
  * Title menu rows (OPEN-QUESTIONS "Menu redesign"): { id, label, show(c),
@@ -111,6 +112,8 @@ export const TITLE_ROWS = [
     note: (c) => `Version ${c.fresh[0].version}: ${c.fresh[0].title}`,
     go: (ctx) => ctx.router.go('whatsnew'),
   },
+  // Level editor (2.0, L2): make a puzzle on the game's own board.
+  { id: 'editor', label: 'Level editor', go: (ctx) => ctx.router.go('editor') },
   { id: 'howto', label: 'How to Play', go: (ctx) => ctx.router.go('howto') },
   { id: 'settings', label: 'Settings', go: (ctx) => ctx.router.go('settings', { from: 'title' }) },
 ];
@@ -729,12 +732,18 @@ export const floorScreen = {
     // Floor remounts with the floor's Hint count so far.
     const { resume, restartHints, ...params } = routeParams;
     const floorNo = params.floor || 1;
-    if (!ctx.run) ctx.startRun();
+    // A level's test play (`params.level`, the level editor) is outside any
+    // run: no run is started or touched, nothing is saved, no relics or
+    // scraps, and its telemetry goes nowhere. It ends back in the editor.
+    const testLevel = params.level || null;
+    if (testLevel) ctx = Object.create(ctx, { telemetry: { value: QUIET_TELEMETRY } });
+    else if (!ctx.run) ctx.startRun();
     // A run on its loop screen (endless) that reaches a floor has begun it.
     // (Only reached off the usual path: the loop screen begins loops. It
     // takes the first twist offered, so the run can't stay on the gate.)
-    if (atGate(ctx.run)) ctx.run = beginLoop(ctx.run, loopTwists(ctx.run)[0] ?? null);
-    const run = ctx.run;
+    if (!testLevel && atGate(ctx.run)) ctx.run = beginLoop(ctx.run, loopTwists(ctx.run)[0] ?? null);
+    // A test play's stand-in run: the level's spirit (shown in the tray), no relics.
+    const run = testLevel ? { spirit: testLevel.spirit, relics: [], lastFloor: null, seed: null } : ctx.run;
     const loop = loopOf(run);
     const { setup: base, info } = floorSetup(floorNo, params, ctx.seed, loop);
     // A template floor at the run's floor is part of the run: its result
@@ -743,7 +752,8 @@ export const floorScreen = {
     const inRun = info.source === 'template' && run.floor === floorNo;
     // Checked twists (endless, E4: Swarm, Foil) are on only where the
     // floor was proven winnable with them (core/twistCheck.js).
-    const { setup, checked } = applyCheckedTwists(floorSetupFor(run, base), inRun ? twistsOf(run) : [], info);
+    // A level's setup already has its spirit's HP and rules (core/level.js).
+    const { setup, checked } = applyCheckedTwists(testLevel ? base : floorSetupFor(run, base), inRun ? twistsOf(run) : [], info);
     let state = createFloorState(setup);
     const floorStart = state; // the floor as it began (fold history rewinds from it)
     // Run floors are saved after every action (core/save.js): the floor is
@@ -874,6 +884,7 @@ export const floorScreen = {
     }
     const hud = createHud(root, {
       floor: floorNo,
+      label: testLevel ? 'Test play' : null,
       lastFloor: inRun ? run.lastFloor : null,
       loop: inRun ? loop : 1,
       onMenu: () => openPause(),
@@ -1193,7 +1204,8 @@ export const floorScreen = {
       const runFloor = inRun && floorNo === run.floor;
       hud.showOutcome({
         title: 'Paused',
-        text: runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
+        text: testLevel ? `Test play${testLevel.title ? `: ${testLevel.title}` : ''}`
+          : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
         actions: [
           { label: 'Resume', primary: true, onclick: resumePlay },
           { label: 'Restart Floor', onclick: confirmRestart },
@@ -1205,7 +1217,9 @@ export const floorScreen = {
           { label: 'Settings', onclick: openSettings },
           inRun && isCodeSeed(run.seed) ? { label: 'Challenge a friend', onclick: openChallenge } : null,
           inRun ? { label: 'Abandon Run', onclick: confirmAbandon } : null,
-          { label: saving ? 'Save & Quit to Title' : 'Quit to Title', onclick: () => ctx.router.go('title') },
+          testLevel
+            ? { label: 'Back to editor', onclick: toEditor }
+            : { label: saving ? 'Save & Quit to Title' : 'Quit to Title', onclick: () => ctx.router.go('title') },
         ].filter(Boolean),
         onEscape: resumePlay,
       });
@@ -1395,7 +1409,7 @@ export const floorScreen = {
         return;
       }
       if (state.status === 'won') {
-        hud.showOutcome(devVictoryPanel(ctx, params));
+        hud.showOutcome(testLevel ? testWonPanel() : devVictoryPanel(ctx, params));
         return;
       }
       hud.showOutcome({
@@ -1403,9 +1417,29 @@ export const floorScreen = {
         text: cause === 'fall' ? 'You fell through the paper.' : 'Out of HP.',
         actions: [
           { label: 'Retry', primary: true, onclick: () => ctx.router.go('floor', params) },
-          { label: 'Menu', onclick: () => ctx.router.go('title') },
+          testLevel ? { label: 'Back to editor', onclick: toEditor } : { label: 'Menu', onclick: () => ctx.router.go('title') },
         ],
+        onEscape: testLevel ? toEditor : null,
       });
+    }
+
+    // Test play: back to the editor, the level as it was (ui/editor.js
+    // keeps it, with its undo history).
+    function toEditor() {
+      ctx.router.go('editor');
+    }
+
+    function testWonPanel() {
+      const folds = actionLog.filter((code) => code[0] === 'f').length;
+      return {
+        title: 'Level cleared',
+        text: `You found the way out in ${state.turn} ${state.turn === 1 ? 'turn' : 'turns'} with ${folds} ${folds === 1 ? 'fold' : 'folds'}.`,
+        actions: [
+          { label: 'Back to editor', primary: true, onclick: toEditor },
+          { label: 'Play again', onclick: () => ctx.router.go('floor', params) },
+        ],
+        onEscape: toEditor,
+      };
     }
 
     const input = createFoldInput({
@@ -1605,6 +1639,9 @@ function baseFoldStatus(pv) {
 
 const DEV_MITES = 2;
 
+/** Telemetry for a level's test play: it isn't a game floor, so nothing is recorded. */
+const QUIET_TELEMETRY = Object.freeze({ track: () => false, flush() {} });
+
 /** Whether a run holds a checked twist (its floors' loadouts record which were on). */
 function hasChecked(run) {
   return twistsOf(run).some((id) => CHECKED_TWISTS.includes(id));
@@ -1618,6 +1655,7 @@ function hasChecked(run) {
  * (info.source is 'template' or 'dev').
  */
 function floorSetup(floorNo, params, seed, loop = 1) {
+  if (params.level) return { setup: levelSetup(params.level), info: { source: 'level', hints: [] } };
   if (params.map || params.size || params.demo || !templateFloors().includes(floorNo)) {
     return { setup: devFloor(params, seed), info: { source: 'dev', map: params.map || (params.size || params.demo ? 'open' : 'sandbox'), hints: [] } };
   }

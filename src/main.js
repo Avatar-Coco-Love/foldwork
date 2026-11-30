@@ -50,6 +50,7 @@ import { statsScreen } from './ui/stats.js';
 import { whatsNewScreen, loadSeenVersion, saveSeenVersion } from './ui/whatsNew.js';
 import { feedbackScreen } from './ui/feedback.js';
 import { privacyScreen } from './ui/privacy.js';
+import { editorScreen } from './ui/editor.js';
 import { startingSeen, LATEST_VERSION } from './core/changelog.js';
 import { challengeSeed, CHALLENGE_PARAM } from './ui/share.js';
 import { setupTelemetry, telemetryActive } from './telemetry/browser.js';
@@ -152,6 +153,11 @@ const ctx = {
    * bank after it), banked (false for dev runs, which never bank) }.
    */
   lastScraps: null,
+  /**
+   * The level editor's open level, its undo history and slot (ui/editor.js),
+   * kept for the session so a test play comes back to it; null until opened.
+   */
+  editor: null,
   /** Meta-progression (core/meta.js): paper scraps and unlocks. */
   meta: metaStore.load(),
   /** core/unlocks.js options for this session (dev ?unlocks=all). */
@@ -564,7 +570,8 @@ ctx.router
   .register('stats', statsScreen)
   .register('whatsnew', whatsNewScreen)
   .register('feedback', feedbackScreen)
-  .register('privacy', privacyScreen);
+  .register('privacy', privacyScreen)
+  .register('editor', editorScreen);
 
 // --- Viewport tracking -----------------------------------------------------
 

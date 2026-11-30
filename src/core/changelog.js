@@ -20,6 +20,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.5.0', date: '2026-11-30', pr: 72,
+    title: 'Level editor',
+    notes: [
+      'New on the title: Level editor. Paint your own puzzle on the game\'s board (tap, drag or keyboard), with walls, voids, locks, keys, plates, gates, thick paper and every enemy except the Crane.',
+      'Pick the size, fold charges and spirit, then Test play it. Your levels save as you go (up to 50).',
+      'Sharing levels comes next, once the solver can prove them winnable.',
+    ],
+  },
+  {
     version: '1.4.3', date: '2026-11-30', pr: 71,
     title: 'Groundwork for levels',
     notes: [
