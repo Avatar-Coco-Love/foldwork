@@ -13,15 +13,17 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.4.0: endless is complete (E1-E4, PRs 65-68). The post-1.0
-plan (PR 64, docs/08-roadmap.md "After 1.0: the plan"): solver speed
-(H1) next, then the 2.0 level editor and Puzzle mode (D0 on). Releases
-are `1.<m>.<p>` (header of `src/core/changelog.js`).
-1. **H1 Solver speed** (PR 58 audit; docs/08-roadmap.md "After 1.0: the
-   plan" item 2): the `reachField` speedup (`enemies.js`) and the
-   f3-locks key proof via `relaxedFloor` first. (Any template change now
-   also needs `node tools/twist-table.js <id>`, ~1 min on 4 cores; the
-   fast test `twistCheck.test.js` says so.)
+Foldwork 1.4.1: endless complete (E1-E4), solver ~25% faster (H1). The
+post-1.0 plan (docs/08-roadmap.md "After 1.0: the plan") moves to 2.0.
+Releases are `1.<m>.<p>` (header of `src/core/changelog.js`).
+1. **D0 Design round for 2.0** (roadmap "Stage 2 — Level editor and
+   shareable puzzles"): the level code format and size cap, the editor
+   screen (mouse, touch, keyboard; phone portrait first), solver-gated
+   sharing (caps and where it runs: the hint worker), Puzzle mode stars
+   and Puzzle of the Day; split into PR chunks in this file. A docs-only
+   PR (decisions in OPEN-QUESTIONS-RESOLVED, spec in docs/08-roadmap.md).
+Any template change also needs `node tools/twist-table.js <id>` (~30 s on
+4 cores; the fast test `twistCheck.test.js` says so).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
 and redeploy (Deploy → Manage deployments → edit → New version), and set
 the Script property `READ_KEY`; then sessions can fetch events with
@@ -161,8 +163,9 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [x] E4 Checked twists: Swarm and Foil, solver-checked per floor
     ahead of time (`core/twistTable.js`; off where they'd leave no clean
     win, HUD says so) (1.4.0) (PR 68)
-  - [ ] H1 Solver speed: `reachField` speedup (`enemies.js`), f3-locks
-    key proof via `relaxedFloor` first (PR 58 audit)
+  - [x] H1 Solver speed: `act` scratch, fold checked once and applied in
+    place, cached fold mappings, `reachField`; f3-locks key proof via
+    `relaxedFloors` (1.4.1) (PR 69)
   - [ ] 9c Balance from telemetry, whenever playtest data arrives
 - [ ] **2.0 Level editor and Puzzle mode** (roadmap Stage 2)
   - [ ] D0 Design round: level code format and cap, the editor screen
@@ -170,24 +173,6 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     and Puzzle of the Day; split into PR chunks
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 66: E2 endless twists (1.2.0)
-- `core/twists.js`: `TWIST_DEFS` (Brittle Paper, No Rest, Glass Heart,
-  Lean Offers, Sharp Teeth, Quiet Spirits) with hooks `gain`, `rules`,
-  `offer`, `cleanHeal`; `twistChoices` (3 from `twists-<L>`, none held),
-  `addTwist`. New rule fields `enemyDamage` (bumps, shots, swat on the
-  player) and `noHints` (UI). `rollOffer`'s hook value gained `rest`.
-- The loop screen shows twist cards (number keys too); taking one begins
-  the loop (`beginLoop(run, twist)` refuses anything else while twists
-  are left). Twists in the HUD tray / Relics page and the endless
-  summary; +2 scraps per floor per twist (`endless.twistFloors`).
-- Saves keep them; save codes v7; floor loadouts carry `twists`;
-  telemetry `twist.pick`, Privacy page line.
-- Tests: `tests/twists.test.js` (each twist, choices, begin rule, Crane
-  stored lines at 1 HP with Sharp Teeth). Loop screen checked in
-  Chromium at 320x568, 360x740 and 740x360. Decisions: OPEN-QUESTIONS
-  "Endless twists build".
-- Changelog 1.2.0.
 
 ### PR 67: E3 endless records (1.3.0)
 - `core/stats.js` `recordEndless` (main.js `endRun` on an endless end):
@@ -219,3 +204,17 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   checked in Chromium at 360x740. Decisions: OPEN-QUESTIONS "Checked
   twists".
 - Changelog 1.4.0.
+
+### PR 69: H1 solver speed (1.4.1)
+- Solver about 20-30% faster (same results; the twist table rebuilt
+  identical, 55 s → 32 s): `act` keeps per-action notes in a module
+  `scratch` instead of `delete`-ing fields off states; a fold is
+  validated once and applied in place on act's clone (`applyFold`
+  `check`, `inPlace`); `foldMapping` cached per board size and crease;
+  `reachField` on flat indices with a reused queue; one `seen` lookup
+  per child; hinge ids coded in `stateKey`.
+- Proofs: `relaxedFloors` (fewer keys than locks: one relaxed floor per
+  choice of locks the keys open) and `cannotWin` (relaxed first, then
+  the full floor; `needHolds` uses it). The f3-locks key test went from
+  11.3 s to 0.4 s. Full suite 708 passed.
+- Changelog 1.4.1.

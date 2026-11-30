@@ -23,11 +23,11 @@ so the roadmap leans on those systems.
 Set in the post-1.0 direction round (PR 64, OPEN-QUESTIONS "Post-1.0
 direction", Claude's choice as creative lead). PR chunks in `PROGRESS.md`.
 
-1. **1.1 Endless** (E1-E4): beat the Crane, keep going; floors from the
+1. **1.1 Endless** (E1-E4; done, PRs 65-68): beat the Crane, keep going; floors from the
    whole pool, harder each loop, a twist picked at each loop. It reuses
    the 36 proven layouts, so it adds hours of play without new floors.
    Spec: "Endless mode" under Stage 1.
-2. **Solver speed** (H1, a health chunk): the `reachField` speedup and
+2. **Solver speed** (H1, a health chunk; done in PR 69, ~25% faster): the `reachField` speedup and
    faster key proofs (PR 58 audit). The editor's solver-gated sharing
    runs the solver on phones, so it comes before 2.0.
 3. **2.0 Level editor and Puzzle mode** (Stage 2), starting with its own

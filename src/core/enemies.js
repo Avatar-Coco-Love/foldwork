@@ -60,25 +60,48 @@ export function actingEnemies(board) {
  * even if it is not footing itself.
  */
 export function reachField(board, target) {
-  const field = new Int16Array(board.w * board.h).fill(-1);
+  const { w, cells } = board;
+  const n = cells.length;
+  const field = new Int16Array(n).fill(-1);
   if (!target || !inBounds(board, target.col, target.row)) return field;
-  const queue = [cellIndex(board, target.col, target.row)];
-  field[queue[0]] = 0;
-  for (let q = 0; q < queue.length; q++) {
-    const i = queue[q];
-    const col = i % board.w;
-    const row = (i - col) / board.w;
-    for (const name in DIRS) {
-      const c = col + DIRS[name].dc;
-      const r = row + DIRS[name].dr;
-      if (!inBounds(board, c, r)) continue;
-      const j = cellIndex(board, c, r);
-      if (field[j] !== -1 || !isFooting(topLayer(board, c, r))) continue;
-      field[j] = field[i] + 1;
-      queue.push(j);
-    }
+  // Hot path (every enemy phase of every solver step, H1): plain index
+  // arithmetic over one reused queue, footing cached per tile id. BFS
+  // distances don't depend on the order neighbours are visited.
+  if (reachQueue.length < n) reachQueue = new Int32Array(n);
+  const queue = reachQueue;
+  const start = target.row * w + target.col;
+  field[start] = 0;
+  queue[0] = start;
+  let tail = 1;
+  for (let head = 0; head < tail; head++) {
+    const i = queue[head];
+    const col = i % w;
+    const d = field[i] + 1;
+    if (i >= w && field[i - w] === -1 && footingCell(cells[i - w])) { field[i - w] = d; queue[tail++] = i - w; }
+    if (i + w < n && field[i + w] === -1 && footingCell(cells[i + w])) { field[i + w] = d; queue[tail++] = i + w; }
+    if (col > 0 && field[i - 1] === -1 && footingCell(cells[i - 1])) { field[i - 1] = d; queue[tail++] = i - 1; }
+    if (col < w - 1 && field[i + 1] === -1 && footingCell(cells[i + 1])) { field[i + 1] = d; queue[tail++] = i + 1; }
   }
   return field;
+}
+
+/** reachField's BFS queue, reused (grown as boards need). */
+let reachQueue = new Int32Array(64);
+
+/** Whether a tile id is footing (board.js isFooting), cached. */
+const FOOTING = new Map();
+
+/** Whether a cell's top layer is footing (board.js isFooting). */
+function footingCell(cell) {
+  const layers = cell.layers;
+  if (!layers.length) return false;
+  const tile = layers[layers.length - 1].tile;
+  let f = FOOTING.get(tile);
+  if (f === undefined) {
+    f = isFooting({ tile });
+    FOOTING.set(tile, f);
+  }
+  return f;
 }
 
 /**

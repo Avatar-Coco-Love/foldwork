@@ -20,6 +20,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '1.4.1', date: '2026-11-30', pr: 69,
+    title: 'Faster hints',
+    notes: [
+      'The puzzle solver behind the Hint button runs about a quarter faster, so hints come back sooner on phones.',
+    ],
+  },
+  {
     version: '1.4.0', date: '2026-11-30', pr: 68,
     title: 'Swarm and Foil',
     notes: [

@@ -63,6 +63,9 @@ working. Read this at the start of every conversation (after
 - Settings: a choice field goes in `DEFAULT_SETTINGS` + `CHOICES` (`ui/settings.js`), its row in `SETTINGS_GROUPS`; side effects in `applySettings` (main.js). Title rows → `TITLE_ROWS` (`ui/screens.js`).
 - HUD sizes live only in `HUD_METRICS` (layout.js); CSS reads them as variables.
 - Player actions → `ACTIONS` in `turn.js`; per-turn systems → `TURN_PHASES`.
+  Notes one action passes between its phases go in `turn.js` `scratch`
+  (reset by `act`), never as temporary fields on the state (`delete` on
+  states slowed the solver: H1).
   Logic emits events; anything visible needs a case in `clipFor`
   (`render/playback.js`).
 - Creature kinds → `CREATURE_DEFS` (`core/creatures.js`) + a shape in
@@ -82,8 +85,10 @@ working. Read this at the start of every conversation (after
 - Floor `needs` ids: `fold`, `key`, `plate`, `pin` (pin/strand/drop is
   the only clean way). Designing a template: sketch it, then run
   `checkFloor` and a 1 HP `solve` on each variant before adding it.
-- `needs` are proven with diagonal creases (9g; `needHolds`), first on
-  the enemy-free `relaxedFloor`, then the full floor. A new NEEDS check
+- `needs` are proven with diagonal creases (9g; `needHolds` →
+  `cannotWin`), first on the enemy-free relaxed floors (`relaxedFloors`:
+  with fewer keys than locks, one per choice of locks the keys open),
+  then the full floor. A new NEEDS check
   about enemies sets `relax: false`; a new way for enemies to help the
   player (or a new key/gate kind) must be opened up in `relaxedFloor`,
   or the proofs stop being sound. Thick card is what stops diagonals:

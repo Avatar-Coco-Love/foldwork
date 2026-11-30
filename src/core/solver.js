@@ -86,7 +86,7 @@ export function stateKey(state, { playerHp = true } = {}) {
     const layers = cells[i].layers;
     for (let d = 0; d < layers.length; d++) {
       const l = layers[d];
-      key += code(l.tile) + (l.item ? code(l.item) : '') + (l.link || '') + (l.hold ? `h${l.hold}` : '') + (l.hinge ? `^${l.hinge}` : '');
+      key += code(l.tile) + (l.item ? code(l.item) : '') + (l.link || '') + (l.hold ? `h${l.hold}` : '') + (l.hinge ? `^${code(l.hinge)}` : '');
       if (l.creature) key += `(${creatureKey(l.creature, playerHp)})`;
       key += ';';
     }
@@ -154,7 +154,8 @@ export function solve(start, options = {}) {
       if (result.state.status === 'won') return found(child, q + 1);
       const key = stateKey(result.state, { playerHp: false });
       const hp = playerHp(result.state);
-      if (seen.has(key) && seen.get(key) >= hp) continue;
+      const best = seen.get(key); // one lookup: hashing the long key is the search's biggest cost
+      if (best !== undefined && best >= hp) continue;
       seen.set(key, hp);
       queue.push(child);
     }
