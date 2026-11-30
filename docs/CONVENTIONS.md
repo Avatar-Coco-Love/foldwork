@@ -125,3 +125,12 @@ working. Read this at the start of every conversation (after
   changes; a new checked twist needs a column there). New ids are appended to `CODE_TWISTS`
   (`saveCode.js`, 4 bits: room for 16). Floors get them via
   `floorSetupFor` (`twistsOf(run)`, also a loadout's `twists`).
+- Typed codes (save codes `FW-`, level codes `FL-`) → `core/codeBits.js`
+  (fields to code, forgiving read, CRC-10). A field layout change bumps
+  that code's version; older versions keep reading.
+- Levels (2.0) → `core/level.js`: plain data, `lintLevel` (reasons in
+  words), `levelSetup` (createFloorState options: spirit HP and rules, no
+  relics), `checkLine` (replays the stored line: won, par), `encodeLevel`
+  / `decodeLevel` (strict). New tiles or creatures a level can hold are
+  appended to `LEVEL_TILES` (4 bits, 11 used) / `LEVEL_CREATURES` (3
+  bits, all 8 used: a new kind needs a code version bump).

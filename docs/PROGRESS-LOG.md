@@ -3,6 +3,23 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 68: E4 checked twists (1.4.0)
+- Swarm (one more Scrap Mite) and Foil (no lifting flaps back; new rule
+  `noLifts`, refused in `foldCheck` as `no-lift`, so the solver and Hint
+  search respect it) join `TWIST_DEFS` (flag `checked`) and
+  `CODE_TWISTS`; Foil `excludes: ['crab']`.
+- `core/twistCheck.js` applies them per floor from `core/twistTable.js`,
+  built by `tools/twist-table.js` (every variant solved at 1 HP with
+  each twist and both; Swarm on for 113/114, Foil 102/114). Off floors
+  say so in the HUD tag and the tray. Loadouts carry `checked`;
+  `replay-check` applies it. `freeAnchors` in floors.js.
+- Tests: `twistCheck.test.js` (fast: table coverage, on/off rules, Foil
+  refusal, Crab never offered Foil), `twistProofs.test.js` (slow:
+  re-proves every "on" entry). Dev `?twists=swarm,foil` with `loop=`;
+  checked in Chromium at 360x740. Decisions: OPEN-QUESTIONS "Checked
+  twists".
+- Changelog 1.4.0.
+
 ### PR 67: E3 endless records (1.3.0)
 - `core/stats.js` `recordEndless` (main.js `endRun` on an endless end):
   no run, win or loss; floors, fold kills and Cranes since the win join

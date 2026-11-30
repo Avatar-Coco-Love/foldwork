@@ -296,6 +296,7 @@ proven by the same solver.
   the Hint button's source.
 - Lint (blocks proving, says why in words): one player, at least one
   exit, every gate's plate exists, the player not on a hole, a creature
+  only on footing; from L1 also the player not on the exit and a key
   only on footing.
 
 **Level codes.** `FL-` then the save codes' Crockford base32 in groups
@@ -306,7 +307,8 @@ nothing on it), else height 2, tile 4, key 1, creature 3 | line length
 6, then per action 3 bits (move ×4, wait, fold, undo) and a fold adds
 axis 2 (v, h and the two diagonals), index 4, side 1 | CRC 10. A typical 6x6 level with a 15-step
 line is about 60 characters; the cap (7x7, all cells special, 60
-actions, 20-character title) is about 200. Links: `?level=CODE`.
+actions, 20-character title) is 261 (L1, PR 71: the D0 estimate said
+about 200; OPEN-QUESTIONS "Level model details"). Links: `?level=CODE`.
 Decoding is strict (bounds, CRC, lint): a bad code says "This level
 code doesn't read" and never half-loads.
 
