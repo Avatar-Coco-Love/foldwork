@@ -13,20 +13,20 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.6.0: endless complete, 2.0 designed (D0,
-docs/08-roadmap.md "2.0 design (D0)"). L1-L3 done (PRs 71-73); build the rest in chunks L4-L5 (the
-checklist below). Releases are `1.<m>.<p>` until L5's 2.0.0 (header of
-`src/core/changelog.js`; L2 1.5.0, L3 1.6.0, L4 1.7.0).
-1. **L4 Puzzle mode** (docs/08-roadmap.md "2.0 design (D0)"): title
-   row "Puzzles" (outside the roguelike: no relics, run HP or scraps),
-   stars per level from the proof's par (cleared, folds ≤ par, turns ≤
-   par) kept in `meta.puzzles` (keyed by a level code hash), and a
-   12-level campaign in `core/puzzles.js` as level codes (two chapters
-   of 6: folding and keys, then enemies; each opens the next), each
-   proven in tests with its stored line and a fair opening. Shared
-   `?level=` links then play in Puzzle mode with stars. Builds on
-   `core/prove.js` (`levelStatus`, `parText`), `ui/levelLink.js` and the
-   floor screen's `params.shared` test-play variant.
+Foldwork 1.7.0: endless complete, 2.0 designed (D0,
+docs/08-roadmap.md "2.0 design (D0)"). L1-L4 done (PRs 71-74); L5 is the
+last 2.0 chunk and releases 2.0.0 (header of `src/core/changelog.js`).
+1. **L5 Puzzle of the Day** (docs/08-roadmap.md "2.0 design (D0)"): one
+   of the proven template variants picked by date (`potd-<YYYY-MM-DD>`
+   stream), no relics, spirit from the same stream (any spirit), pars
+   from a precomputed table (`core/parTable.js`, built by a tool like
+   `tools/twist-table.js`), stars kept like campaign puzzles
+   (`core/puzzles.js`; a template variant needs a key of its own, it has
+   no level code); a row on the Puzzles screen and beside the daily run
+   on the title. Release 2.0.0.
+2. Campaign follow-ups (from L4's design notes): no Creaseling level yet,
+   and 2-2 and 2-3 share the "fold a void onto it" idea; a later chapter
+   3 can fix both. Revisit after playtests.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
@@ -182,27 +182,11 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [x] L3 Prove & share: worker proof (progress, Cancel), par, share
     link and copy, `?level=` links, re-prove on a newer LOGIC_VERSION
     (1.6.0) (PR 73)
-  - [ ] L4 Puzzle mode: Puzzles screen, stars in meta, 12 campaign
-    levels proven in tests
+  - [x] L4 Puzzle mode: Puzzles screen, stars in meta, 12 campaign
+    levels proven in tests (1.7.0) (PR 74)
   - [ ] L5 Puzzle of the Day with the par table; release 2.0.0
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 71: L1 level model and codes (1.4.3)
-- `core/level.js`: the level as plain data (`emptyLevel`, cells of
-  height, tile, key, creature), `lintLevel` (problems in words; adds
-  player-not-on-exit and key-on-footing), `levelSetup` (spirit HP, setup
-  and rules, no relics), `checkLine` (replays the stored line: won and
-  par), `encodeLevel` / `decodeLevel` (`FL-` codes, strict: ranges, CRC,
-  LOGIC_VERSION, lint), `levelFromBuilt`, `cleanTitle`.
-- `core/codeBits.js`: the save codes' alphabet, forgiving read and CRC
-  shared by both codes (save codes unchanged).
-- Tests (`level.test.js`): 29 template base variants as levels set up the
-  same floor and round-trip (3 with non-floor lower layers aren't
-  levels), a solver-proven line survives its code, lint cases, every
-  mistyped character and neighbour swap refused, the cap's code is 261
-  characters. Decisions: OPEN-QUESTIONS "Level model details".
-- Changelog 1.4.3.
 
 ### PR 72: L2 level editor screen (1.5.0)
 - Title row "Level editor": `ui/editor.js` draws the level with the game
@@ -241,3 +225,23 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
 - Tests `prove.test.js` (12); layout audit 836/836; checked in Chromium
   at 360x740 and 1280x720. Full suite 744 passed. Decisions:
   OPEN-QUESTIONS "Prove and share details". Changelog 1.6.0.
+
+### PR 74: L4 Puzzle mode (1.7.0)
+- `core/puzzles.js` (pure): stars as three goals (`STAR`: cleared, folds
+  ≤ par, turns ≤ par) kept as a mask with the best folds and turns in
+  `meta.puzzles` (keyed by `puzzleKey`: the code hashed without line or
+  LOGIC_VERSION, so re-proving keeps stars), `campaignLevels`, `isOpen`
+  (each level opens the next), `campaignProgress`.
+- Campaign: 12 levels in `core/puzzleCampaign.js` (chapter 1 folding and
+  keys, chapter 2 enemies), built and proven by
+  `tools/puzzle-campaign.js`; `tests/puzzleCampaign.test.js` checks each
+  line wins, a fair opening (chapter 2) and that no fold-free win exists.
+- Title row "Puzzles" (`ui/puzzles.js`): chapters, stars in marks and
+  words, locked rows say what opens them. A puzzle plays on the floor
+  screen (`params.puzzle`): par in the HUD note and pause menu; the win
+  panel lists each goal ✓/✗ with Next, Play again, Puzzles. Shared
+  `?level=` links earn stars the same way.
+- Tests `puzzles.test.js` (5) + campaign (32); layout audit covers the
+  list and a puzzle floor; a 1-1 win checked in Chromium at 360x740.
+  Full suite 781 passed. Decisions: OPEN-QUESTIONS "Puzzle mode details".
+  Changelog 1.7.0.

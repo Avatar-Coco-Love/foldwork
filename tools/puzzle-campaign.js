@@ -1,0 +1,155 @@
+// Builds the Puzzle-mode campaign (2.0, L4): the 12 hand-made levels as
+// core/level.js levels, each proven by the editor's solver (PROVE_CAPS),
+// printed as level codes with their par. Paste the output into
+// src/core/puzzleCampaign.js. Design notes per level are below; the
+// chapter themes are in that file's header.
+// Usage: node tools/puzzle-campaign.js [id ...]   (ids: only those)
+//
+// Map legend (core/maps.js letters): . floor  # wall  o void  L lock
+// E exit  k key (on floor)  1-3 plate  a-c gate  @ player  m Scrap Mite
+// W Paper Wasp  B Card Brute  C Creaseling  J Lockjaw  S Spore Bloom.
+// `heights` gives each cell's paper thickness (1-3; omitted: all 1).
+// A 3-high cell can't take a landing or move onto anything: it pins a
+// piece of the puzzle in place (docs/02 "Max stack height").
+
+import { emptyLevel, encodeLevel, levelSetup } from '../src/core/level.js';
+import { proveLevel } from '../src/core/prove.js';
+import { solve } from '../src/core/solver.js';
+import { createFloorState } from '../src/core/turn.js';
+
+const TILES = {
+  '.': 'floor', '#': 'wall', o: 'void', L: 'lock', E: 'exit', k: 'floor', 1: 'plate-1', 2: 'plate-2', 3: 'plate-3',
+  a: 'gate-a', b: 'gate-b', c: 'gate-c',
+};
+const CREATURES = {
+  '@': 'player', m: 'mite', W: 'wasp', B: 'brute', C: 'creaseling', J: 'lockjaw', S: 'bloom',
+};
+
+/** A level from map rows (spaces ignored) and optional height rows. */
+export function buildLevel({ rows, heights = null, charges, title }) {
+  const grid = rows.map((r) => r.replace(/\s/g, ''));
+  const tall = heights && heights.map((r) => r.replace(/\s/g, ''));
+  const h = grid.length;
+  const w = grid[0].length;
+  const level = emptyLevel(w, h);
+  level.cells = [];
+  for (let row = 0; row < h; row++) {
+    for (let col = 0; col < w; col++) {
+      const ch = grid[row][col];
+      level.cells.push({
+        height: tall ? Number(tall[row][col]) : 1,
+        tile: TILES[ch] || 'floor',
+        key: ch === 'k',
+        creature: CREATURES[ch] || null,
+      });
+    }
+  }
+  return { ...level, charges, title };
+}
+
+// Each level: one idea. `idea` is for this file only (the game shows the
+// title). Pars are the solver's shortest line.
+export const CAMPAIGN_SOURCE = [
+  // Chapter 1: folding and keys (no enemies).
+  {
+    id: 'c1-1', chapter: 1, title: 'FIRST FOLD', charges: 2,
+    idea: 'Fold the far bank over the void: the exit lands at your feet.',
+    rows: ['. . E . .', '. . . . .', 'o o o o o', '. . . . .', '. . @ . .'],
+  },
+  {
+    id: 'c1-2', chapter: 1, title: 'THE FAR BANK', charges: 2,
+    idea: 'Your bank is thick card and won\'t fold onto theirs; fold theirs onto yours.',
+    rows: ['. . o . .', '. . o . E', '@ . o . .', '. . o . .', '. . o . .'],
+    heights: ['1 1 1 2 1', '1 1 1 2 1', '2 1 1 2 1', '2 1 1 2 1', '2 1 1 2 1'],
+  },
+  {
+    id: 'c1-3', chapter: 1, title: 'SPECIAL DELIVERY', charges: 2,
+    idea: 'The key is out of reach: fold its island onto the lock (fetching it costs 4 more turns).',
+    rows: ['# # # o o', '# # # o o', 'E L . o k', '# . . o .', '@ . . o .'],
+    heights: ['3 2 2 1 1', '3 2 2 1 1', '3 2 2 1 1', '3 2 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c1-4', chapter: 1, title: 'CARRY THE PLATE', charges: 2,
+    idea: 'Stand on the plate and ride it across: the gate stays open while you step through.',
+    rows: ['o # E # o', 'o # a # o', '. . . . .', 'o o o o o', '. . . . .', '. . 1 . @'],
+    heights: ['1 2 3 2 1', '1 2 3 2 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c1-5', chapter: 1, title: 'LIFT THE FLAP', charges: 3,
+    idea: 'Ride across, then lift the flap back so the second fold isn\'t too thick.',
+    rows: ['. . o . E', '. . o . .', 'o o o o o', '. . o . .', '@ . o . .'],
+  },
+  {
+    id: 'c1-6', chapter: 1, title: 'ROLL IT OVER', charges: 4,
+    idea: 'Ride up for the key, lift the flap, then roll your column over twice to the lock.',
+    rows: ['k . o L E', '. . o . #', 'o o o o o', '. . o . .', '@ . o . .'],
+    heights: ['1 1 1 3 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  // Chapter 2: enemies.
+  {
+    id: 'c2-1', chapter: 2, title: 'PAPERWEIGHT', charges: 1,
+    idea: 'Ride the fold and land right on the Mite: it is pinned under you.',
+    rows: ['. . E . .', '. . m . .', 'o o o o o', '. . . . .', '. . @ . .'],
+  },
+  {
+    id: 'c2-2', chapter: 2, title: 'DROP THE BRUTE', charges: 2,
+    idea: 'Paper can\'t pin a Card Brute, but the void you can\'t cross can drop it.',
+    rows: ['# # E # #', '# # . # #', '# # B # #', '. . o . .', '. @ . . .'],
+  },
+  {
+    id: 'c2-3', chapter: 2, title: 'LONG SHOT', charges: 1,
+    idea: 'The Wasp covers the only way up, out of reach behind a hole: fold that hole down onto it.',
+    rows: ['# # E # #', '# o . o #', '# o . o #', '. . . . .', '. . o . .', '@ # W # .'],
+    heights: ['3 3 3 3 3', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c2-4', chapter: 2, title: 'LEND A LEG', charges: 2,
+    idea: 'Only a creature can hold the plate: lead the Mite onto it as you reach the gate.',
+    rows: ['# E # # #', '# a # # #', '. . 1 . m', '. . . . .', 'o o o o o', '. . . . @'],
+    heights: ['3 3 3 3 3', '3 3 3 3 3', '1 1 3 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c2-5', chapter: 2, title: 'GARDEN GATE', charges: 3,
+    idea: 'The Bloom sprouts a Mite onto the plate: be at the gate on turn 3 (or fold the vault over, in 3 folds).',
+    rows: ['# E # o .', '# a # o S', '. . . o 1', '. . . o .', 'o o o o o', '. . @ . .'],
+    heights: ['3 3 3 1 1', '3 3 3 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c2-6', chapter: 2, title: 'KEY KEEPER', charges: 2,
+    idea: 'Fold the lock onto the Lockjaw (its key opens it, it is pinned), step on, and fold back home.',
+    rows: ['# # # o o', '# # # o o', 'E L . o J', '# . . o .', '@ . . o .'],
+    heights: ['3 2 2 1 1', '3 2 2 1 1', '3 2 2 1 1', '3 2 1 1 1', '1 1 1 1 1'],
+  },
+];
+
+/** Prove one source entry: { id, status, code, par, line, noFolds }. */
+export function proveEntry(entry) {
+  const level = buildLevel(entry);
+  const proof = proveLevel(level);
+  if (proof.status !== 'won') return { id: entry.id, status: proof.status };
+  const flat = solve(createFloorState({ ...levelSetup(level), charges: 0 }), { maxStates: 40000, maxTurns: 40 });
+  return {
+    id: entry.id,
+    status: 'won',
+    code: encodeLevel(proof.level),
+    par: proof.par,
+    line: proof.level.line.join(' '),
+    noFolds: flat.solvable ? 'WINS' : flat.capped ? 'capped' : 'no',
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const only = process.argv.slice(2);
+  const out = [];
+  for (const entry of CAMPAIGN_SOURCE.filter((e) => !only.length || only.includes(e.id))) {
+    const r = proveEntry(entry);
+    if (r.status !== 'won') {
+      console.log(`${entry.id}: ${r.status}`);
+      process.exitCode = 1;
+      continue;
+    }
+    console.log(`${entry.id} ${entry.title}: par ${r.par.folds} folds, ${r.par.turns} turns; line ${r.line}; without folds: ${r.noFolds}`);
+    out.push(`  { id: '${entry.id}', chapter: ${entry.chapter}, code: '${r.code}' }, // ${entry.title}: ${r.par.folds}f ${r.par.turns}t`);
+  }
+  console.log(`\n${out.join('\n')}`);
+}

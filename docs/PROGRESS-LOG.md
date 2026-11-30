@@ -3,6 +3,22 @@
 Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole.
 
+### PR 71: L1 level model and codes (1.4.3)
+- `core/level.js`: the level as plain data (`emptyLevel`, cells of
+  height, tile, key, creature), `lintLevel` (problems in words; adds
+  player-not-on-exit and key-on-footing), `levelSetup` (spirit HP, setup
+  and rules, no relics), `checkLine` (replays the stored line: won and
+  par), `encodeLevel` / `decodeLevel` (`FL-` codes, strict: ranges, CRC,
+  LOGIC_VERSION, lint), `levelFromBuilt`, `cleanTitle`.
+- `core/codeBits.js`: the save codes' alphabet, forgiving read and CRC
+  shared by both codes (save codes unchanged).
+- Tests (`level.test.js`): 29 template base variants as levels set up the
+  same floor and round-trip (3 with non-floor lower layers aren't
+  levels), a solver-proven line survives its code, lint cases, every
+  mistyped character and neighbour swap refused, the cap's code is 261
+  characters. Decisions: OPEN-QUESTIONS "Level model details".
+- Changelog 1.4.3.
+
 ### PR 70: D0 design round for 2.0 (1.4.2)
 - docs/08-roadmap.md "2.0 design (D0)": the level model (4-7 square-ish,
   height 1-3 per cell, tiles, key, creatures without the Crane, charges,
