@@ -140,6 +140,11 @@ export const HINTS = Object.freeze({
     text: 'A fold that stacks a key straight onto a lock opens it too, no walking needed.',
     on: 'start',
   },
+  'ink': {
+    title: 'Ink',
+    text: 'Stepping onto ink costs 1 HP. Plain paper folded onto ink soaks it up and stays ink; a wall, plate or other tile covers it. Enemies never walk onto ink, but a fold can put them there.',
+    on: 'start',
+  },
 });
 
 export function hintDef(id) {

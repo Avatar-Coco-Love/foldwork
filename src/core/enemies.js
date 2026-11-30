@@ -18,7 +18,9 @@
 // whose top layer is footing (walkable, not a hole). Creatures don't block
 // the field, and climbing onto or off stacks is free, as for the player. An
 // enemy with no path is stranded (docs/02) and waits. Enemies never step
-// into a void or an empty cell on their own.
+// into a void or an empty cell on their own, nor onto ink (2.1): ink isn't
+// footing for the field, but an enemy a fold left on ink can walk off it
+// (fieldAt).
 //
 // New behaviors: add an entry to ENEMY_AI and name it in the creature's def
 // (`ai` in core/creatures.js).
@@ -88,20 +90,45 @@ export function reachField(board, target) {
 /** reachField's BFS queue, reused (grown as boards need). */
 let reachQueue = new Int32Array(64);
 
-/** Whether a tile id is footing (board.js isFooting), cached. */
+/** Whether a tile id is footing for enemies (board.js isFooting, not ink), cached. */
 const FOOTING = new Map();
 
-/** Whether a cell's top layer is footing (board.js isFooting). */
+/** Whether a cell's top layer is footing for enemies (enemyFooting). */
 function footingCell(cell) {
   const layers = cell.layers;
   if (!layers.length) return false;
   const tile = layers[layers.length - 1].tile;
   let f = FOOTING.get(tile);
   if (f === undefined) {
-    f = isFooting({ tile });
+    f = enemyFooting({ tile });
     FOOTING.set(tile, f);
   }
   return f;
+}
+
+/** Whether an enemy may step or slide onto `layer` (footing, not ink). */
+export function enemyFooting(layer) {
+  return isFooting(layer) && !tileDef(layer.tile).ink;
+}
+
+/**
+ * Distance to the player from the cell at (col, row) on reach field
+ * `field`: the field's own value, except that a cell enemies can't walk
+ * onto (ink a fold left one on) is one more than its nearest reachable
+ * neighbour, so an enemy there can still walk off. -1 = no path.
+ */
+export function fieldAt(board, field, col, row) {
+  const i = cellIndex(board, col, row);
+  if (field[i] !== -1) return field[i];
+  let best = -1;
+  for (const name in DIRS) {
+    const c = col + DIRS[name].dc;
+    const r = row + DIRS[name].dr;
+    if (!inBounds(board, c, r)) continue;
+    const d = field[cellIndex(board, c, r)];
+    if (d >= 0 && (best < 0 || d + 1 < best)) best = d + 1;
+  }
+  return best;
 }
 
 /**
@@ -116,7 +143,8 @@ export function enemiesInReach(board, playerId) {
   const field = reachField(board, player);
   board.cells.forEach((cell, i) => {
     const top = cell.layers[cell.layers.length - 1];
-    if (top && isEnemy(top.creature) && field[i] > 0 && !creatureDef(top.creature.kind).fixed) reach.add(top.creature.id);
+    if (!top || !isEnemy(top.creature) || creatureDef(top.creature.kind).fixed) return;
+    if (fieldAt(board, field, i % board.w, Math.floor(i / board.w)) > 0) reach.add(top.creature.id);
   });
   return reach;
 }
@@ -139,7 +167,7 @@ export function planEnemy(board, id, ctx) {
 // can't be attacked, and its cell is never stepped onto.
 function planChase(board, me, { field, player }) {
   if (!player || !field) return WAIT;
-  const d = field[cellIndex(board, me.col, me.row)];
+  const d = fieldAt(board, field, me.col, me.row);
   if (d <= 0) return WAIT; // stranded
   for (const name of stepOrder(player.col - me.col, player.row - me.row)) {
     const to = { col: me.col + DIRS[name].dc, row: me.row + DIRS[name].dr };
@@ -175,7 +203,7 @@ function planCreep(board, me, ctx) {
  *     closer to the target; level with the target, it doesn't slide
  *   - it stops before the board edge, any creature (the target too) and
  *     any cell whose top layer isn't footing (wall, lock, shut gate, void,
- *     empty cell); stacks are climbed freely
+ *     empty cell) or is ink; stacks are climbed freely
  * Geometry only: it needs no path to the target, so a stranded slider
  * still slides. Pure; the fold preview shows the same path.
  */
@@ -193,7 +221,7 @@ export function slidePath(board, from, fold, target, max) {
     const row = from.row + dr * toward * k;
     if (!inBounds(board, col, row) || (col === target.col && row === target.row)) break;
     const top = topLayer(board, col, row);
-    if (!isFooting(top) || top.creature) break;
+    if (!enemyFooting(top) || top.creature) break;
     path.push({ col, row });
   }
   return path;
@@ -221,7 +249,7 @@ function planSpore(board, me, { field }) {
 
 /**
  * Where a spawner at `from` puts its spawn (docs/OPEN-QUESTIONS.md): the
- * free neighbour (top layer is footing, no creature) closest to the player
+ * free neighbour (top layer is footing and not ink, no creature) closest to the player
  * by the reach field, ties in DIRS order. Null when none is free or none
  * reaches the player. Pure; the renderer marks the same cell.
  */
@@ -233,7 +261,7 @@ export function spawnSpot(board, from, field) {
     const row = from.row + DIRS[name].dr;
     if (!inBounds(board, col, row)) continue;
     const top = topLayer(board, col, row);
-    if (!isFooting(top) || top.creature) continue;
+    if (!enemyFooting(top) || top.creature) continue;
     const d = field ? field[cellIndex(board, col, row)] : 0;
     if (d < 0 || d >= bestD) continue;
     best = { col, row };
@@ -257,7 +285,7 @@ export function pendingSpawns(board, playerId) {
   for (const id of actingEnemies(board)) {
     const me = findCreature(board, id);
     if (!creatureDef(me.creature.kind).spawn || me.creature.sprout !== 1) continue;
-    if (field[cellIndex(board, me.col, me.row)] <= 0) continue; // stranded: the count waits
+    if (fieldAt(board, field, me.col, me.row) <= 0) continue; // stranded: the count waits
     const at = spawnSpot(board, me, field);
     if (at) out.push(at);
   }

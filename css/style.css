@@ -1424,6 +1424,29 @@ body {
   }
 }
 
+/* Very short portrait phones (320x568): three rows of tools that scroll
+   sideways, so the board keeps its size; the half-shown last column says
+   there is more. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .editor-tools {
+    grid-template-columns: none;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: max(52px, calc((100% - 18px) / 6.5));
+    gap: 3px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .editor-tools .tool-btn {
+    padding: 1px;
+    gap: 1px;
+  }
+  .editor-tools .tool-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
 /* Landscape: everything in the side panel, which scrolls if it must. */
 @media (orientation: landscape) {
   .editor {

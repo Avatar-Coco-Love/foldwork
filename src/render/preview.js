@@ -4,7 +4,7 @@
 
 import { validateFold, applyFold, AXES } from '../core/fold.js';
 import { cellIndex, topLayer, findCreature, DIRS } from '../core/board.js';
-import { coverEffect, PLAYER_ID, act } from '../core/turn.js';
+import { coverEffect, soakCount, PLAYER_ID, act } from '../core/turn.js';
 import { keyMeetsLock } from '../core/environment.js';
 import { bossMarks, bossIds, bossFlaps } from '../core/boss.js';
 
@@ -27,14 +27,15 @@ export const EFFECT = Object.freeze({
 /**
  * @returns {{ fold, ok, reasons, heights: number[], state: Uint8Array,
  *   source: Int16Array, moving: Uint8Array, effect: Uint8Array,
- *   unlock: Uint8Array, unlocks: number, player: 'pin'|'drop'|null, lift,
- *   line, slides }}
+ *   unlock: Uint8Array, unlocks: number, soak: Uint8Array,
+ *   player: 'pin'|'drop'|null, lift, line, slides }}
  *   `source[dest]` is the cell index whose stack lands on `dest` (or -1).
  *   `moving[src]` is how many top layers leave cell `src` (all of them,
  *   or a lifted flap's: `lift`, core/fold.js foldMoves).
  *   `effect[dest]` is an EFFECT; `unlock[dest]` is 1 where the landing
  *   stacks a key and a lock together (the lock opens), `unlocks` counts
- *   them. `player` says what the fold does to the player. `line` is
+ *   them. `soak[dest]` is 1 where the landing soaks up ink all the way to
+ *   its top (core/turn.js soakCount): the cell stays ink. `player` says what the fold does to the player. `line` is
  *   creaseSegment(). Returns null for a malformed crease.
  */
 export function buildFoldPreview(board, fold) {
@@ -46,6 +47,7 @@ export function buildFoldPreview(board, fold) {
   const moving = new Uint8Array(n);
   const effect = new Uint8Array(n);
   const unlock = new Uint8Array(n);
+  const soak = new Uint8Array(n);
   let unlocks = 0;
   let player = null;
   for (const m of check.moves) {
@@ -65,6 +67,7 @@ export function buildFoldPreview(board, fold) {
       unlock[to] = 1;
       unlocks += 1;
     }
+    if (soakCount(board, m.from, m.to, m.count) === m.count) soak[to] = 1;
     const fx = coverEffect(board, m.from, m.to);
     if (!fx) continue;
     if (fx === 'heavy') continue; // the fold is refused (reason 'heavy')
@@ -76,7 +79,7 @@ export function buildFoldPreview(board, fold) {
     else if (r.code === 'heavy') state[cellIndex(board, r.col, r.row)] = CELL.HEAVY;
   }
   return {
-    fold, ok: check.ok, reasons: check.reasons, heights: check.perCellHeights, state, source, moving, effect, unlock, unlocks, player, lift: check.lift,
+    fold, ok: check.ok, reasons: check.reasons, heights: check.perCellHeights, state, source, moving, effect, unlock, unlocks, soak, player, lift: check.lift,
     line: creaseSegment(board, fold),
     slides: [], // filled by the caller from slidePreview(), which needs the floor state
   };

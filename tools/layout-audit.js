@@ -86,6 +86,7 @@ const SCREENS = [
   { name: 'floor-boss', url: '?screen=floor&floor=9&seed=7&relics=all' },
   { name: 'pause', url: '?screen=floor&floor=5&seed=7', steps: [['click', 'Menu']] },
   { name: 'pause-settings', url: '?screen=floor&floor=5&seed=7', steps: [['click', 'Menu'], ['click', 'Settings']] },
+  { name: 'pause-howto', url: '?screen=floor&floor=5&seed=7', steps: [['click', 'Menu'], ['click', 'How to Play']] },
 ];
 
 const TEXT = [

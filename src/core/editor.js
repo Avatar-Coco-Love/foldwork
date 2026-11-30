@@ -45,6 +45,7 @@ export const EDITOR_TOOLS = Object.freeze([
   { id: 'floor', label: 'Floor', key: '.', kind: 'tile', tile: 'floor' },
   { id: 'wall', label: 'Wall', key: '#', kind: 'tile', tile: 'wall' },
   { id: 'void', label: 'Void', key: 'o', kind: 'tile', tile: 'void' },
+  { id: 'ink', label: 'Ink', key: 'i', kind: 'tile', tile: 'ink' },
   { id: 'exit', label: 'Exit', key: 'E', kind: 'tile', tile: 'exit' },
   { id: 'lock', label: 'Lock', key: 'L', kind: 'tile', tile: 'lock' },
   { id: 'key', label: 'Key', key: 'k', kind: 'key' },
