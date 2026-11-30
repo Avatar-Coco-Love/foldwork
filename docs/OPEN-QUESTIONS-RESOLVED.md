@@ -4,6 +4,62 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Prove and share details (L3, PR 73, 2026-11-30, Claude's choice (creative
+  lead)): settled while building Prove & share (`core/prove.js`,
+  `ui/proveSearch.js`, `ui/proveWorker.js`, `ui/levelLink.js`).
+  - **Progress is a bar of positions checked** (out of the 40000 cap) with
+    the seconds so far: `solve` gained an `onProgress` option called every
+    1000 states, which costs nothing measurable. Cancel (or Esc, or Back)
+    terminates the worker; the solver can't be interrupted from inside.
+  - **Prove & share is never `disabled`:** while the level doesn't lint it
+    reads as off (`aria-disabled`, faded and dashed) and a tap says why in
+    the status line ("Can't prove yet: ..."). `P` proves from the
+    keyboard. The button reads "Prove" over "Share" (its name for screen
+    readers is "Prove & share"), two short lines like its neighbours, so
+    six bar buttons fit a 320 px phone with large text; in landscape the
+    bar is two rows of three.
+  - **A proof is not an undo step:** it is stored in place on the level
+    (line, logic) and saved; any edit but the title clears it, as before.
+    A proven level's status line gives the par. The proven sheet shows
+    the par, the code in a box, Share link (system share sheet, else the
+    link is copied) and Copy code (the bare code).
+  - **A line is only kept if the code can carry it:** encode, strict
+    decode, and `checkLine` must win; otherwise it counts as "No way to
+    win yet". Never expected (levels have no relics), but a code is never
+    shared that doesn't replay.
+  - **`?level=` links** open the level straight on the floor screen as a
+    "shared level" (the test-play path, `shared: true`): the HUD shows the
+    level's title (shortened with "…" when long), no run is touched,
+    telemetry is quiet. Win: the turns and folds against the par, Play
+    again, Open in editor, Title. Loss: Retry, Open in editor, Title. The
+    pause menu has Open in editor and Quit to Title. Open in editor saves
+    it as a new level (or opens it unsaved at 50, saying so). The param
+    is dropped from the address bar when the player leaves the level, so
+    a reload mid-play still has it. Puzzle mode (L4) takes over playing
+    them; a dev `?screen=` wins over a level link.
+  - **Re-proving:** a level whose stored line claims an older
+    LOGIC_VERSION is replayed first; still winning, it is re-stamped with
+    this version (same line and par). Otherwise links show a "Shared level"
+    screen that proves it (progress, Cancel), then plays it, or says "Made
+    for an older version of Foldwork" with Open in editor (the old line
+    dropped) and Title. Links to an unproven code are proven the same way
+    and fail with the proof's own words. The editor does the same when a
+    saved proven level opens: re-stamp, or drop the proof and prove again
+    at once. A line that claims this version and doesn't win reads as
+    "This level code doesn't read".
+  - **Menu > Open a code** pastes a code (Enter or Open), with the same
+    words as links ("This level code doesn't read", "Made for a newer
+    Foldwork"), and opens it as a new saved level.
+  - **A newer code is told from stray text by its CRC:** L1 read any code
+    whose first character gave a version above 1 as "made by a newer
+    Foldwork", so most mistyped text said that. Now the bits must still
+    end in a sound CRC-10 (every future level code version keeps it
+    last; `endsWithCrc`), else it is a typo ('check').
+  - **No new telemetry:** sharing a level isn't tracked (the challenge's
+    `share` event is unchanged), so the Privacy page is unchanged.
+  - `copyText` and `codeField` moved from `ui/screens.js` to
+    `ui/share.js` so the editor shares them.
+
 - Level editor details (L2, PR 72, 2026-11-30, Claude's choice (creative
   lead)): settled while building the editor (`core/editor.js`,
   `ui/editor.js`, `ui/levelStore.js`).

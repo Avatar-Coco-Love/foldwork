@@ -26,6 +26,8 @@
 //                   pool, palettes); nothing is bought or saved
 //   ?challenge=123  a friend's challenge link (not a dev param): the title
 //                   offers a run on that seed (ui/share.js)
+//   ?level=FL-...   a shared level's link (not a dev param, L3): it opens
+//                   on the floor screen, or says why it can't (ui/levelLink.js)
 //   ?telemetry=console   log telemetry events (also: off, or a localhost
 //                   collector URL, see tools/telemetry-collector.js)
 //   ?audit=1        expose the board layout as window.foldworkLayout() for
@@ -51,8 +53,11 @@ import { whatsNewScreen, loadSeenVersion, saveSeenVersion } from './ui/whatsNew.
 import { feedbackScreen } from './ui/feedback.js';
 import { privacyScreen } from './ui/privacy.js';
 import { editorScreen } from './ui/editor.js';
+import { levelLinkScreen, openLevelLink } from './ui/levelLink.js';
 import { startingSeen, LATEST_VERSION } from './core/changelog.js';
-import { challengeSeed, CHALLENGE_PARAM } from './ui/share.js';
+import {
+  challengeSeed, CHALLENGE_PARAM, readLevelLink, LEVEL_PARAM,
+} from './ui/share.js';
 import { setupTelemetry, telemetryActive } from './telemetry/browser.js';
 import { feedbackData } from './telemetry/feedback.js';
 import { TELEMETRY } from './config.js';
@@ -88,6 +93,17 @@ import { createFpsMeter } from './ui/fpsMeter.js';
 import { setupServiceWorker } from './ui/serviceWorker.js';
 
 const params = Object.fromEntries(new URLSearchParams(location.search));
+
+/** Take query param `name` out of the address bar (a link that has been used). */
+function dropParam(name) {
+  try {
+    const url = new URL(location.href);
+    url.searchParams.delete(name);
+    history.replaceState(history.state, '', url.href);
+  } catch {
+    // The address keeps the link; nothing offers it again this session.
+  }
+}
 const canvas = document.getElementById('board');
 const uiRoot = document.getElementById('ui');
 const rootStyle = document.documentElement.style;
@@ -142,6 +158,11 @@ const ctx = {
   seed: newSeed(),
   /** The seed a friend's challenge link offers (title screen), or null. */
   challenge: challengeSeed(params),
+  /**
+   * The level a shared link (?level=CODE) opens (ui/share.js
+   * readLevelLink: read, or why not), or null.
+   */
+  levelLink: readLevelLink(params),
   /** The run in progress (core/run.js), or null. Screens replace it as it advances. */
   run: null,
   /** The run that just ended, won or lost (run summary screen), or null. */
@@ -274,13 +295,12 @@ const ctx = {
   /** Drop the challenge (taken, or Not now), and its link from the address bar. */
   clearChallenge() {
     ctx.challenge = null;
-    try {
-      const url = new URL(location.href);
-      url.searchParams.delete(CHALLENGE_PARAM);
-      history.replaceState(history.state, '', url.href);
-    } catch {
-      // The address keeps the link; the title just won't offer it again.
-    }
+    dropParam(CHALLENGE_PARAM);
+  },
+  /** Done with a shared level's link (left for the title or the editor): drop it from the address bar. */
+  clearLevelLink() {
+    ctx.levelLink = null;
+    dropParam(LEVEL_PARAM);
   },
   /**
    * Play a run loaded from a save code (Settings > Data, title screen; the
@@ -571,7 +591,8 @@ ctx.router
   .register('whatsnew', whatsNewScreen)
   .register('feedback', feedbackScreen)
   .register('privacy', privacyScreen)
-  .register('editor', editorScreen);
+  .register('editor', editorScreen)
+  .register('level', levelLinkScreen);
 
 // --- Viewport tracking -----------------------------------------------------
 
@@ -639,7 +660,7 @@ ctx.telemetry.track('session.start', {
   meta: metaSummary(ctx.meta),
   entry: {
     screen: params.screen || 'title',
-    dev: Object.keys(params).filter((k) => k !== 'telemetry' && k !== CHALLENGE_PARAM),
+    dev: Object.keys(params).filter((k) => k !== 'telemetry' && k !== CHALLENGE_PARAM && k !== LEVEL_PARAM),
     challenge: !!ctx.challenge,
   },
 }, { dv: 2 }); // dv 2: device without ua and tzOffset
@@ -674,7 +695,10 @@ if ((params.screen === 'loop' || params.screen === 'floor') && Number(params.loo
   };
 }
 const startScreen = ctx.router.has(params.screen) ? params.screen : 'title';
-ctx.router.go(startScreen, {
+// A shared level's link opens the level (or says why it can't) instead of
+// the title; a dev ?screen= wins over it.
+if (startScreen === 'title' && ctx.levelLink) openLevelLink(ctx, ctx.levelLink);
+else ctx.router.go(startScreen, {
   floor: Number(params.floor) || 1,
   size: params.size,
   map: params.map,

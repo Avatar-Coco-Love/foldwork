@@ -145,3 +145,22 @@ working. Read this at the start of every conversation (after
   runs outside any run (stand-in run, quiet telemetry, no save) and ends
   back on the editor. Anything new the floor screen does for runs must
   stay off when `testLevel` is set.
+- Prove & share (L3) → `core/prove.js` (pure): `proveLevel` (solve with
+  `PROVE_CAPS`, the level's own HP and rules; a line is only kept if it
+  survives encode/decode and `checkLine` wins), `levelStatus(level,
+  current)` (ready / prove 'older' or 'unproven' / bad / newer; tests fake
+  an older level with `logic: LOGIC_VERSION - 1` or a higher `current`),
+  `reproveOutcome`, `PROVE_WORDS` (every player-facing failure text),
+  `proveMessage` (the worker's handler). Off the main thread through
+  `ui/proveSearch.js` + `ui/proveWorker.js` (Cancel terminates the
+  worker). `solve` reports progress through `onProgress` (every
+  `PROGRESS_STEP` states).
+- Level links → `ui/share.js` (`LEVEL_PARAM`, `levelUrl`,
+  `readLevelLink`: strict, with the words), opened by main.js through
+  `ui/levelLink.js` `openLevelLink` (ready: the floor screen with
+  `{ level, shared: true }`; else the 'level' screen proves it or says
+  why). `ctx.clearLevelLink()` drops the param once the player leaves;
+  `editLevel(ctx, level)` (`ui/editor.js`) opens any level as a new saved
+  one. `copyText` / `codeField` live in `ui/share.js`.
+- Typed codes keep the CRC-10 last in every version: `endsWithCrc`
+  (`core/codeBits.js`) is how a newer level code is told from a typo.

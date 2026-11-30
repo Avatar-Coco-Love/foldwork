@@ -45,7 +45,9 @@ import { spiritDef, spiritHook, isSpirit } from './spirits.js';
 import { DEFAULT_RULES, createFloorState } from './turn.js';
 import { encodeAction, decodeAction, replay } from './replay.js';
 import { CODE_SPIRITS } from './saveCode.js';
-import { fieldsToCode, codeToBits, bitReader } from './codeBits.js';
+import {
+  fieldsToCode, codeToBits, bitReader, endsWithCrc,
+} from './codeBits.js';
 import { LOGIC_VERSION } from '../config.js';
 
 export const LEVEL_CODE_VERSION = 1;
@@ -289,7 +291,10 @@ export function decodeLevel(text) {
   let level;
   try {
     const version = read(4);
-    if (version < 1 || version > LEVEL_CODE_VERSION) return { ok: false, reason: version > LEVEL_CODE_VERSION ? 'version' : 'format' };
+    // A newer code version's fields can't be read, but its CRC still
+    // closes it: without one it is a typo or stray text, not a newer code.
+    if (version > LEVEL_CODE_VERSION) return { ok: false, reason: endsWithCrc(bits) ? 'version' : 'check' };
+    if (version < 1) return { ok: false, reason: 'format' };
     const logic = read(6);
     const w = read(2) + LEVEL_MIN;
     const h = read(2) + LEVEL_MIN;

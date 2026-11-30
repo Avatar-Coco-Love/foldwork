@@ -13,21 +13,20 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.5.0: endless complete, 2.0 designed (D0,
-docs/08-roadmap.md "2.0 design (D0)"). L1-L2 done (PRs 71-72); build the rest in chunks L3-L5 (the
+Foldwork 1.6.0: endless complete, 2.0 designed (D0,
+docs/08-roadmap.md "2.0 design (D0)"). L1-L3 done (PRs 71-73); build the rest in chunks L4-L5 (the
 checklist below). Releases are `1.<m>.<p>` until L5's 2.0.0 (header of
 `src/core/changelog.js`; L2 1.5.0, L3 1.6.0, L4 1.7.0).
-1. **L3 Prove & share** (docs/08-roadmap.md "2.0 design (D0)"): a
-   "Prove & share" button in the editor bar runs `solve` in the hint
-   worker (`ui/hintWorker.js`) with the editor caps (40000 states, 40
-   turns), with a progress note and Cancel; won → store the line
-   (`level.line`, `logic`) and show the par (`checkLine`), Share / Copy
-   code; capped / unsolvable say so in words. `?level=CODE` links open a
-   level (decodeLevel; a bad code says "This level code doesn't read");
-   a code from an older LOGIC_VERSION replays its line, else re-proves.
-   Editor seams: `core/editor.js` (model), `ui/editor.js` (screen),
-   `ui/levelStore.js` (saved levels); test play is the floor screen with
-   `params.level`.
+1. **L4 Puzzle mode** (docs/08-roadmap.md "2.0 design (D0)"): title
+   row "Puzzles" (outside the roguelike: no relics, run HP or scraps),
+   stars per level from the proof's par (cleared, folds ≤ par, turns ≤
+   par) kept in `meta.puzzles` (keyed by a level code hash), and a
+   12-level campaign in `core/puzzles.js` as level codes (two chapters
+   of 6: folding and keys, then enemies; each opens the next), each
+   proven in tests with its stored line and a fair opening. Shared
+   `?level=` links then play in Puzzle mode with stars. Builds on
+   `core/prove.js` (`levelStatus`, `parText`), `ui/levelLink.js` and the
+   floor screen's `params.shared` test-play variant.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
@@ -180,26 +179,14 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   - [x] L2 Editor screen: palette, paint (mouse, touch, keyboard),
     undo/redo, size, charges, spirit, saved levels (cap 50), Test play
     (1.5.0) (PR 72)
-  - [ ] L3 Prove & share: worker proof (progress, Cancel), par, share
+  - [x] L3 Prove & share: worker proof (progress, Cancel), par, share
     link and copy, `?level=` links, re-prove on a newer LOGIC_VERSION
+    (1.6.0) (PR 73)
   - [ ] L4 Puzzle mode: Puzzles screen, stars in meta, 12 campaign
     levels proven in tests
   - [ ] L5 Puzzle of the Day with the par table; release 2.0.0
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 70: D0 design round for 2.0 (1.4.2)
-- docs/08-roadmap.md "2.0 design (D0)": the level model (4-7 square-ish,
-  height 1-3 per cell, tiles, key, creatures without the Crane, charges,
-  spirit, a fixed-charset title, the proof line), `FL-` level codes
-  (save-code alphabet and CRC, about 60 characters typical), re-prove on
-  a newer LOGIC_VERSION, the editor screen (palette, paint by mouse,
-  touch and keyboard, undo, 50 saved levels), solver-gated sharing in
-  the hint worker, Puzzle mode (stars from the proof's pars, a
-  12-level campaign, Puzzle of the Day from the proven template
-  variants with a par table).
-- Split into L1-L5 below. Decisions: OPEN-QUESTIONS "Level editor
-  design". Docs only; changelog 1.4.2.
 
 ### PR 71: L1 level model and codes (1.4.3)
 - `core/level.js`: the level as plain data (`emptyLevel`, cells of
@@ -235,3 +222,22 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   checked in Chromium at 360x740, 740x360 and 1280x720. Full suite 734
   passed. Decisions: OPEN-QUESTIONS "Level editor details".
 - Changelog 1.5.0.
+
+### PR 73: L3 prove and share (1.6.0)
+- `core/prove.js` (pure): `proveLevel` (editor caps 40000 / 40, the
+  level's own HP and rules; a line is kept only if it survives its code
+  and `checkLine` wins), `levelStatus` (ready, re-stamped older line,
+  needs a proof, bad, newer), the failure words, `proveMessage` (the
+  worker's handler). `ui/proveWorker.js` + `ui/proveSearch.js`: module
+  worker with progress and Cancel. `solve` gained `onProgress`.
+- Editor: Prove & share (`P`; disabled in words while the level doesn't
+  lint), par, Share link / Copy code, "Open a code" in the menu, saved
+  proven levels re-checked on open.
+- `?level=CODE` links (`share.js` `readLevelLink`, `ui/levelLink.js`):
+  play on the floor screen's `params.shared` variant (par on win, Open in
+  editor); bad, newer and older-unwinnable codes say so in words.
+- Fix from L1: stray text no longer reads as "made by a newer version"
+  (`codeBits.js` `endsWithCrc`).
+- Tests `prove.test.js` (12); layout audit 836/836; checked in Chromium
+  at 360x740 and 1280x720. Full suite 744 passed. Decisions:
+  OPEN-QUESTIONS "Prove and share details". Changelog 1.6.0.

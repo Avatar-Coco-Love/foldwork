@@ -125,6 +125,7 @@ body {
   margin: 0 0 24px;
   color: var(--c-ink-soft);
   font-size: calc(18px * var(--text-scale));
+  overflow-wrap: anywhere; /* a level's title has no spaces to break at */
 }
 .menu-buttons {
   display: flex;
@@ -225,6 +226,16 @@ body {
   align-items: center;
   gap: 10px;
   padding: 0 12px;
+}
+/* A level's label (its title, up to 20 characters) shortens rather than
+   pushing the meters off the bar. */
+.hud-status .hud-floor.hud-label {
+  flex-shrink: 1;
+  min-width: 3em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hud-status {
   height: var(--hud-top);
@@ -1277,7 +1288,7 @@ body {
 }
 .editor-bar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
 }
 .bar-btn {
@@ -1354,6 +1365,50 @@ body {
   flex-shrink: 0;
   padding: 0 10px;
 }
+/* Prove & share (L3): a level that doesn't lint can't be proven; the
+   button stays tappable (a tap says why) but reads as off. */
+.bar-btn[aria-disabled='true'] {
+  opacity: 0.55;
+  border-style: dashed;
+}
+.prove-progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--c-ink);
+}
+.prove-count {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.editor-sheet .code-block .menu-buttons {
+  width: 100%;
+}
+.editor-sheet .code-block {
+  gap: 10px;
+}
+.level-link .prove {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.level-link-name {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Narrow phones (320 px) with large text: six bar buttons still fit their
+   labels ("Charges"). */
+@media (orientation: portrait) and (max-width: 359px) {
+  .bar-btn {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .bar-label {
+    font-size: calc(10px * var(--text-scale));
+  }
+}
 
 /* Short portrait phones: tighter rows, so the board keeps its size. */
 @media (orientation: portrait) and (max-height: 640px) {
@@ -1392,8 +1447,9 @@ body {
   .editor-tools {
     grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
   }
+  /* Two rows of three: Prove & share keeps Menu off a row of its own. */
   .editor-bar {
-    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .bar-btn {
     min-height: 48px;

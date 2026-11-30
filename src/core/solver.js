@@ -24,6 +24,8 @@
 //              Hint button tries straight lines first: far fewer states)
 //   noPocket   skip Pocket Fold's one-lane folds where rules.pocket allows
 //              them (held back with diagonals, for the same reason)
+//   onProgress called with (explored, maxStates) every PROGRESS_STEP
+//              expanded states (the editor's proof shows it, L3); null: never
 //
 // The search skips undo (it only returns to a state already seen) and
 // dedupes states by stateKey() without the player's HP: a state reached
@@ -35,7 +37,9 @@ import { act, PLAYER_ID } from './turn.js';
 import { DIRS, findCreature } from './board.js';
 import { AXES, SIDES, axesFor, pocketLanes } from './fold.js';
 
-export const SOLVER_DEFAULTS = Object.freeze({ maxStates: 20000, maxTurns: 40, noFolds: false, noPins: false, noDamage: false, noDiagonal: false, noPocket: false });
+export const SOLVER_DEFAULTS = Object.freeze({ maxStates: 20000, maxTurns: 40, noFolds: false, noPins: false, noDamage: false, noDiagonal: false, noPocket: false, onProgress: null });
+/** How often (in expanded states) solve() calls onProgress: rare enough to cost nothing. */
+export const PROGRESS_STEP = 1000;
 
 /**
  * Every action worth trying on this board, in a fixed order. Diagonal
@@ -120,7 +124,9 @@ function playerHp(state) {
 }
 
 export function solve(start, options = {}) {
-  const { maxStates, maxTurns, noFolds, noPins, noDamage, noDiagonal, noPocket } = { ...SOLVER_DEFAULTS, ...options };
+  const {
+    maxStates, maxTurns, noFolds, noPins, noDamage, noDiagonal, noPocket, onProgress,
+  } = { ...SOLVER_DEFAULTS, ...options };
   const diagonal = !noDiagonal && !!(start.rules && start.rules.diagonal);
   const pocket = !noPocket && !!(start.rules && start.rules.pocket);
   const actions = candidateActions(start.board, { noFolds, diagonal, pocket });
@@ -139,6 +145,7 @@ export function solve(start, options = {}) {
       capped = true;
       break;
     }
+    if (onProgress && q % PROGRESS_STEP === 0 && q > 0) onProgress(q, maxStates);
     const node = queue[q];
     if (node.depth >= maxTurns) {
       capped = true;
