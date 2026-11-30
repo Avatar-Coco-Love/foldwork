@@ -13,15 +13,17 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Foldwork 1.4.1: endless complete (E1-E4), solver ~25% faster (H1). The
-post-1.0 plan (docs/08-roadmap.md "After 1.0: the plan") moves to 2.0.
-Releases are `1.<m>.<p>` (header of `src/core/changelog.js`).
-1. **D0 Design round for 2.0** (roadmap "Stage 2 — Level editor and
-   shareable puzzles"): the level code format and size cap, the editor
-   screen (mouse, touch, keyboard; phone portrait first), solver-gated
-   sharing (caps and where it runs: the hint worker), Puzzle mode stars
-   and Puzzle of the Day; split into PR chunks in this file. A docs-only
-   PR (decisions in OPEN-QUESTIONS-RESOLVED, spec in docs/08-roadmap.md).
+Foldwork 1.4.2: endless complete, solver faster, 2.0 designed (D0,
+docs/08-roadmap.md "2.0 design (D0)"). Build 2.0 in chunks L1-L5 (the
+checklist below). Releases are `1.<m>.<p>` until L5's 2.0.0 (header of
+`src/core/changelog.js`; L2 1.5.0, L3 1.6.0, L4 1.7.0).
+1. **L1 Level model and codes** (`core/level.js`, pure, no UI): the
+   level data, `levelSetup(level)` → createFloorState options (spirit
+   rules and HP via `spiritHook`), `lintLevel` (reasons in words),
+   `encodeLevel` / `decodeLevel` (strict: bounds, CRC, lint; reuse
+   saveCode.js's alphabet, grouping and CRC, exported if needed), and
+   tests: round trips, every template's base variant as a level, bad
+   codes refused, the cap's code length.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so).
 Owner step from 9j (PR 52): paste the new `tools/telemetry-sheets/Code.gs`
@@ -168,25 +170,18 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
     `relaxedFloors` (1.4.1) (PR 69)
   - [ ] 9c Balance from telemetry, whenever playtest data arrives
 - [ ] **2.0 Level editor and Puzzle mode** (roadmap Stage 2)
-  - [ ] D0 Design round: level code format and cap, the editor screen
-    (mouse, touch, keyboard), solver-gated sharing, Puzzle mode stars
-    and Puzzle of the Day; split into PR chunks
+  - [x] D0 Design round (docs/08-roadmap.md "2.0 design (D0)") (PR 70)
+  - [ ] L1 `core/level.js`: model, `levelSetup`, lint, level codes
+    (encode, strict decode), tests; no UI
+  - [ ] L2 Editor screen: palette, paint (mouse, touch, keyboard),
+    undo/redo, size, charges, spirit, saved levels (cap 50), Test play
+  - [ ] L3 Prove & share: worker proof (progress, Cancel), par, share
+    link and copy, `?level=` links, re-prove on a newer LOGIC_VERSION
+  - [ ] L4 Puzzle mode: Puzzles screen, stars in meta, 12 campaign
+    levels proven in tests
+  - [ ] L5 Puzzle of the Day with the par table; release 2.0.0
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 67: E3 endless records (1.3.0)
-- `core/stats.js` `recordEndless` (main.js `endRun` on an endless end):
-  no run, win or loss; floors, fold kills and Cranes since the win join
-  the totals; `stats.endless { runs, deepest }` and each spirit's
-  `deepest { loop, floor }`; the end is listed in Recent runs (record
-  outcome `endless`, `RECORD_OUTCOMES`). `deeper(a, b)` compares loop
-  then floor.
-- Stats & History: "Endless runs" in Totals, an Endless section
-  (deepest, spirit, twists, date), the per-spirit deepest. Checked in
-  Chromium at 320x568.
-- Telemetry: `run.end` dv 2 with `endless { loop, floor, twists }`;
-  Privacy page line. Decisions: OPEN-QUESTIONS "Endless records".
-- Changelog 1.3.0.
 
 ### PR 68: E4 checked twists (1.4.0)
 - Swarm (one more Scrap Mite) and Foil (no lifting flaps back; new rule
@@ -218,3 +213,16 @@ Larger phases are split into PR-sized chunks so each conversation stays small.
   the full floor; `needHolds` uses it). The f3-locks key test went from
   11.3 s to 0.4 s. Full suite 708 passed.
 - Changelog 1.4.1.
+
+### PR 70: D0 design round for 2.0 (1.4.2)
+- docs/08-roadmap.md "2.0 design (D0)": the level model (4-7 square-ish,
+  height 1-3 per cell, tiles, key, creatures without the Crane, charges,
+  spirit, a fixed-charset title, the proof line), `FL-` level codes
+  (save-code alphabet and CRC, about 60 characters typical), re-prove on
+  a newer LOGIC_VERSION, the editor screen (palette, paint by mouse,
+  touch and keyboard, undo, 50 saved levels), solver-gated sharing in
+  the hint worker, Puzzle mode (stars from the proof's pars, a
+  12-level campaign, Puzzle of the Day from the proven template
+  variants with a par table).
+- Split into L1-L5 below. Decisions: OPEN-QUESTIONS "Level editor
+  design". Docs only; changelog 1.4.2.
