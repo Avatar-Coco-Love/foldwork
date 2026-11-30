@@ -765,6 +765,19 @@ function drawFoldPreview(r, ctx) {
         ctx.stroke();
         drawKey(ctx, bx, by, size * 0.3, p.accent, p.glyph);
       }
+      if (pv.soak && pv.soak[i]) {
+        // Plain paper landing on ink soaks it up: the cell stays ink.
+        const bx = o.x + size * 0.22;
+        const by = o.y + size * 0.22;
+        ctx.fillStyle = p.tileFace;
+        ctx.beginPath();
+        ctx.arc(bx, by, size * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = p.danger;
+        ctx.lineWidth = lineW;
+        ctx.stroke();
+        drawDroplet(ctx, bx, by, size * 0.22, p.glyph);
+      }
       if (pv.effect[i] === EFFECT.PIN) drawClip(ctx, p, o.x + size * 0.06, o.y + size * 0.6, size);
       else if (pv.effect[i] === EFFECT.DROP) {
         outline(ctx, o.x, o.y, size, p.danger, lineW, [dash, dash / 2]);
@@ -1143,6 +1156,7 @@ const TILE_PAINTERS = {
   [TILE.GATE]: paintGate,
   [TILE.GATE_OPEN]: paintGateOpen,
   [TILE.EXIT]: paintExit,
+  [TILE.INK]: paintInk,
 };
 
 // Item painters, keyed by item id; drawn on the tile face under any creature.
@@ -1249,6 +1263,38 @@ function paintFloor(ctx, p, x, y, s) {
   ctx.moveTo(x + s * 0.2, y + s * 0.8);
   ctx.lineTo(x + s * 0.8, y + s * 0.2);
   ctx.stroke();
+}
+
+// Ink (2.1): a blot with drips on the paper, and a droplet cut out of it,
+// so it reads by shape as well as by tone. Fixed lobes: no allocation.
+const INK_LOBES = [[0.5, 0.5, 0.26], [0.32, 0.4, 0.14], [0.66, 0.36, 0.13], [0.7, 0.62, 0.14], [0.36, 0.66, 0.13]];
+function paintInk(ctx, p, x, y, s) {
+  paintFloor(ctx, p, x, y, s);
+  ctx.fillStyle = p.glyph;
+  ctx.beginPath();
+  for (let k = 0; k < INK_LOBES.length; k++) {
+    const [cx, cy, r] = INK_LOBES[k];
+    ctx.moveTo(x + s * (cx + r), y + s * cy);
+    ctx.arc(x + s * cx, y + s * cy, s * r, 0, Math.PI * 2);
+  }
+  ctx.moveTo(x + s * 0.83, y + s * 0.86);
+  ctx.arc(x + s * 0.8, y + s * 0.86, s * 0.035, 0, Math.PI * 2);
+  ctx.moveTo(x + s * 0.2, y + s * 0.2);
+  ctx.arc(x + s * 0.17, y + s * 0.2, s * 0.03, 0, Math.PI * 2);
+  ctx.fill();
+  drawDroplet(ctx, x + s * 0.5, y + s * 0.5, s * 0.22, p.tileFace);
+}
+
+// A droplet glyph centred on (cx, cy), `h` tall (ink tiles, soak cues).
+function drawDroplet(ctx, cx, cy, h, color) {
+  const r = h * 0.32;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h / 2);
+  ctx.quadraticCurveTo(cx + r * 1.1, cy - h * 0.05, cx + r, cy + h / 2 - r);
+  ctx.arc(cx, cy + h / 2 - r, r, 0, Math.PI);
+  ctx.quadraticCurveTo(cx - r * 1.1, cy - h * 0.05, cx, cy - h / 2);
+  ctx.fill();
 }
 
 function paintWall(ctx, p, x, y, s) {

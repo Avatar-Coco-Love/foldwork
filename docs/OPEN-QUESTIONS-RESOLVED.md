@@ -4,6 +4,23 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Ink details (T1, PR 78, 2026-11-30, Claude's choice (creative lead)):
+  settled while building it.
+  - **Not a hit:** ink damage skips Laminate and Folded Shield (like a
+    Soft Landing's fall), so a ward can't make ink free; Blotting Paper
+    (F1) is the relic for that. The Great Crane never takes it.
+  - **Walking off:** an enemy a fold leaves on ink may step off it (its
+    distance is one more than its best neighbour's); it never steps back
+    on. An enemy with ink as its only way counts as stranded.
+  - **Only stepping and soaking hurt:** a swat, a slide or a fall-back
+    that ends on ink doesn't (none of them can happen today: arenas have
+    no ink, slides stop before it).
+  - **No roguelike floors with ink yet:** the tile is in the editor and
+    level codes now; templates (and their first-sight hint) come in F1,
+    so runs and the Puzzle of the Day pool are unchanged.
+  - Fix found on the way: the pause menu's How to Play (floor screen)
+    lost its panel in PR 76's split; the layout audit now opens it.
+
 - 2.x content design (D1, PR 77, 2026-11-30, Claude's choice (creative
   lead)): what 2.x adds after the editor, and in what order. Spec:
   docs/08-roadmap.md "2.x content (D1)".

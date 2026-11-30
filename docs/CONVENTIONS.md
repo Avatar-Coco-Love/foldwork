@@ -36,6 +36,13 @@ working. Read this at the start of every conversation (after
   try them, or the Hint search can say "stuck" wrongly; hold costly ones
   back in `findLine` (`hintLine.js`) as diagonals and pocket folds are.
 
+- Ink (2.1) → tile flag `ink` (`tiles.js`). Enemies walk only on
+  `enemyFooting` (footing, not ink: `reachField` leaves ink out) and read
+  their distance with `fieldAt`, so one a fold left on ink can walk off.
+  Soaking is `soak` in `resolveFold` (`soakCount` is the shared rule the
+  preview's `soak` cue reads); damage goes through `inkHit` (`INK_DAMAGE`,
+  not blockable, never the boss): relics that change ink hook in there.
+
 ## Creatures, enemies, bosses
 
 - Creature kinds → `CREATURE_DEFS` (`core/creatures.js`) + a shape in
@@ -136,7 +143,7 @@ working. Read this at the start of every conversation (after
   words), `levelSetup` (createFloorState options: spirit HP and rules, no
   relics), `checkLine` (replays the stored line: won, par), `encodeLevel`
   / `decodeLevel` (strict). New tiles or creatures a level can hold are
-  appended to `LEVEL_TILES` (4 bits, 11 used) / `LEVEL_CREATURES` (3
+  appended to `LEVEL_TILES` (4 bits, 12 used) / `LEVEL_CREATURES` (3
   bits, all 8 used: a new kind needs a code version bump).
 - Level editor (L2) → `core/editor.js` (pure: `EDITOR_TOOLS` with keys,
   `paint` (the latest paint wins), `resizeLevel`, `setCharges` /

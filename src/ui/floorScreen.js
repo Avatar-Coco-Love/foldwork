@@ -49,7 +49,7 @@ import { parText } from '../core/prove.js';
 import { editLevel } from './editor.js';
 import { puzzleEntry, nextCampaignEntry, playPuzzle } from './puzzles.js';
 import { starLines, starCount, starMarks, puzzleRecord, puzzleKey } from '../core/puzzles.js';
-import { settingsPanel, saveCodePanel, challengePanel, cleanText } from './screens.js';
+import { settingsPanel, saveCodePanel, challengePanel, cleanText, howToPanel } from './screens.js';
 
 export const floorScreen = {
   mount(root, ctx, routeParams) {

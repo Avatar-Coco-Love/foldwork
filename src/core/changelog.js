@@ -21,6 +21,17 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.1.0', date: '2026-11-30', pr: 78,
+    title: 'Ink',
+    notes: [
+      'New tile in the Level editor: ink. Stepping onto it costs 1 HP. Plain paper folded onto ink soaks it up and stays ink, so you can\'t just cover it; a wall, plate or other tile does cover it.',
+      'Enemies never walk onto ink, but a fold can put them there, and it hurts them too.',
+      'The fold preview marks paper that would soak up ink with a droplet.',
+      'Level editor on very small phones: the tools sit in three rows that scroll sideways, so the board keeps its size.',
+      'Fixed: How to Play from the pause menu opens again.',
+    ],
+  },
+  {
     version: '2.0.2', date: '2026-11-30', pr: 77,
     title: 'What comes next',
     notes: [

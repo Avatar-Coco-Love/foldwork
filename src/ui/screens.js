@@ -242,7 +242,7 @@ function shareGameButton(ctx) {
  * How to Play (docs/04): every tutorial hint, re-viewable any time. A
  * screen from the title, a sheet over the board from the pause menu.
  */
-function howToPanel(onBack) {
+export function howToPanel(onBack) {
   const items = Object.values(HINTS).map((h) => el('li', {}, el('strong', { text: h.title }), h.text));
   return el('div', { class: 'menu howto' },
     el('h2', { class: 'outcome-title', text: 'How to Play' }),

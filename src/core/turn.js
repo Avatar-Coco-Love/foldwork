@@ -119,12 +119,18 @@
 //                                                (Sticky Tape)
 //   { type: 'takeback' }                         a turn was taken back
 //                                                (Rewind Charm)
+//   { type: 'soak', at, layers }                 a fold landed plain paper on
+//                                                ink: `layers` of it turned
+//                                                to ink (2.1)
+//   { type: 'ink', id, at }                      ink hurt a creature that
+//                                                stepped or soaked onto it
+//                                                (a damage follows)
 
 import { DIRS, inBounds, getCell, topLayer, findCreature, cloneBoard, isFooting, cellIndex } from './board.js';
-import { tileDef, itemDef, ITEM } from './tiles.js';
+import { tileDef, itemDef, ITEM, TILE } from './tiles.js';
 import { validateFold, applyFold, foldMoves, isDiagonal, isPocket, creaseEdge } from './fold.js';
 import { createCreature, creatureDef, isHeavy, CREATURE_DEFS } from './creatures.js';
-import { actingEnemies, reachField, planEnemy, enemiesInReach, spawnSpot } from './enemies.js';
+import { actingEnemies, reachField, planEnemy, enemiesInReach, spawnSpot, fieldAt } from './enemies.js';
 import { isBoss, marksCode, fleeSpot, spawnsNow, enteredSpawnPhase, minionSpot, minionCount, phaseOf } from './boss.js';
 import { syncGates, tickPlates, isLocked, unlockLayer, keyMeetsLock, spendKey } from './environment.js';
 
@@ -184,6 +190,9 @@ export const DEFAULT_RULES = Object.freeze({
 
 /** Damage a Crease Trap spike deals. */
 export const SPIKE_DAMAGE = 1;
+
+/** Damage ink deals a creature that steps or soaks onto it (2.1). */
+export const INK_DAMAGE = 1;
 
 /**
  * Start a floor: places the player on the top layer of `player` ({col,row},
@@ -302,6 +311,22 @@ export function coverEffect(board, from, to) {
 }
 
 /**
+ * How many of the `count` top layers leaving `from` turn to ink when they
+ * land on `to` (2.1): none unless `to`'s top is ink; then the moved stack
+ * soaks it up from its bottom layer while those are plain floor. The
+ * stack's top is ink after the landing when this equals `count`. Pure;
+ * the fold preview reads it too.
+ */
+export function soakCount(board, from, to, count) {
+  const dest = topLayer(board, to.col, to.row);
+  if (!dest || !tileDef(dest.tile).ink || !(count > 0)) return 0;
+  const layers = getCell(board, from.col, from.row).layers;
+  let n = 0;
+  for (let k = layers.length - count; k < layers.length && layers[k].tile === TILE.FLOOR; k++) n += 1;
+  return n;
+}
+
+/**
  * Creature effects of a fold that just landed (applyFold's `landings`, on
  * s.board): pin or void-drop whoever was covered. Strands are found by
  * runFold, which can compare reach before and after. `swat` is the id of
@@ -323,6 +348,7 @@ export function resolveFold(s, landings, emit, { swat = null, hurt = true, pinDa
       spendKey(meet.key);
       emit({ type: 'unlock', at, by: 'fold' });
     }
+    if (lower && tileDef(lower.tile).ink) soak(s, cell, l.baseHeight, at, emit);
     const covered = lower ? lower.creature : null;
     if (!covered) continue;
     if (swat && covered.id === PLAYER_ID) {
@@ -338,6 +364,31 @@ export function resolveFold(s, landings, emit, { swat = null, hurt = true, pinDa
   }
   if (s.pendingSheet) freshSheet(s, emit);
   return swatted;
+}
+
+// Ink under a landing at `at` (cell layers from `base` up just landed):
+// plain floor soaks it up from the bottom; a stack whose top turns to ink
+// hurts whoever rides it.
+function soak(s, cell, base, at, emit) {
+  const layers = cell.layers;
+  let n = 0;
+  for (let k = base; k < layers.length && layers[k].tile === TILE.FLOOR; k++) {
+    layers[k].tile = TILE.INK;
+    n += 1;
+  }
+  if (!n) return;
+  emit({ type: 'soak', at: { ...at }, layers: n });
+  if (base + n === layers.length) inkHit(s, at, emit);
+}
+
+// The creature on top at `at` was just put on ink: INK_DAMAGE, not a hit
+// (no Laminate or Folded Shield block). The boss never takes it.
+function inkHit(s, at, emit) {
+  const top = topLayer(s.board, at.col, at.row);
+  const creature = top && top.creature;
+  if (!creature || isBoss(creature)) return;
+  emit({ type: 'ink', id: creature.id, at: { ...at } });
+  damageAt(s, at, INK_DAMAGE, emit, { blockable: false });
 }
 
 // A creature pinned on `layer` (covered at `at`) takes `amount` damage; at
@@ -653,7 +704,7 @@ function runEnemies(s, emit, { action } = {}) {
       me.creature.rest = def.pace - 1;
     }
     if (def.spawn) {
-      if (ctx.field[cellIndex(s.board, me.col, me.row)] <= 0) continue; // stranded: the count waits
+      if (fieldAt(s.board, ctx.field, me.col, me.row) <= 0) continue; // stranded: the count waits
       if (me.creature.sprout > 1) {
         me.creature.sprout -= 1;
         continue;
@@ -941,8 +992,9 @@ function blockHit(s, creature, at, emit) {
 /**
  * Move the creature found at `me` (findCreature()'s result) onto `to`'s top
  * layer. Walls are the caller's check. An empty cell (vacated by a fold) has
- * no paper left, so like a void it makes the creature fall. Returns false
- * when the player didn't move: a Soft Landing caught the fall.
+ * no paper left, so like a void it makes the creature fall; ink hurts it
+ * (inkHit). Returns false when the player didn't move: a Soft Landing
+ * caught the fall.
  */
 export function stepCreature(s, me, to, emit) {
   const from = { col: me.col, row: me.row };
@@ -959,6 +1011,7 @@ export function stepCreature(s, me, to, emit) {
   if (dest) dest.creature = me.creature;
   emit({ type: 'move', id: me.creature.id, from, to: { ...to } });
   if (hole) fall(s, me.creature, to, emit);
+  else if (tileDef(dest.tile).ink) inkHit(s, to, emit);
   return true;
 }
 
