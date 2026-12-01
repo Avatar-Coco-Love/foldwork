@@ -4,6 +4,18 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 79: T2 Tack (2.2.0)
+- Tile `tack` (`tiles.js`, map letter and editor key `h`: `t` is Test
+  play; `LEVEL_TILES` 13th code). The rule is one cap in `foldMoves`
+  (`fold.js`): `heldCount` (the top tack and all under it) stays on its
+  cell; moves carry `held`. Preview, fold animation, solver and boss
+  folds all follow from it.
+- Preview `CELL.HELD` (a folding-side cell held whole): solid outline and
+  a tack badge. Painter: a brass fastener head on paper (shape, not
+  tone). How to Play lists it (HINTS `tack`). No templates yet (F1).
+- Tests `tack.test.js` (10); full suite 806 passed. Decisions: OPEN-QUESTIONS "Tack details".
+  Changelog 2.2.0.
+
 ### PR 78: T1 Ink (2.1.0)
 - Tile `ink` (`tiles.js`, map letter `i`, `LEVEL_TILES` 12th code,
   editor tool `i`). Stepping onto it, or soaking onto it, costs

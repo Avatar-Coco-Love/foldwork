@@ -39,6 +39,7 @@
 // Stats were first kept in 7e, so an older meta's earlier runs (meta.runs)
 // aren't in them; statsView says how many.
 
+import { potdStreak } from './potdStreak.js';
 import { BOSS_FLOOR } from './run.js';
 import { spiritDef, SPIRIT_DEFS } from './spirits.js';
 import { dailyDate, dailyLabel, dailyResultText, dayNumber } from './daily.js';
@@ -357,6 +358,20 @@ export function statsView(meta, now = Date.now()) {
     }),
     empty: 'No daily seeds played yet.',
   });
+
+  // Puzzle of the Day streak (P1): only once a day has counted.
+  const potd = potdStreak(meta, dailyDate(now));
+  if (potd.days) {
+    sections.push({
+      id: 'potd',
+      title: 'Puzzle of the Day',
+      rows: [
+        { label: 'Days cleared on the day', value: String(potd.days) },
+        { label: 'Current streak', value: plural(potd.current, 'day') },
+        { label: 'Best streak', value: plural(potd.best, 'day') },
+      ],
+    });
+  }
 
   return {
     empty: !s.runs && !days.length,

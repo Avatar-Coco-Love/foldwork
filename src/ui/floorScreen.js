@@ -46,8 +46,9 @@ import { createFloorRecorder } from '../telemetry/floorRecorder.js';
 import { createRng, fork, nextInt, chance } from '../core/rng.js';
 import { levelSetup, checkLine } from '../core/level.js';
 import { parText } from '../core/prove.js';
+import { dailyDate } from '../core/daily.js';
 import { editLevel } from './editor.js';
-import { puzzleEntry, nextCampaignEntry, playPuzzle } from './puzzles.js';
+import { puzzleEntry, nextCampaignEntry, playPuzzle, POTD_ID, streakText } from './puzzles.js';
 import { starLines, starCount, starMarks, puzzleRecord, puzzleKey } from '../core/puzzles.js';
 import { settingsPanel, saveCodePanel, challengePanel, cleanText, howToPanel } from './screens.js';
 
@@ -71,6 +72,9 @@ export const floorScreen = {
     // (core/puzzles.js), kept in the meta.
     const campaign = testLevel && params.puzzle ? puzzleEntry(params.puzzle, params.date) : null;
     const puzzleMode = !!(campaign || shared);
+    // The Puzzle of the Day opened on its own day (P1): a win counts toward
+    // the streak, even if it lands after midnight (Play again re-checks).
+    const potdToday = !!(campaign && params.puzzle === POTD_ID && params.date === dailyDate());
     if (testLevel) ctx = Object.create(ctx, { telemetry: { value: QUIET_TELEMETRY } });
     else if (!ctx.run) ctx.startRun();
     // A run on its loop screen (endless) that reaches a floor has begun it.
@@ -789,7 +793,7 @@ export const floorScreen = {
     }
 
     function toPuzzles() {
-      ctx.router.go('puzzles', { from: campaign.id });
+      ctx.router.go('puzzles', { from: campaign.from || campaign.id });
     }
 
     /** The HUD's name for a level's play: "1-3 · Title", a shared level's title, or "Test play". */
@@ -809,7 +813,15 @@ export const floorScreen = {
       const lines = starLines(play, par).map((l) => `${l.met ? '✓' : '✗'} ${l.text}`);
       const best = total > now ? ` Best: ${starMarks(total)} ${total} of 3.` : '';
       const gained = total > before && before > 0 ? ' New best!' : '';
-      return `${starMarks(now)} ${now} of 3 stars.${gained} ${lines.join(' · ')}.${best}`;
+      return `${starMarks(now)} ${now} of 3 stars.${gained} ${lines.join(' · ')}.${best}${potdToday ? streakNote() : ''}`;
+    }
+
+    /** The streak line after today's Puzzle of the Day is cleared (P1). */
+    function streakNote() {
+      const { counted, streak } = ctx.recordPotdDay(params.date);
+      const n = streak.current;
+      const record = counted && n > 1 && n === streak.best ? ' Your best yet!' : '';
+      return ` Puzzle of the Day streak: ${streakText(n)}.${record}`;
     }
 
     function testWonPanel() {

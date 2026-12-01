@@ -16,11 +16,13 @@ first; search it, don't read it whole).
 Foldwork 2.0.0: endless, the level editor, Puzzle mode and the Puzzle of
 the Day are done (roadmap Stage 2 complete). Releases are now `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **P1** (2.5.0): Puzzle of the Day streak (consecutive UTC days with
-   the day's puzzle cleared; title row and Puzzles screen, best streak in
-   Stats) and the last 7 days on the Puzzles screen, each playable for
-   stars. Spec: docs/08-roadmap.md "2.x content (D1)".
-2. M1 (checklist below).
+1. **M1** (2.6.0): Paper Moth (1 HP, moves like a Mite but flies: voids
+   and ink don't affect it; pin it or bump it). `LEVEL_CREATURES` is
+   full, so level codes get a new version with 4-bit creatures (older
+   codes keep reading). One template on floor 7 or 8 and a campaign
+   level. Spec: docs/08-roadmap.md "2.x content (D1)".
+2. Then a design round for what follows 2.x (Stage 3 materials and acts,
+   or more 2.x content), and an H3 health check.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -63,22 +65,10 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
     level (2.3.0) (PR 80)
   - [x] F1 Four templates on floors 5-8, relics Blotting Paper and Wet
     Ink, twist and par tables re-run (2.4.0) (PR 81)
-  - [ ] P1 Puzzle of the Day streak and the last 7 days (2.5.0)
+  - [x] P1 Puzzle of the Day streak and the last 7 days (2.5.0) (PR 82)
   - [ ] M1 Paper Moth, level code version with 4-bit creatures (2.6.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 79: T2 Tack (2.2.0)
-- Tile `tack` (`tiles.js`, map letter and editor key `h`: `t` is Test
-  play; `LEVEL_TILES` 13th code). The rule is one cap in `foldMoves`
-  (`fold.js`): `heldCount` (the top tack and all under it) stays on its
-  cell; moves carry `held`. Preview, fold animation, solver and boss
-  folds all follow from it.
-- Preview `CELL.HELD` (a folding-side cell held whole): solid outline and
-  a tack badge. Painter: a brass fastener head on paper (shape, not
-  tone). How to Play lists it (HINTS `tack`). No templates yet (F1).
-- Tests `tack.test.js` (10); full suite 806 passed. Decisions: OPEN-QUESTIONS "Tack details".
-  Changelog 2.2.0.
 
 ### PR 80: C3 Campaign chapter 3 (2.3.0)
 - Chapter 3 "Ink and tacks" (`CHAPTER_NAMES`): FIRST BLOT, SOAKED, COVER
@@ -107,3 +97,15 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   re-run. Found by hand plus a scratch mutation search (solver-checked).
   Full suite 853 passed.
   Decisions: OPEN-QUESTIONS "F1 details". Changelog 2.4.0.
+
+### PR 82: P1 Puzzle of the Day streak (2.5.0)
+- `core/potdStreak.js` (pure; `core/meta.js` reads it without the par
+  table): `meta.potd = { last, run, best, days }`, `recordPotdDay`,
+  `potdStreak`, `pastDays`. main.js `ctx.recordPotdDay`; the floor
+  screen counts a win when the puzzle opened on its own UTC day.
+- Title row note adds the streak; Puzzles shows streak and best under
+  Today, and "Puzzle of the Day: last 7 days" after the chapters (each
+  playable for stars; row ids `potdRowId`). Stats & History: a Puzzle of
+  the Day section. Win panel: the streak, and "Your best yet!".
+- Tests `potdStreak.test.js` (5). Decisions: OPEN-QUESTIONS "Puzzle of
+  the Day streak". Changelog 2.5.0.

@@ -439,7 +439,7 @@ can break): **Blotting Paper** (common: ink never hurts you) and
 **Wet Ink** (uncommon: an enemy hurt by ink takes 1 more). Appended to
 `CODE_RELICS` (6 bits, 24 used).
 
-**Puzzle of the Day extras** (P1): a **streak** (consecutive UTC days
+**Puzzle of the Day extras** (P1; built in PR 82, OPEN-QUESTIONS "Puzzle of the Day streak"): a **streak** (consecutive UTC days
 with the day's puzzle cleared; shown on the title row and the Puzzles
 screen, best streak in Stats) and **the last 7 days** on the Puzzles
 screen, each playable for stars. A past day is this version's pick for
