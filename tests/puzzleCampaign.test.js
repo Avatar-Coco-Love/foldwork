@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import { CAMPAIGN } from '../src/core/puzzleCampaign.js';
-import { CHAPTER_NAMES } from '../src/core/puzzles.js';
+import { CHAPTER_NAMES, CHAPTER_SIZE } from '../src/core/puzzles.js';
 import { decodeLevel, checkLine, levelSetup } from '../src/core/level.js';
 import { levelStatus, PROVE_CAPS } from '../src/core/prove.js';
 import { createFloorState, act } from '../src/core/turn.js';
@@ -20,9 +20,9 @@ test('campaign: 6 per chapter (the newest may still be filling), in order, uniqu
   assert.equal(new Set(CAMPAIGN.map((e) => e.id)).size, CAMPAIGN.length);
   const chapters = [...new Set(CAMPAIGN.map((e) => e.chapter))];
   assert.deepEqual(chapters, chapters.map((_, i) => i + 1), 'chapters 1, 2, ... in order');
-  for (const chapter of chapters.slice(0, -1)) assert.equal(CAMPAIGN.filter((e) => e.chapter === chapter).length, 6, `chapter ${chapter}`);
+  for (const chapter of chapters.slice(0, -1)) assert.equal(CAMPAIGN.filter((e) => e.chapter === chapter).length, CHAPTER_SIZE, `chapter ${chapter}`);
   const last = CAMPAIGN.filter((e) => e.chapter === chapters[chapters.length - 1]).length;
-  assert.ok(last >= 1 && last <= 6);
+  assert.ok(last >= 1 && last <= CHAPTER_SIZE);
   for (const chapter of chapters) assert.ok(CHAPTER_NAMES[chapter], `chapter ${chapter} has a name`);
   const titles = CAMPAIGN.map((e) => read(e).title);
   assert.ok(titles.every((t) => t.length > 0));
