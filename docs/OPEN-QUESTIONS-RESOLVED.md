@@ -4,6 +4,19 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- H3 health check (PR 87, 2026-12-01, Claude's choice (creative lead)):
+  - **No test speed work:** the full suite is 67 s on 4 cores (74 s at H2
+    with 120 fewer tests); the slowest test is the f4-relay proof (13 s).
+  - **No solver work:** a Hint from the start of every template variant
+    finds a line in under 0.9 s on desktop (worst f7-pocket, 12012 of
+    the 40000 states), off the main thread in `ui/hintWorker.js`.
+  - **The 05 module tree stays the original plan:** `sw.js` `SHELL` is
+    the full module list (tested), so 05 points there rather than list
+    92 modules by hand.
+  - Spec docs 03/04/05 brought up to date with 2.x (charges, floor
+    intros, Echo Fold and Crease Trap as built, spirits for sale, title
+    rows, pause menu, H and R keys, storage keys, the service worker).
+    The rarity and scrap-rate entries in OPEN-QUESTIONS stay open for 9c.
 - F2 details (PR 86, 2026-12-01, Claude's choice (creative lead)):
   - **f8-roll** reuses chapter 4's finale (OVER AND OVER) as a floor-8
     template, grown to the 7x7 a floor needs and given a second Moth: a

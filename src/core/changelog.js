@@ -21,6 +21,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.8.1', date: '2026-12-01', pr: 87,
+    title: 'Health check',
+    notes: [
+      'Behind the scenes: tests, hint search speed and screen layouts were rechecked, and the game\'s notes were brought up to date. Nothing changes in play.',
+    ],
+  },
+  {
     version: '2.8.0', date: '2026-12-01', pr: 86,
     title: 'Roll over',
     notes: [

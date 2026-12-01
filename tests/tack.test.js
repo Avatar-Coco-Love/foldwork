@@ -5,7 +5,7 @@ import { test } from './harness.js';
 import { topLayer, getCell, findCreature } from '../src/core/board.js';
 import { TILE, tileDef } from '../src/core/tiles.js';
 import { heldCount, foldMoves, validateFold } from '../src/core/fold.js';
-import { createFloorState, act, PLAYER_ID } from '../src/core/turn.js';
+import { createFloorState, act } from '../src/core/turn.js';
 import { parseMap } from '../src/core/maps.js';
 import { buildFoldPreview, CELL } from '../src/render/preview.js';
 import { buildFoldAnim } from '../src/render/fx.js';

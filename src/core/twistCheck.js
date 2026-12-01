@@ -20,7 +20,7 @@
 //   b  the Mite spot with both held, or null (then the twist taken first
 //      that is on alone stays on)
 
-import { buildFloor, checkFloor, freeAnchors, templateById } from './floors.js';
+import { buildFloor, checkFloor, freeAnchors } from './floors.js';
 import { topLayer } from './board.js';
 import { TILE, tileDef } from './tiles.js';
 import { TWIST_TABLE } from './twistTable.js';
@@ -140,9 +140,4 @@ export function applyCheckedTwists(setup, twists, info) {
 /** Rebuild a floor's checked twists from a loadout's record (replays). */
 export function checkedFromLoadout(setup, loadout) {
   return loadout && loadout.checked ? withChecked(setup, loadout.checked) : setup;
-}
-
-/** Whether a template's variants are all in the table (tests). */
-export function tableCovers(templateId, variants, table = TWIST_TABLE) {
-  return !!templateById(templateId) && variants.every((v) => !!tableEntry(templateId, v, table));
 }

@@ -8,13 +8,13 @@ in either file (grep both; most point to the resolved one).
 ## Open
 These belong to later phases and get decided when that phase is built.
 - Scrap rates and costs: settled in 7a (see OPEN-QUESTIONS-RESOLVED "Paper scraps");
-  tune in Phase 9.
+  open only for tuning from 9c playtest data.
 - Relic rarities and offer weights (provisional; tune in Phase 9
-  playtests). Weights common 6 / uncommon 3 / rare 1; 12/8/4 since 7c.
+  playtests). Weights common 6 / uncommon 3 / rare 1; 12/8/4 since 7c, 13/9/4 since F1 (2.4).
   Common: Extra Crease, Spring Crease, Paper Heart, Laminate, Mender,
   Master Key, Paper Cut, Wax Coat, Sharp Edge, Compass, Sticky Tape,
-  Crease Trap. Uncommon: Thick Paper, Recycled Crease, Diagonal Crease,
-  Soft Landing, Folded Shield, Heavy Stamp, Scout's Eye, Lucky Scrap.
+  Crease Trap, Blotting Paper. Uncommon: Thick Paper, Recycled Crease, Diagonal Crease,
+  Soft Landing, Folded Shield, Heavy Stamp, Scout's Eye, Lucky Scrap, Wet Ink.
   Rare: Origami Luck, Echo Fold, Pocket Fold, Rewind Charm.
 - Great Crane arena layout and charges (7 since 6b; fresh sheet and lift
   tags since 9d, see OPEN-QUESTIONS-RESOLVED; tune further in playtests).

@@ -18,7 +18,7 @@ export const SCRAP_RATES = Object.freeze({
 /**
  * The scraps a won or lost run earns: { lines: [{ id, label, count, each,
  * amount }], total }. Lines with nothing earned are left out. Relics with
- * a `scraps(earned, run)` hook (Lucky Scrap, not built yet) change the
+ * a `scraps(earned, run)` hook (Lucky Scrap) change the
  * result and may add a line of their own.
  */
 export function runScraps(run, rates = SCRAP_RATES) {

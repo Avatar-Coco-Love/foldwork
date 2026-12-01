@@ -4,6 +4,15 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 84: D2 Design round after 2.x (2.6.1)
+- Docs only. docs/08-roadmap.md "After 2.x (D2)": finish 2.x (C4
+  chapter 4's five other levels, F2 a floor-8 Moth template), H3, then
+  Stage 3 starts with materials as level data, puzzle-first: Paper,
+  Foil (no lifts; free undo stays), Card (scored lines only). Washi
+  dropped (no rule), Silk parked for Stage 4. Chunks X1 (engine, level
+  code v3, editor) and X2 (chapter 5); acts get their own round (D3).
+  Decisions: OPEN-QUESTIONS "After 2.x direction (D2)". Changelog 2.6.1.
+
 ### PR 83: M1 Paper Moth (2.6.0)
 - Creature `moth` (def flag `fly`, `isFlyer`): own reach field
   (`flyFooting`, `flyStep` glides over empty cells, `fieldFor`); `inkHit`

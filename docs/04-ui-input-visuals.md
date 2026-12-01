@@ -34,6 +34,8 @@ Checked on every PR that touches UI, with `tools/layout-audit.js` (15 device siz
 | Undo fold | Button / U | Button | U / Z |
 | Wait | Button / Space | Button | Space |
 | Pocket mode (Pocket Fold relic) | Pocket button / P | Pocket button | P; in fold mode the arrows along the crease move its lane, R turns it v ↔ h |
+| Hint | Hint button | Hint button | H |
+| Restart floor | Pause menu | Pause menu | R (asks first) |
 | Take back last turn (Rewind Charm) | Pause menu, or the defeat panel | Same | Same |
 
 - All inputs use Pointer Events so mouse, touch, and pen share one code path.
@@ -52,7 +54,7 @@ Checked on every PR that touches UI, with `tools/layout-audit.js` (15 device siz
 - Tile faces are warm off-white with colored accents; different tile types use both color and a distinct symbol/pattern (colorblind-safe).
 - Layers are drawn as slightly offset stacked sheets, with a visible edge thickness per layer.
 - Creatures are simple origami-inspired polygons built from triangles and rhombi (Mite = small beetle, Wasp = triangular wasp, Brute = boxy golem, etc.). Defined as data, drawn by a shared vector routine.
-- Size and alignment guide (tested in `tests/creatures.test.js`): creature art stays inside 0.05–0.95 of the tile face, is centred left to right, and stands on a shared foot line (0.86) above its shadow. Height marks weight class: small (Mite, Wasp) 0.45–0.65, medium (player, Creaseling, Lockjaw, Spore Bloom) 0.65–0.85, large (Card Brute) up to 0.9. Tile glyphs are centred on the face; corners hold link marks, HP pips and clips.
+- Size and alignment guide (tested in `tests/creatures.test.js`): creature art stays inside 0.05–0.95 of the tile face, is centred left to right, and stands on a shared foot line (0.86) above its shadow. Height marks weight class: small (Mite, Wasp, Moth) 0.45–0.65, medium (player, Creaseling, Lockjaw, Spore Bloom) 0.65–0.85, large (Card Brute) up to 0.9. Tile glyphs are centred on the face; corners hold link marks, HP pips and clips.
 - Fold animation: the folding half rotates around the crease with perspective-like scaling (cosine of fold angle), then settles onto the stack. Duration 350–450ms, adjustable by an animation speed setting, and instant if reduced-motion is on.
 - Palette: 3 built-in palettes (default Paper, Night Ink, High Contrast). Extra palettes are unlockable cosmetics (Kraft, Blueprint); Settings lists only owned ones.
 
@@ -63,15 +65,16 @@ Checked on every PR that touches UI, with `tools/layout-audit.js` (15 device siz
 - Controls: master volume, music volume, SFX volume, mute. Saved in settings.
 
 ## Screens
-1. Title (Continue Run, New Run, Daily Seed, Unlocks, Stats & History, How to Play, Settings; icon corners: Back to Projects top-left, Share top-right)
+1. Title (Continue Run, New Run, Daily Seed, Puzzle of the Day, Unlocks, Stats & History, What's New (after an update), Puzzles, Level editor, How to Play, Settings: `TITLE_ROWS` in `ui/screens.js`; icon corners: Back to Projects top-left, Share top-right)
 2. Spirit select
 3. Floor (gameplay)
 4. Relic choice (3 cards; 4th rest option on floors 4 and 7)
 5. Run summary (floors cleared, scraps earned, unlocks)
 6. Unlocks shop (spirits, relics, palettes; scrap bank on top; Buy then Confirm; locked items show a lock and their cost; owned palettes have Use)
 7. Settings, in groups: Display (palette, text size, animation speed, reduced motion, screen shake, left-handed layout), Gameplay (tap-to-confirm folds, tutorial hints), Data (share play data, privacy, save code, restore defaults, reset progress), Audio, About (send feedback / report a bug, version, credits)
-8. Pause menu, from the floor's Menu button (Resume, Restart Floor, How to Play, Settings, Abandon Run, Save & Quit to Title)
-9. Stats & History (totals, best run, by spirit, the last 20 runs, daily history with current and best streaks; read only)
+8. Pause menu, from the floor's Menu button (Resume, Restart Floor, Rewind Charm when held, How to Play, Relics, Fold history, Send feedback, Settings, Challenge a friend on a code seed, Abandon Run, Save & Quit to Title; puzzles and test play swap the run rows for Back to editor / Open in editor / Quit to Puzzles: `ui/floorScreen.js`)
+9. Stats & History (totals, best run, by spirit, the last 20 runs, daily history with current and best streaks, the Puzzle of the Day streak; read only)
+10. Since 1.x/2.0 (H3 note: added to this list in 2.8.1): endless loop start (twist pick), What's New, Privacy, Feedback, Save code, Puzzles, Level editor, Level (shared level links). Every screen is registered in `main.js`.
 
 ## Tutorial
 - Floors 1–2 are scripted guided puzzles with short on-screen hints:
