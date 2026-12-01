@@ -23,6 +23,7 @@ export const EFFECT = Object.freeze({
   NONE: 0,
   PIN: 1, // covered: can't act, can't be attacked
   DROP: 2, // a void sheet lands on it: it falls
+  RISE: 3, // a void sheet lands on a flyer (Paper Moth): it rises onto it, unharmed
 });
 
 /**
@@ -76,7 +77,7 @@ export function buildFoldPreview(board, fold) {
     const fx = coverEffect(board, m.from, m.to);
     if (!fx) continue;
     if (fx === 'heavy') continue; // the fold is refused (reason 'heavy')
-    effect[to] = fx === 'drop' ? EFFECT.DROP : EFFECT.PIN;
+    effect[to] = fx === 'drop' ? EFFECT.DROP : fx === 'rise' ? EFFECT.RISE : EFFECT.PIN;
     if (topLayer(board, m.to.col, m.to.row).creature.id === PLAYER_ID) player = fx;
   }
   for (const r of check.reasons) {

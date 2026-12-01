@@ -23,7 +23,7 @@ All content is data-driven (plain JS objects). Numbers are starting values for t
 | 8 | Everything mixed, tight charges | (mix) |
 | 9 | Boss: The Great Crane | Great Crane |
 
-## Enemies (6)
+## Enemies (7)
 | Enemy | HP | Behavior | Fold interaction |
 |---|---|---|---|
 | Scrap Mite | 1 | Moves 1 tile toward the player each turn; bumps to attack for 1. | Standard. Easily pinned or stranded. |
@@ -32,6 +32,7 @@ All content is data-driven (plain JS objects). Numbers are starting values for t
 | Creaseling | 2 | After any fold, it slides along the crease line toward the player (up to 3 tiles): in its own lane, parallel to the crease, stopping before anything it can't stand on, any creature or you. The slide replaces its step and never hits. Otherwise moves like a Mite. | Fold-aware. Counter it by choosing creases that move it away from you; the fold preview shows each slide as a dashed arrow. Pinned, it can't slide. |
 | Lockjaw | 2 | Stationary guard. When the player comes next to it (not diagonal) it opens its jaws (a warning, no bite); if the player is still next to it after their next action, it bites for 1, and keeps biting while they stay. Its jaws shut when the player leaves (or it's pinned). Holds a key, dropped where it dies; if it falls, the key lands on the nearest free tile. | Drop it into a void with a fold to take its key without a fight, or fold it and a lock together (either on top) to open the lock with its key. |
 | Spore Bloom | 2 | Stationary; never attacks. Spawns a Scrap Mite every 3 turns on the free adjacent tile closest to the player (a countdown on the Bloom; a dashed ring marks the spot). | Stranding (no walkable path to the player) or pinning pauses its countdown. Pressure to solve quickly. |
+| Paper Moth (2.6) | 1 | Moves like a Scrap Mite, but **flies**: voids and ink are footing for it (no ink damage), and it crosses a gap of empty cells (paper folded away) in one move to the next sheet, never onto the player. | A void folded onto it can't drop it: it rises onto the void (↑ in the fold preview), unless that void carries a creature, which pins it. Pin it under paper or bump it; walls and the board edge can still strand it. First on floor 7 (f7-moat) and Puzzle chapter 4. |
 
 ## Boss: The Great Crane (floor 9)
 A giant paper crane that refolds the arena itself. The player must out-fold it.

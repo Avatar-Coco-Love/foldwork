@@ -987,6 +987,41 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'Paper folded onto ink soaks it up and stays ink, so land in the gap. Walk along the bottom row until you\'re under it, then fold the bottom two rows up: you ride into the gap, and any Mite riding with you lands on the ink.',
     hints: ['ink', 'bloom-spawn', 'plate-gate', 'thick-stack'],
   },
+  // Floor 7 (2.6, M1): the moat. Two Paper Moths on the far bank, and a
+  // two-row void between you: a Mite would be stuck over there, but Moths
+  // fly, so the moat doesn't keep them off you. Walk along your bank
+  // under the exit while they come out over the void, then fold your bank
+  // up over it: the paper lands on them in mid-air (pinned) and carries
+  // you across. Fold at once and they meet you on the far bank; wait
+  // too long and they're on your bank, side by side. The far bank and
+  // the exit are thick card, so the bridge is the only fold that crosses.
+  {
+    id: 'f7-moat',
+    floor: 7,
+    charges: 2,
+    rows: [
+      'E . . . . . .',
+      '. . M . M . .',
+      '. . . . . . .',
+      'o o o o o o o',
+      'o o o o o o o',
+      '. . . . . . .',
+      '. . . @ . . .',
+    ],
+    under: thick([
+      'X X X X X X X',
+      'X X X X X X X',
+      'X X X X X X X',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold'],
+    tip: 'Moths fly, so the void won\'t keep them off your bank. Walk along the bottom row until you\'re under the exit, then fold your bank up over the void while they\'re out over it: the paper pins them in mid-air and carries you across.',
+    hints: ['moth-fly', 'pin', 'thick-stack'],
+  },
   // Floor 8: everything at once, two charges. The F4 exit row (exit, lock,
   // gate, plate) is thick card across the void; the key sits behind a
   // pillar with a Mite on guard, a Wasp watches the far landing and a

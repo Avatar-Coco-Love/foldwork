@@ -36,6 +36,12 @@
 //          `phases` equal phases. A void drop deals `drop` damage instead
 //          of killing it; any hit makes it flee. Instances keep `mark`
 //          (the crease it will fold next, or null).
+//   fly    flies (2.6, M1): voids and ink are footing for it (core/enemies.js
+//          reachField with `fly`), stepping onto either does nothing, ink
+//          never hurts it, and a void folded onto it doesn't drop it: it
+//          rises onto the landed void (core/turn.js resolveFold, 'rise').
+//          It still needs paper under it (an empty cell is no footing), and
+//          a fold can still pin it or cut off its path (strand).
 
 export const CREATURE_DEFS = Object.freeze({
   player: { kind: 'player', name: 'You', team: 'player', hp: 3 },
@@ -53,6 +59,9 @@ export const CREATURE_DEFS = Object.freeze({
   lockjaw: { kind: 'lockjaw', name: 'Lockjaw', team: 'enemy', hp: 2, attack: 1, ai: 'guard', fixed: true, carry: 'key', warn: true },
   // Stationary; a Scrap Mite sprouts next to it every 3 turns. Never attacks.
   bloom: { kind: 'bloom', name: 'Spore Bloom', team: 'enemy', hp: 2, ai: 'spore', fixed: true, spawn: { kind: 'mite', every: 3 } },
+  // 2.6 (M1): steps like a Mite, but flies (def `fly`): voids and ink
+  // don't touch it. Pin it or bump it.
+  moth: { kind: 'moth', name: 'Paper Moth', team: 'enemy', hp: 1, attack: 1, ai: 'chase', fly: true },
   // Boss (floor 9): marks a crease, then folds it on its next turn. Its
   // fold is its only attack. Never walks (so never stranded); not heavy.
   // `boss.bump` is what a bump deals it: 0, so a bump only startles it
@@ -95,6 +104,13 @@ export function isHeavy(creature) {
   if (!creature) return false;
   const def = CREATURE_DEFS[creature.kind];
   return !!def && !!def.heavy;
+}
+
+/** Whether a creature flies (CREATURE_DEFS `fly`): voids and ink don't affect it. */
+export function isFlyer(creature) {
+  if (!creature) return false;
+  const def = CREATURE_DEFS[creature.kind];
+  return !!def && !!def.fly;
 }
 
 /** Whether a creature is on the enemy team (unknown kinds are not). */

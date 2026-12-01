@@ -446,7 +446,7 @@ screen, each playable for stars. A past day is this version's pick for
 that date (a template added since may change it); only the day itself
 counts toward the streak.
 
-**Paper Moth** (enemy, M1). 1 HP; moves like a Scrap Mite but **flies**:
+**Paper Moth** (enemy, M1; built in PR 83, OPEN-QUESTIONS "Moth details"). 1 HP; moves like a Scrap Mite but **flies**:
 voids and ink don't affect it (it crosses voids, can't be void-dropped,
 takes no ink damage). Answer: pin it or bump it. `LEVEL_CREATURES` is
 full (3 bits), so level codes get a new version with 4-bit creatures

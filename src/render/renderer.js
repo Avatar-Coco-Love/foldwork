@@ -798,6 +798,10 @@ function drawFoldPreview(r, ctx) {
       else if (pv.effect[i] === EFFECT.DROP) {
         outline(ctx, o.x, o.y, size, p.danger, lineW, [dash, dash / 2]);
         badge(ctx, p, o.x + size * 0.22, o.y + size * 0.78, size * 0.2, '↓', true);
+      } else if (pv.effect[i] === EFFECT.RISE) {
+        // A flyer under a void sheet rises onto it: no outline (nothing
+        // happens to it), just an up arrow where a drop shows a down one.
+        badge(ctx, p, o.x + size * 0.22, o.y + size * 0.78, size * 0.2, '↑', false);
       }
     }
   }

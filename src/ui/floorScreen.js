@@ -1080,7 +1080,7 @@ function hasChecked(run) {
 function floorSetup(floorNo, params, seed, loop = 1) {
   if (params.level) {
     const setup = levelSetup(params.level);
-    return { setup, info: { source: 'level', hints: boardHints(setup.board) } };
+    return { setup, info: { source: 'level', hints: boardHints(setup.board, setup.enemies) } };
   }
   if (params.map || params.size || params.demo || !templateFloors().includes(floorNo)) {
     return { setup: devFloor(params, seed), info: { source: 'dev', map: params.map || (params.size || params.demo ? 'open' : 'sandbox'), hints: [] } };

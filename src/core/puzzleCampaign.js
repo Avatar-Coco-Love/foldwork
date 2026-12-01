@@ -21,6 +21,9 @@
 // Chapter 3, ink and tacks (2.3, C3): folding the exit over ink, soaking
 // a Mite, riding a plate over ink, a Mite left behind on its tack, a
 // tacked key the lock has to visit, and a finale with both.
+// Chapter 4, Paper Moths (2.6, M1; a chapter that grows as 2.x content
+// lands, so it may hold fewer than 6 for now): pinning Moths in mid-air
+// as they fly over the void.
 
 export const CAMPAIGN = Object.freeze([
   { id: 'c1-1', chapter: 1, code: 'FL-25A8-5191-2J9S-0MWB-1J40-0884-4221-10GG-0202-0N90-AB' }, // FIRST FOLD: 1f 2t
@@ -41,4 +44,5 @@ export const CAMPAIGN = Object.freeze([
   { id: 'c3-4', chapter: 3, code: 'FL-25C4-5MR0-4A20-WG6E-B3C2-2112-0G88-4422-1162-G884-4422-110G-G884-4221-10GG-8842-210G-8844-2211-01G8-840C-AJ15-M' }, // TACKED DOWN: 1f 3t
   { id: 'c3-5', chapter: 3, code: 'FL-25A8-54R0-4A20-WGM4-CC45-22H1-10GG-C452-2H11-0GGC-G562-G110-K4C4-5011-0809-101K-2GRA-3MT8' }, // TACKED KEY: 2f 6t
   { id: 'c3-6', chapter: 3, code: 'FL-25C8-4HSR-P3J1-814K-8G40-8GG8-84P2-2110-JR9C-4P2B-15G0-9G0G-0G21-A5AE-XN8' }, // HOLD FAST: 2f 4t
+  { id: 'c4-1', chapter: 4, code: 'FL-45P4-521P-8C40-WM08-8WG3-00R0-601G-0C03-00R0-60HG-0C13-00R0-601G-0C03-00R0-4411-0882-20GG-4411-0882-20GG-4411-000G-0879-5AP0-03G' }, // IN MID-AIR: 1f 7t
 ].map(Object.freeze));

@@ -176,6 +176,10 @@ export const TWIST_TABLE = Object.freeze({
     'id//': {s:[2,0],f:1,b:[2,0]},
     'flipH//': {s:[4,0],f:1,b:[4,0]},
   },
+  'f7-moat': {
+    'id//': {s:[6,0],f:1,b:[6,0]},
+    'flipH//': {s:[0,0],f:1,b:[0,0]},
+  },
   'f8-crossing': {
     'id//': {s:[5,1],f:1,b:[5,1]},
     'flipH//': {s:[6,2],f:1,b:[6,2]},
