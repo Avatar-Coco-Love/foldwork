@@ -4,6 +4,25 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Materials engine (X1) (PR 88, 2026-12-01, Claude's choice (creative
+  lead)): settled while building it.
+  - **A scored diagonal folds without diagonal creases unlocked:** the
+    score is the paper saying where it bends; unscored diagonals stay
+    locked as ever. Scores ignore the side: either half folds.
+  - **Card with no scores doesn't lint** ("score at least one"); foil
+    and paper ignore any scores a level keeps (they stay for a switch
+    back to card, but don't go in the code).
+  - **Editor:** material and scores live in the Board sheet (the bar's
+    Size button, now "Board", shows "Card 6×6"): a seventh bar button
+    would break the 6/3-column bar. Scores are toggle buttons per line,
+    grouped by direction (keyboard and screen-reader friendly); the
+    board behind draws them.
+  - **Drawing:** dashed ink lines with a notch at each end, drawn every
+    frame over the tiles (not in the board cache), so they show by shape.
+  - **Templates don't carry a material yet:** no floor uses one; acts
+    (D3) decide where materials enter runs. Levels only for now.
+  - **No LOGIC_VERSION bump:** paper rules are unchanged, and older codes
+    read as paper.
 - H3 health check (PR 87, 2026-12-01, Claude's choice (creative lead)):
   - **No test speed work:** the full suite is 67 s on 4 cores (74 s at H2
     with 120 fewer tests); the slowest test is the f4-relay proof (13 s).

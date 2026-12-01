@@ -44,15 +44,21 @@ export const PROGRESS_STEP = 1000;
 /**
  * Every action worth trying on this board, in a fixed order. Diagonal
  * creases only when `diagonal` (the floor's rules.diagonal), one-lane
- * folds only when `pocket` (rules.pocket).
+ * folds only when `pocket` (rules.pocket). With `scores` (card, X1: the
+ * floor's rules.scores) only scored lines fold, diagonals included unless
+ * `noDiagonal` (the Hint's straight-first pass).
  */
-export function candidateActions(board, { noFolds = false, diagonal = false, pocket = false } = {}) {
+export function candidateActions(board, {
+  noFolds = false, diagonal = false, pocket = false, scores = null, noDiagonal = false,
+} = {}) {
   const list = Object.keys(DIRS).map((dir) => ({ type: 'move', dir }));
   list.push({ type: 'wait' });
   if (noFolds) return list;
-  for (const axis of axesFor({ diagonal })) {
+  const scored = scores && new Set(scores);
+  for (const axis of axesFor({ diagonal: scored ? !noDiagonal : diagonal })) {
     const lines = AXES[axis].lineCount(board);
     for (let index = 1; index <= lines; index++) {
+      if (scored && !scored.has(`${axis}${index}`)) continue;
       for (const side of SIDES) list.push({ type: 'fold', fold: { axis, index, side } });
     }
   }
@@ -62,6 +68,7 @@ export function candidateActions(board, { noFolds = false, diagonal = false, poc
       const lines = AXES[axis].lineCount(board);
       for (let lane = 0; lane < pocketLanes(board, axis); lane++) {
         for (let index = 1; index <= lines; index++) {
+          if (scored && !scored.has(`${axis}${index}`)) continue;
           for (const side of SIDES) list.push({ type: 'fold', fold: { axis, index, side, pocket: lane } });
         }
       }
@@ -129,7 +136,8 @@ export function solve(start, options = {}) {
   } = { ...SOLVER_DEFAULTS, ...options };
   const diagonal = !noDiagonal && !!(start.rules && start.rules.diagonal);
   const pocket = !noPocket && !!(start.rules && start.rules.pocket);
-  const actions = candidateActions(start.board, { noFolds, diagonal, pocket });
+  const scores = (start.rules && start.rules.scores) || null;
+  const actions = candidateActions(start.board, { noFolds, diagonal, pocket, scores, noDiagonal });
   const fail = (explored, capped) => ({ solvable: false, actions: null, turns: null, folds: null, explored, capped });
   if (start.status === 'won') return { solvable: true, actions: [], turns: 0, folds: 0, explored: 0, capped: false };
   if (start.status !== 'playing') return fail(0, false);

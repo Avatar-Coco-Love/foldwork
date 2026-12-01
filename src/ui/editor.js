@@ -30,11 +30,13 @@ import {
 } from '../core/prove.js';
 import {
   EDITOR_TOOLS, toolDef, toolForKey, linkName, createEditor, commit, paintCell, setLink, undo, redo, canUndo, canRedo,
-  resizeLevel, setCharges, setSpirit, setTitle, previewBoard, LEVEL_SPIRITS,
+  resizeLevel, setCharges, setSpirit, setTitle, previewBoard, LEVEL_SPIRITS, setMaterial, toggleScore,
 } from '../core/editor.js';
 import {
   emptyLevel, lintLevel, encodeLevel, decodeLevel, checkLine, LEVEL_MIN, LEVEL_MAX, MAX_CHARGES, TITLE_MAX,
+  LEVEL_MATERIALS, materialOf, levelScores,
 } from '../core/level.js';
+import { materialDef, allScores } from '../core/materials.js';
 import { spiritDef } from '../core/spirits.js';
 import { drawCreature } from '../render/creatures.js';
 import { cellAtPoint, cellOrigin, HUD_METRICS } from '../render/layout.js';
@@ -135,7 +137,7 @@ export const editorScreen = {
         el('span', { class: 'bar-label', text: label }), value);
       return { btn, value, label };
     };
-    const sizeBtn = barButton('size', 'Size', () => openSize());
+    const sizeBtn = barButton('size', 'Board', () => openSize());
     const chargesBtn = barButton('charges', 'Charges', () => openCharges());
     const spiritBtn = barButton('spirit', 'Spirit', () => openSpirit());
     const testBtn = el('button', {
@@ -190,7 +192,7 @@ export const editorScreen = {
 
     function render() {
       const { level } = s.ed;
-      ctx.renderer.setScene({ board: previewBoard(level) });
+      ctx.renderer.setScene({ board: previewBoard(level), scores: levelScores(level) });
       if (document.activeElement !== titleField) titleField.value = level.title || '';
       undoBtn.disabled = !canUndo(s.ed);
       redoBtn.disabled = !canRedo(s.ed);
@@ -201,7 +203,8 @@ export const editorScreen = {
         label.textContent = shownLabel(tool.label) + link;
         btn.setAttribute('aria-label', `${tool.label}${link}`);
       }
-      sizeBtn.value.textContent = `${level.w}×${level.h}`;
+      const material = materialOf(level);
+      sizeBtn.value.textContent = `${material === 'paper' ? '' : `${materialDef(material).name} `}${level.w}×${level.h}`;
       chargesBtn.value.textContent = String(level.charges);
       spiritBtn.value.textContent = level.spirit ? spiritDef(level.spirit).name : 'None';
       for (const b of [sizeBtn, chargesBtn, spiritBtn]) b.btn.setAttribute('aria-label', `${b.label}: ${b.value.textContent}`);
@@ -557,12 +560,62 @@ export const editorScreen = {
       return el('div', { class: 'stepper' }, el('span', { class: 'stepper-label', text: label }), minus, value, plus);
     }
 
+    // Board: size, material (X1) and, for card, its scored lines.
     function openSize() {
       const lv = () => s.ed.level;
-      openSheet('Board size', el('div', { class: 'settings-groups' },
+      const materials = LEVEL_MATERIALS.map((id) => {
+        const def = materialDef(id);
+        const on = materialOf(lv()) === id;
+        return el('button', {
+          class: 'btn setting-row', type: 'button', 'aria-pressed': String(on), 'data-material': id,
+          onclick: () => {
+            update(commit(s.ed, setMaterial(lv(), id)));
+            openSize();
+          },
+        },
+        el('span', { class: 'setting-text' },
+          el('span', { class: 'setting-label', text: def.name }),
+          el('span', { class: 'setting-note', text: def.short })),
+        on ? el('span', { class: 'setting-value', text: 'Chosen' }) : null);
+      });
+      openSheet('Board', el('div', { class: 'settings-groups' },
         stepper('Width', () => lv().w, (n) => resizeLevel(lv(), n, lv().h), LEVEL_MIN, LEVEL_MAX),
         stepper('Height', () => lv().h, (n) => resizeLevel(lv(), lv().w, n), LEVEL_MIN, LEVEL_MAX),
-        el('p', { class: 'setting-note', text: 'Shrinking keeps the top-left cells. The player always stays on the board.' })));
+        el('p', { class: 'setting-note', text: 'Shrinking keeps the top-left cells. The player always stays on the board.' }),
+        el('section', { class: 'settings-group', 'aria-labelledby': 'board-material' },
+          el('h3', { class: 'settings-heading', id: 'board-material', text: 'Material' }), materials),
+        materialDef(materialOf(lv())).scored ? scoreSection() : null));
+    }
+
+    /** Card's scored lines: a toggle per line, grouped by direction. */
+    function scoreSection() {
+      const { w, h } = s.ed.level;
+      const groups = [
+        ['v', 'Up and down (|), from the left'],
+        ['h', 'Across (—), from the top'],
+        ['d', 'Diagonal (\\), from the bottom-left'],
+        ['a', 'Diagonal (/), from the top-left'],
+      ];
+      const names = { v: 'up-and-down', h: 'across', d: 'diagonal \\', a: 'diagonal /' };
+      const keys = allScores(w, h);
+      return el('section', { class: 'settings-group', 'aria-labelledby': 'board-scores' },
+        el('h3', { class: 'settings-heading', id: 'board-scores', text: 'Scored lines' }),
+        el('p', { class: 'setting-note', text: 'Card folds only along these lines (dashed on the board).' }),
+        groups.map(([axis, label]) => el('div', { class: 'score-row', role: 'group', 'aria-label': label },
+          el('span', { class: 'setting-note', text: label }),
+          el('div', { class: 'score-grid' }, keys.filter((k) => k[0] === axis).map((key) => {
+            const n = key.slice(1);
+            const btn = el('button', {
+              class: 'btn score-btn', type: 'button', 'data-score': key, 'aria-label': `Score ${names[axis]} line ${n}`,
+            }, n);
+            const sync = () => btn.setAttribute('aria-pressed', String(levelScores(s.ed.level).includes(key)));
+            btn.addEventListener('click', () => {
+              update(commit(s.ed, toggleScore(s.ed.level, key)));
+              sync();
+            });
+            sync();
+            return btn;
+          })))));
     }
 
     function openCharges() {

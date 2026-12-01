@@ -99,3 +99,22 @@ test('keyboard: R turns the crease through the unlocked axes; arrows push diagon
   assert.equal(stepCrease(b, a, 'ArrowUp', on).index, 3);
   assert.equal(stepCrease(b, { ...a, index: 7 }, 'ArrowRight', on).index, 7); // clamped
 });
+
+test('card (X1): drags snap to the nearest scored line; keys step score to score', async () => {
+  const { creaseFromDrag, defaultCrease, stepCrease } = await import('../src/ui/foldGesture.js');
+  const layout = { boardX: 0, boardY: 0, cellSize: 10, cols: 6, rows: 6 };
+  const scores = ['v1', 'v4', 'a5'];
+  // A drag from column 0 rightwards with its midpoint near line 2 snaps to v1.
+  const c = creaseFromDrag(layout, { x: 5, y: 25 }, { x: 35, y: 25 }, { scores });
+  assert.deepEqual(c, { axis: 'v', index: 1, side: 'before' });
+  // A 45° drag gives a diagonal when one is scored, though diagonals are locked.
+  const d = creaseFromDrag(layout, { x: 5, y: 5 }, { x: 45, y: 45 }, { scores });
+  assert.equal(d.axis, 'a');
+  assert.equal(d.index, 5);
+  const board = { w: 6, h: 6 };
+  const k = defaultCrease(board, { scores });
+  assert.deepEqual(k, { axis: 'v', index: 4, side: 'before' });
+  assert.equal(stepCrease(board, k, 'ArrowLeft', { scores }).index, 1);
+  assert.equal(stepCrease(board, { ...k, index: 1 }, 'ArrowLeft', { scores }).index, 1);
+  assert.equal(stepCrease(board, k, 'r', { scores }).axis, 'a');
+});

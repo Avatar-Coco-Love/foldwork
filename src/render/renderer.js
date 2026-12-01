@@ -35,7 +35,7 @@ export function createRenderer(canvas, { paletteId = DEFAULT_PALETTE_ID } = {}) 
     leftHanded: false,
     reserve: null, // portrait HUD room beyond its bars (layout.js)
     palette: getPalette(paletteId),
-    scene: null, // { board, preview?, hint?, creases?, traps?, compass? } — extended by later phases
+    scene: null, // { board, preview?, hint?, creases?, traps?, compass?, scores? } — extended by later phases
     fx: null, // fx player (render/fx.js): foldAnim, actor, shake
     layout: null,
     frameRequested: false,
@@ -141,7 +141,7 @@ export function createRenderer(canvas, { paletteId = DEFAULT_PALETTE_ID } = {}) 
 
 // Passes 1-2 (the board sheet and its tiles) are painted through the
 // static board cache (drawBoardCached), so draw() runs them from there.
-const PASSES = [drawBackground, drawBoardBase, drawTiles, drawTraps, drawCreaseMarks, drawSightLanes, drawSpawnMarks, drawTelegraph, drawFoldPreview, drawHintStep, drawFoldAnim, drawActor, drawFlash];
+const PASSES = [drawBackground, drawBoardBase, drawTiles, drawScoreMarks, drawTraps, drawCreaseMarks, drawSightLanes, drawSpawnMarks, drawTelegraph, drawFoldPreview, drawHintStep, drawFoldAnim, drawActor, drawFlash];
 
 function draw(r) {
   const { ctx } = r;
@@ -546,6 +546,48 @@ function drawTelegraph(r, ctx) {
 // [{ n, line, slot }] (line: preview.js creaseSegment; slot: how many
 // earlier marks share the line, so their badges sit side by side). Hidden
 // while a fold animates, since the paper is mid-air.
+// Card's scored lines (X1, scene.scores: score keys): dashed ink lines
+// with a small notch at each end, so they read by shape, not color. Under
+// everything that sits on the board (traps, previews, creatures' clips).
+function drawScoreMarks(r, ctx) {
+  const L = r.layout;
+  const scores = r.scene && r.scene.scores;
+  if (!L || !scores || !scores.length) return;
+  const board = { w: L.cols, h: L.rows };
+  const size = L.cellSize;
+  const dash = Math.max(3, size * 0.12);
+  ctx.save();
+  ctx.strokeStyle = r.palette.ink;
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = Math.max(1.5, Math.round(size * 0.045));
+  ctx.lineCap = 'butt';
+  ctx.setLineDash([dash, dash * 0.8]);
+  ctx.beginPath();
+  for (const key of scores) {
+    const seg = creaseSegment(board, { axis: key[0], index: Number(key.slice(1)) });
+    if (!seg) continue;
+    ctx.moveTo(L.boardX + seg.x0 * size, L.boardY + seg.y0 * size);
+    ctx.lineTo(L.boardX + seg.x1 * size, L.boardY + seg.y1 * size);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineWidth *= 1.6;
+  ctx.beginPath();
+  const notch = size * 0.12;
+  for (const key of scores) {
+    const seg = creaseSegment(board, { axis: key[0], index: Number(key.slice(1)) });
+    if (!seg) continue;
+    for (const [x, y] of [[seg.x0, seg.y0], [seg.x1, seg.y1]]) {
+      const cx = L.boardX + x * size;
+      const cy = L.boardY + y * size;
+      ctx.moveTo(cx - seg.nx * notch, cy - seg.ny * notch);
+      ctx.lineTo(cx + seg.nx * notch, cy + seg.ny * notch);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawCreaseMarks(r, ctx) {
   const L = r.layout;
   const marks = r.scene && r.scene.creases;

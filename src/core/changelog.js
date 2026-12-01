@@ -21,6 +21,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.9.0', date: '2026-12-01', pr: 88,
+    title: 'Foil and Card',
+    notes: [
+      'The level editor has materials: in Board, pick Paper, Foil or Card.',
+      'Foil keeps its creases: a folded flap can\'t be lifted back (Undo still works).',
+      'Card folds only along scored lines, drawn dashed on the board; you choose which lines are scored. A scored diagonal folds even without diagonal creases.',
+    ],
+  },
+  {
     version: '2.8.1', date: '2026-12-01', pr: 87,
     title: 'Health check',
     notes: [

@@ -136,6 +136,7 @@ import { createCreature, creatureDef, isHeavy, isFlyer, CREATURE_DEFS } from './
 import { actingEnemies, reachField, planEnemy, enemiesInReach, spawnSpot, fieldAt } from './enemies.js';
 import { isBoss, marksCode, fleeSpot, spawnsNow, enteredSpawnPhase, minionSpot, minionCount, phaseOf } from './boss.js';
 import { syncGates, tickPlates, isLocked, unlockLayer, keyMeetsLock, spendKey } from './environment.js';
+import { scoreAllows, scoredDiagonal } from './materials.js';
 
 export { DIRS };
 
@@ -183,13 +184,17 @@ export const SWAT_DAMAGE = 1;
  *               shots and the Crane's swat (Sharp Teeth twist, endless)
  *   noHints     the Hint button is off (Quiet Spirits twist; UI only)
  *   noLifts     a fold that would lift flaps back is refused ('no-lift';
- *               the Foil twist, endless, solver-checked per floor)
+ *               the Foil twist, endless, solver-checked per floor; the
+ *               foil material, core/materials.js)
+ *   scores      null, or the only creases that fold: score keys (card,
+ *               core/materials.js); others are refused ('not-scored'), and
+ *               a scored diagonal needs no rules.diagonal
  */
 export const DEFAULT_RULES = Object.freeze({
   undoDepth: 1, foldRefund: 0, wards: 0, foldGuard: false, freeLocks: 0, stackBump: 0, plateHold: 0,
   diagonal: false, waxCoat: false, pinDamage: 0, tapeTurns: 0, trapTurns: 0, echoFolds: 0, pocket: false,
   scout: false, compass: false, quickLifts: false, enemyDamage: 0, noHints: false, noLifts: false,
-  blotting: false, wetInk: 0,
+  blotting: false, wetInk: 0, scores: null,
 });
 
 /** Damage a Crease Trap spike deals. */
@@ -286,12 +291,13 @@ export function canTakeBack(state) {
  * Whether `fold` can be played now: the fold must be valid on the board, a
  * diagonal crease needs rules.diagonal, and a charge must be left. Returns
  * validateFold()'s result with any extra reasons ({ code: 'no-diagonal' },
- * { code: 'no-charges' }) folded in first.
+ * { code: 'no-charges' }, { code: 'not-scored' }: card) folded in first.
  */
 export function foldCheck(state, fold) {
   const check = validateFold(state.board, fold);
   const extra = [];
-  if (isDiagonal(fold) && !(state.rules && state.rules.diagonal)) extra.push({ code: 'no-diagonal' });
+  if (!scoreAllows(state.rules, fold)) extra.push({ code: 'not-scored' });
+  else if (isDiagonal(fold) && !(state.rules && state.rules.diagonal) && !scoredDiagonal(state.rules, fold)) extra.push({ code: 'no-diagonal' });
   if (isPocket(fold) && !(state.rules && state.rules.pocket)) extra.push({ code: 'no-pocket' });
   if (state.rules && state.rules.noLifts && check.lift) extra.push({ code: 'no-lift' });
   if (state.charges <= 0) extra.push({ code: 'no-charges' });

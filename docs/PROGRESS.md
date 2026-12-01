@@ -16,9 +16,10 @@ first; search it, don't read it whole).
 2.x content (D1) is done with 2.6.0; D2 (PR 84) planned what follows
 (docs/08-roadmap.md "After 2.x (D2)"). Releases are `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **X1 Materials engine** (2.9.0): docs/08-roadmap.md "After 2.x (D2)"
-   (Paper, Foil, Card as level data; level code v3; editor).
-2. **X2 Campaign chapter 5** "Card and Foil" (2.10.0).
+1. **X2 Campaign chapter 5** "Card and Foil" (2.10.0): six levels with
+   the campaign tool (`tools/puzzle-campaign.js` rows need `material` and
+   `scores`), docs/08-roadmap.md "After 2.x (D2)".
+2. **D3 Design round: acts** (where materials enter runs).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -68,22 +69,11 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] C4 Campaign chapter 4: c4-2 to c4-6 (2.7.0) (PR 85)
   - [x] F2 Second Moth template, floor 8 (2.8.0) (PR 86)
   - [x] H3 Health check (2.8.1) (PR 87)
-  - [ ] X1 Materials engine: Paper, Foil, Card; level code v3; editor (2.9.0)
+  - [x] X1 Materials engine: Paper, Foil, Card; level code v3; editor (2.9.0) (PR 88)
   - [ ] X2 Campaign chapter 5 "Card and Foil" (2.10.0)
   - [ ] D3 Design round: acts
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 85: C4 Campaign chapter 4 (2.7.0)
-- Chapter 4 "Paper Moths" is full: FALL AND RISE (one holed fold drops
-  the Mite, lifts the Moth), DRY WINGS (soak the Mite, pin the Moth over
-  the ink), PLAIN PAPER (time plain paper, not a hole, over the Moth),
-  LEFT BEHIND (a tacked thick corner lets their bank fold past it; the
-  tacked Mite stays), OVER AND OVER (2 folds: roll your bank over twice).
-  Found by hand plus a scratch generator (solver-checked); every par line
-  shows its idea's events. Earlier codes unchanged.
-- Tests: 24 campaign levels; chapter 4 full with ink, a tack and a key.
-  Decisions: OPEN-QUESTIONS "Chapter 4 details". Changelog 2.7.0.
 
 ### PR 86: F2 Second Moth template (2.8.0)
 - Template `f8-roll` (floor 8, 42 templates): two Moths come down the
@@ -104,3 +94,15 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - Docs: 03/04/05 and OPEN-QUESTIONS caught up with 2.x (a docs-vs-code
   audit's 24 findings); CLAUDE.md's version scheme and build-plan line.
   Decisions: OPEN-QUESTIONS "H3 health check". Changelog 2.8.1.
+
+### PR 88: X1 Materials engine (2.9.0)
+- `core/materials.js`: Paper, Foil (`noLifts`), Card (`rules.scores`:
+  only scored lines fold, `foldCheck` 'not-scored'; a scored diagonal
+  needs no diagonal unlock). Solver and Hint try only scored lines.
+- Levels: `material`, `scores`; level code version 3 (paper levels keep
+  their older codes); lint "score at least one" on card. Editor: Board
+  sheet (size, material, score toggles); `setMaterial`, `toggleScore`.
+- Play: dashed score marks (`scene.scores`), drags snap and keys step to
+  scored lines, Foil and Card hint cards and How to Play lines.
+- Tests `materials.test.js` (+ fold gesture). Decisions: OPEN-QUESTIONS
+  "Materials engine (X1)". Changelog 2.9.0.

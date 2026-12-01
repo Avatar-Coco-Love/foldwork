@@ -3,6 +3,7 @@ import { test } from './harness.js';
 import {
   emptyLevel, plainCell, lintLevel, levelSetup, encodeLevel, decodeLevel, checkLine, levelFromBuilt, cleanTitle,
   LEVEL_TILES, LEVEL_CREATURES, LEVEL_MAX, LINE_MAX, TITLE_MAX, TITLE_CHARS,
+  LEVEL_CODE_VERSION,
 } from '../src/core/level.js';
 import { FLOOR_TEMPLATES, buildFloor, baseVariant, RUNTIME_SOLVE } from '../src/core/floors.js';
 import { createFloorState } from '../src/core/turn.js';
@@ -185,8 +186,8 @@ test('level: bad codes are refused whole', () => {
 
 test('level: newer codes say so; out-of-range fields read as data', async () => {
   const { fieldsToCode } = await import('../src/core/codeBits.js');
-  // version 3 (newer than this game), or a newer LOGIC_VERSION.
-  assert.equal(decodeLevel(fieldsToCode([[3, 4], [0, 60]], 'FL')).reason, 'version');
+  // A code version newer than this game's, or a newer LOGIC_VERSION.
+  assert.equal(decodeLevel(fieldsToCode([[LEVEL_CODE_VERSION + 1, 4], [0, 60]], 'FL')).reason, 'version');
   const plain = (fields) => fieldsToCode([[1, 4], ...fields], 'FL');
   const header = (logic, charges = 3) => [[logic, 6], [0, 2], [0, 2], [charges, 4], [0, 3], [0, 5]];
   const cells = (special) => [...special, ...Array(16 - special.length / 5).fill([0, 1])];
