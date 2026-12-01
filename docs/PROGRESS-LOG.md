@@ -4,6 +4,22 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 76: H2 health check after 2.0 (2.0.1)
+- The floor screen moved out of `ui/screens.js` (2101 → 946 lines) into
+  `ui/floorScreen.js` (with `floorSetup`, the dev floors and `runPanel`);
+  `screens.js` exports the panels it shares (`settingsPanel`,
+  `saveCodePanel`, `challengePanel`, `cleanText`). `sw.js` SHELL lists
+  the new file. Unused imports dropped from both.
+- Docs: `PROGRESS.md` checklist collapsed to one line per done phase (the
+  full one is the last section of `PROGRESS-LOG.md`); `CONVENTIONS.md`
+  grouped under headings (no rule dropped); roadmap marks Stage 2 shipped.
+- Checks: layout audit 968/968 clean (every 2.0 screen included); an
+  accessibility probe of Puzzles, editor, puzzle and Puzzle of the Day
+  floors found every control named (editor tool canvases are
+  `aria-hidden` beside their labels). Full suite 784 passed in 74 s on 4
+  cores (slowest: `f4-relay` proof 12 s): no speed work needed.
+  Changelog 2.0.1.
+
 ### PR 75: L5 Puzzle of the Day (2.0.0)
 - `core/potd.js` (pure): the pool is every floor 1-8 template variant a
   level can hold × every spirit with a par in `core/parTable.js`

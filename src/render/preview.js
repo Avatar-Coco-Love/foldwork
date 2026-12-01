@@ -15,6 +15,7 @@ export const CELL = Object.freeze({
   OVERFLOW: 3, // receives a stack and exceeds max stack
   CLIPPED: 4, // on the folding side but mirrors off-board; stays put
   HEAVY: 5, // receives a stack but holds a creature too heavy to pin
+  HELD: 6, // on the folding side but a tack holds its whole stack; stays put
 });
 
 /** What a landing does to the creature it covers (core/turn.js coverEffect). */
@@ -55,6 +56,10 @@ export function buildFoldPreview(board, fold) {
     if (check.lift && !m.count) continue; // no flap here: the cell stays
     if (m.clipped) {
       state[from] = CELL.CLIPPED;
+      continue;
+    }
+    if (!m.count && m.held) {
+      state[from] = CELL.HELD; // a tack keeps it all (core/fold.js heldCount)
       continue;
     }
     state[from] = CELL.LEAVING;

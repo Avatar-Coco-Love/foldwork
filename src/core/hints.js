@@ -145,6 +145,11 @@ export const HINTS = Object.freeze({
     text: 'Stepping onto ink costs 1 HP. Plain paper folded onto ink soaks it up and stays ink; a wall, plate or other tile covers it. Enemies never walk onto ink, but a fold can put them there.',
     on: 'start',
   },
+  'tack': {
+    title: 'Tack',
+    text: 'A tack pins its paper to the table: no fold or lift moves it, or anything under it. Whatever stands on it stays put while the rest folds. Paper folded on top of a tack can still move.',
+    on: 'start',
+  },
 });
 
 export function hintDef(id) {

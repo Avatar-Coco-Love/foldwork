@@ -19,6 +19,7 @@ Status: draft based on decisions made so far. Items marked **[OPEN]** await desi
 | Gate | Blocks movement unless a plate with the same link is pressed. Updates in the environment step; can't close on a creature. |
 | Exit | Reaching it ends the floor. May be locked behind a door or plate. |
 | Ink (2.1) | Walkable; stepping onto it, or being on paper that soaks it up, costs 1 HP. Plain floor folded onto ink soaks it up and stays ink; any other tile covers it. Enemies never walk onto it. |
+| Tack (2.2) | Walkable, otherwise plain floor. Holds its layer and every layer under it on its cell in every fold and lift; layers above it move as usual, and paper folded onto it can move again later. A creature or key on an uncovered tack stays put. |
 
 Later: Tack tile (2.x, designed in D1: `08-roadmap.md` "2.x content (D1)"; it replaces the old mirror-tile idea).
 

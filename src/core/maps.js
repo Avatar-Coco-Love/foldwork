@@ -9,7 +9,7 @@
 //   W  Paper Wasp (on floor)        B  Card Brute (on floor)
 //   C  Creaseling (on floor)    J  Lockjaw (on floor)
 //   S  Spore Bloom (on floor)      G  Great Crane (on floor)
-//   i  ink
+//   i  ink                          h  tack (holds its sheet)
 //   ?  enemy anchor (on floor): a spot a floor template may place an enemy
 //
 // parseMap(rows, { under }) → { board, player, enemies, anchors }, ready
@@ -33,6 +33,7 @@ export const MAP_LEGEND = Object.freeze({
   L: { tile: TILE.LOCK },
   E: { tile: TILE.EXIT },
   i: { tile: TILE.INK },
+  h: { tile: TILE.TACK },
   k: { tile: TILE.FLOOR, item: ITEM.KEY },
   '@': { tile: TILE.FLOOR, player: true },
   m: { tile: TILE.FLOOR, enemy: 'mite' },
