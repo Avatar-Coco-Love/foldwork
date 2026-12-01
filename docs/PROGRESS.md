@@ -16,10 +16,8 @@ first; search it, don't read it whole).
 2.x content (D1) is done with 2.6.0; D2 (PR 84) planned what follows
 (docs/08-roadmap.md "After 2.x (D2)"). Releases are `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **C4 Campaign chapter 4** (2.7.0): c4-2 to c4-6, appended in
-   `tools/puzzle-campaign.js`.
-2. **F2 Second Moth template** on floor 8 (2.8.0).
-3. **H3 Health check**, then **X1 Materials engine**.
+1. **F2 Second Moth template** on floor 8 (2.8.0).
+2. **H3 Health check**, then **X1 Materials engine**.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -66,7 +64,7 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] M1 Paper Moth, level code version with 4-bit creatures (2.6.0) (PR 83)
 - [ ] **After 2.x** (D2; docs/08-roadmap.md "After 2.x (D2)")
   - [x] D2 Design round (PR 84)
-  - [ ] C4 Campaign chapter 4: c4-2 to c4-6 (2.7.0)
+  - [x] C4 Campaign chapter 4: c4-2 to c4-6 (2.7.0) (PR 85)
   - [ ] F2 Second Moth template, floor 8 (2.8.0)
   - [ ] H3 Health check (tests' run time, the solver, docs)
   - [ ] X1 Materials engine: Paper, Foil, Card; level code v3; editor (2.9.0)
@@ -74,18 +72,6 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [ ] D3 Design round: acts
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 82: P1 Puzzle of the Day streak (2.5.0)
-- `core/potdStreak.js` (pure; `core/meta.js` reads it without the par
-  table): `meta.potd = { last, run, best, days }`, `recordPotdDay`,
-  `potdStreak`, `pastDays`. main.js `ctx.recordPotdDay`; the floor
-  screen counts a win when the puzzle opened on its own UTC day.
-- Title row note adds the streak; Puzzles shows streak and best under
-  Today, and "Puzzle of the Day: last 7 days" after the chapters (each
-  playable for stars; row ids `potdRowId`). Stats & History: a Puzzle of
-  the Day section. Win panel: the streak, and "Your best yet!".
-- Tests `potdStreak.test.js` (5). Decisions: OPEN-QUESTIONS "Puzzle of
-  the Day streak". Changelog 2.5.0.
 
 ### PR 83: M1 Paper Moth (2.6.0)
 - Creature `moth` (def flag `fly`, `isFlyer`): own reach field
@@ -108,3 +94,14 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   dropped (no rule), Silk parked for Stage 4. Chunks X1 (engine, level
   code v3, editor) and X2 (chapter 5); acts get their own round (D3).
   Decisions: OPEN-QUESTIONS "After 2.x direction (D2)". Changelog 2.6.1.
+
+### PR 85: C4 Campaign chapter 4 (2.7.0)
+- Chapter 4 "Paper Moths" is full: FALL AND RISE (one holed fold drops
+  the Mite, lifts the Moth), DRY WINGS (soak the Mite, pin the Moth over
+  the ink), PLAIN PAPER (time plain paper, not a hole, over the Moth),
+  LEFT BEHIND (a tacked thick corner lets their bank fold past it; the
+  tacked Mite stays), OVER AND OVER (2 folds: roll your bank over twice).
+  Found by hand plus a scratch generator (solver-checked); every par line
+  shows its idea's events. Earlier codes unchanged.
+- Tests: 24 campaign levels; chapter 4 full with ink, a tack and a key.
+  Decisions: OPEN-QUESTIONS "Chapter 4 details". Changelog 2.7.0.

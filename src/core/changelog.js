@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.7.0', date: '2026-12-01', pr: 85,
+    title: 'Paper Moths chapter',
+    notes: [
+      'The Paper Moths chapter in Puzzles is complete: five new levels after In Mid-Air, from Fall and Rise to Over and Over.',
+      'They mix Moths with holes, ink, tacks and a key. A hole folded onto a Moth only lifts it; plain paper pins it.',
+    ],
+  },
+  {
     version: '2.6.1', date: '2026-12-01', pr: 84,
     title: 'Planning what comes next',
     notes: [

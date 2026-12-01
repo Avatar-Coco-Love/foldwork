@@ -4,6 +4,18 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 82: P1 Puzzle of the Day streak (2.5.0)
+- `core/potdStreak.js` (pure; `core/meta.js` reads it without the par
+  table): `meta.potd = { last, run, best, days }`, `recordPotdDay`,
+  `potdStreak`, `pastDays`. main.js `ctx.recordPotdDay`; the floor
+  screen counts a win when the puzzle opened on its own UTC day.
+- Title row note adds the streak; Puzzles shows streak and best under
+  Today, and "Puzzle of the Day: last 7 days" after the chapters (each
+  playable for stars; row ids `potdRowId`). Stats & History: a Puzzle of
+  the Day section. Win panel: the streak, and "Your best yet!".
+- Tests `potdStreak.test.js` (5). Decisions: OPEN-QUESTIONS "Puzzle of
+  the Day streak". Changelog 2.5.0.
+
 ### PR 81: F1 Ink and tack floors, ink relics (2.4.0)
 - Templates `f5-blot` (fold a Wasp and a Mite onto the ink below them),
   `f6-tacked` (a tacked strip lets the crossing fold go around the

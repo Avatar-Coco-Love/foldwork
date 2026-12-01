@@ -468,7 +468,8 @@ start Stage 3 with **materials as level data**, puzzle-first, and only
 then design acts.
 
 **Finish 2.x:**
-- **C4 Campaign chapter 4** (2.7.0): chapter 4 "Paper Moths" gets its
+- **C4 Campaign chapter 4** (2.7.0; built in PR 85, OPEN-QUESTIONS
+  "Chapter 4 details"): chapter 4 "Paper Moths" gets its
   other five levels (c4-2 to c4-6): a moth over ink (it isn't hurt;
   paper folded under it still soaks), a void folded onto a moth (it
   rises, not falls), a moth and a Mite side by side (the drop that

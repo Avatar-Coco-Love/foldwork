@@ -21,9 +21,11 @@
 // Chapter 3, ink and tacks (2.3, C3): folding the exit over ink, soaking
 // a Mite, riding a plate over ink, a Mite left behind on its tack, a
 // tacked key the lock has to visit, and a finale with both.
-// Chapter 4, Paper Moths (2.6, M1; a chapter that grows as 2.x content
-// lands, so it may hold fewer than 6 for now): pinning Moths in mid-air
-// as they fly over the void.
+// Chapter 4, Paper Moths (2.6, M1; filled in 2.7, C4): pinning Moths in
+// mid-air as they fly over the void, a holed bank that drops a Mite but
+// only lifts a Moth, soaking a Mite while the Moth flies over the ink,
+// timing plain paper (not a hole) over a Moth, a tacked Mite left behind
+// while the Moth is pinned, and a finale that rolls the bank over twice.
 
 export const CAMPAIGN = Object.freeze([
   { id: 'c1-1', chapter: 1, code: 'FL-25A8-5191-2J9S-0MWB-1J40-0884-4221-10GG-0202-0N90-AB' }, // FIRST FOLD: 1f 2t
@@ -45,4 +47,9 @@ export const CAMPAIGN = Object.freeze([
   { id: 'c3-5', chapter: 3, code: 'FL-25A8-54R0-4A20-WGM4-CC45-22H1-10GG-C452-2H11-0GGC-G562-G110-K4C4-5011-0809-101K-2GRA-3MT8' }, // TACKED KEY: 2f 6t
   { id: 'c3-6', chapter: 3, code: 'FL-25C8-4HSR-P3J1-814K-8G40-8GG8-84P2-2110-JR9C-4P2B-15G0-9G0G-0G21-A5AE-XN8' }, // HOLD FAST: 2f 4t
   { id: 'c4-1', chapter: 4, code: 'FL-45P4-521P-8C40-WM08-8WG3-00R0-601G-0C03-00R0-60HG-0C13-00R0-601G-0C03-00R0-4411-0882-20GG-4411-0882-20GG-4411-000G-0879-5AP0-03G' }, // IN MID-AIR: 1f 7t
+  { id: 'c4-2', chapter: 4, code: 'FL-45Y4-6H80-PBJ0-1M74-8J28-9GGC-4310-H062-1GGC-4101-1044-4110-8822-0GG4-4110-8822-0GG4-4110-8822-0000-GG20-1880-2N90-S4' }, // FALL AND RISE: 1f 2t
+  { id: 'c4-3', chapter: 4, code: 'FL-45Y4-4GT5-H4B2-1MCJ-2401-0110-44P1-5G9C-2B0J-R4P1-5G9C-2B0J-R4P1-5G9C-2B0J-R4P1-5G9C-2B0J-R4P0-0040-2595-AC13-R' }, // DRY WINGS: 1f 5t
+  { id: 'c4-4', chapter: 4, code: 'FL-45Y4-5KSC-086S-1W0F-24E8-1G0C-0300-R060-1G0C-0300-R260-1G0C-0300-R060-1G0C-0300-R060-1108-8220-GG44-1108-8220-GG44-1108-8220-GG22-0881-100G-083M-JNB0-16M' }, // PLAIN PAPER: 1f 7t
+  { id: 'c4-5', chapter: 4, code: 'FL-45Y4-5JRG-AKJ0-8GE8-6GRH-00V0-1614-0GGG-4411-0882-20GG-4411-0882-20GG-4411-0882-20GG-4411-0882-20GG-000G-08N4-N9GR-N' }, // LEFT BEHIND: 1f 5t
+  { id: 'c4-6', chapter: 4, code: 'FL-45C8-6KJM-8HJ0-1M74-758H-3GGC-4340-R840-HGGC-4330-R830-0R03-0088-220G-G441-1042-0G40-8420-14GJ-6NEN-403F-8' }, // OVER AND OVER: 2f 9t
 ].map(Object.freeze));

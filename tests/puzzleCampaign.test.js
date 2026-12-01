@@ -16,7 +16,7 @@ const read = (entry) => {
 const enemies = (level) => level.cells.filter((c) => c.creature && c.creature !== 'player').length;
 
 test('campaign: 6 per chapter (the newest may still be filling), in order, unique ids and titles', () => {
-  assert.equal(CAMPAIGN.length, 19);
+  assert.equal(CAMPAIGN.length, 24);
   assert.equal(new Set(CAMPAIGN.map((e) => e.id)).size, CAMPAIGN.length);
   const chapters = [...new Set(CAMPAIGN.map((e) => e.chapter))];
   assert.deepEqual(chapters, chapters.map((_, i) => i + 1), 'chapters 1, 2, ... in order');
@@ -46,6 +46,15 @@ test('campaign: every chapter 3 level has ink or a tack, and the chapter has bot
 
 test('campaign: every chapter 4 level has a Paper Moth', () => {
   for (const entry of CAMPAIGN.filter((e) => e.chapter === 4)) assert.ok(read(entry).cells.some((c) => c.creature === 'moth'), entry.id);
+});
+
+test('campaign: chapter 4 is full, with ink, a tack and a key among its levels', () => {
+  const ch4 = CAMPAIGN.filter((e) => e.chapter === 4).map(read);
+  assert.equal(ch4.length, 6);
+  const cells = ch4.flatMap((level) => level.cells);
+  assert.ok(cells.some((c) => c.tile === 'ink'), 'ink');
+  assert.ok(cells.some((c) => c.tile === 'tack'), 'a tack');
+  assert.ok(cells.some((c) => c.key), 'a key');
 });
 
 for (const entry of CAMPAIGN) {

@@ -222,7 +222,7 @@ working. Read this at the start of every conversation (after
   `tools/puzzle-campaign.js` (`on` rows put a tile under a creature or
   key). Replacing a level is fine: `isOpen` keeps a cleared level open.
   The newest chapter may hold fewer than six while it fills (chapter 4,
-  Paper Moths, from 2.6); new levels are appended to it.
+  Paper Moths, did in 2.6; full in 2.7); new levels are appended to it.
 - Tile hints → `TILE_HINTS` (`core/hints.js`): a level (any source) shows
   the hint for each listed tile on its board (`boardHints`). A new tile
   with a How to Play card goes there too.
