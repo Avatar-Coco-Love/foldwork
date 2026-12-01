@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.4.0', date: '2026-12-01', pr: 81,
+    title: 'Ink and tacks in the dungeon',
+    notes: [
+      'Four new floors bring ink and tacks into runs: a blot on floor 5, a tacked strip on floor 6, an ink row with one gap on floor 7, and a tacked raft on floor 8.',
+      'Two new relics in the unlocks shop: Blotting Paper (ink never hurts you) and Wet Ink (an enemy hurt by ink takes 1 more damage).',
+    ],
+  },
+  {
     version: '2.3.0', date: '2026-12-01', pr: 80,
     title: 'Chapter 3: Ink and tacks',
     notes: [

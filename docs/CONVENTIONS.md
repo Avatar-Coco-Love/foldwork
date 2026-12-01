@@ -47,6 +47,10 @@ working. Read this at the start of every conversation (after
   so everything downstream (preview, animation, solver, boss folds)
   follows. The preview's `CELL.HELD` is a folding-side cell whose whole
   stack is held. Map letter and editor key `h` (`t` is Test play).
+- Ink and tack floors (F1) → floor `needs` may list `tack` (`NEEDS.tack`:
+  tacks as plain floor can't win). There is no `ink` need (a soak always
+  competes with a pin): an ink floor's TIP_LINES entry asserts the soak.
+  Ink relic fields `blotting` / `wetInk` are read only in `inkHit`.
 
 ## Creatures, enemies, bosses
 
@@ -79,7 +83,7 @@ working. Read this at the start of every conversation (after
   teaches in `needs` (add a check to `NEEDS` for a new tool). Use thick
   (3-high) stacks to stop folds from bypassing the lesson.
 - Floor `needs` ids: `fold`, `key`, `plate`, `pin` (pin/strand/drop is
-  the only clean way). Designing a template: sketch it, then run
+  the only clean way), `tack` (F1). Designing a template: sketch it, then run
   `checkFloor` and a 1 HP `solve` on each variant before adding it.
 - `needs` are proven with diagonal creases (9g; `needHolds` →
   `cannotWin`), first on the enemy-free relaxed floors (`relaxedFloors`:

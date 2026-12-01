@@ -431,7 +431,7 @@ replaced with a Creaseling level (steer its slide with the crease).
 Stars are keyed by the level, so the old 2-3's stars stay in meta but
 no longer count; the new 2-3 opens as 2-2 does.
 
-**Roguelike floors and relics** (F1): four new templates, one each on
+**Roguelike floors and relics** (F1; built in PR 81, OPEN-QUESTIONS "F1 details"): four new templates, one each on
 floors 5-8 (ink on 5 and 7, tacks on 6 and 8), proven like every
 template (`needs`, fair openings, tip lines), then the twist and par
 tables re-run. Two relics, both of which only help (so no floor proof

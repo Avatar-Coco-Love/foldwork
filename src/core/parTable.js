@@ -112,6 +112,12 @@ export const PAR_TABLE = Object.freeze({
     'id//': { fox: [2, 10], frog: [2, 10], turtle: [2, 10], crab: [2, 10], heron: [2, 10] },
     'flipH//': { fox: [2, 10], frog: [2, 10], turtle: [2, 10], crab: [2, 10], heron: [2, 10] },
   },
+  'f5-blot': {
+    'id//0': { fox: [1, 6], frog: [1, 3], turtle: [1, 6], crab: [1, 6], heron: [1, 6] },
+    'id//1': { fox: [1, 6], frog: [1, 3], turtle: [1, 6], crab: [1, 6], heron: [1, 6] },
+    'flipH//0': { fox: [1, 6], frog: [1, 3], turtle: [1, 6], crab: [1, 6], heron: [1, 6] },
+    'flipH//1': { fox: [1, 6], frog: [1, 3], turtle: [1, 6], crab: [1, 6], heron: [1, 6] },
+  },
   'f6-drop': {
     'id//0': { fox: [3, 7], frog: [1, 10], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
     'id//1': { fox: [3, 7], frog: [1, 10], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
@@ -130,6 +136,12 @@ export const PAR_TABLE = Object.freeze({
     'flipH//0': { fox: [2, 7], frog: [2, 5], turtle: [2, 7], crab: [2, 7], heron: [2, 7] },
     'flipH//1': { fox: [2, 7], frog: [2, 5], turtle: [2, 7], crab: [2, 7], heron: [2, 7] },
   },
+  'f6-tacked': {
+    'id//0': { fox: [1, 10], frog: [1, 10], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
+    'id//1': { fox: [1, 10], frog: [1, 10], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
+    'flipH//0': { fox: [1, 10], frog: [1, 10], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
+    'flipH//1': { fox: [1, 10], frog: [1, 10], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
+  },
   'f7-pocket': {
     'id//': { fox: [3, 9], frog: [2, 5], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
     'flipH//': { fox: [3, 9], frog: [2, 5], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
@@ -145,6 +157,10 @@ export const PAR_TABLE = Object.freeze({
   'f7-orchard': {
     'id//': { fox: [1, 7], frog: [2, 5], turtle: [1, 7], crab: [1, 7], heron: [1, 7] },
     'flipH//': { fox: [1, 7], frog: [2, 5], turtle: [1, 7], crab: [1, 7], heron: [1, 7] },
+  },
+  'f7-inkwell': {
+    'id//': { fox: [3, 9], frog: [2, 5], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
+    'flipH//': { fox: [3, 9], frog: [2, 5], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
   },
   'f8-crossing': {
     'id//': { fox: [2, 14], frog: [1, 13], turtle: [2, 14], crab: [2, 14], heron: [2, 14] },
@@ -163,5 +179,11 @@ export const PAR_TABLE = Object.freeze({
   'f8-paperweight': {
     'id//': { fox: [2, 12], frog: [1, 10], turtle: [2, 12], crab: [2, 12], heron: [2, 12] },
     'flipH//': { fox: [2, 12], frog: [1, 10], turtle: [2, 12], crab: [2, 12], heron: [2, 12] },
+  },
+  'f8-raft': {
+    'id//0': { fox: [1, 14], frog: [1, 14], turtle: [1, 14], crab: [1, 14], heron: [1, 14] },
+    'id//1': { fox: [1, 14], frog: [1, 14], turtle: [1, 14], crab: [1, 14], heron: [1, 14] },
+    'flipH//0': { fox: [1, 14], frog: [1, 14], turtle: [1, 14], crab: [1, 14], heron: [1, 14] },
+    'flipH//1': { fox: [1, 14], frog: [1, 14], turtle: [1, 14], crab: [1, 14], heron: [1, 14] },
   },
 });

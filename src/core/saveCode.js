@@ -71,7 +71,7 @@ export const CODE_RELICS = Object.freeze([
   'paper-heart', 'laminate', 'soft-landing', 'folded-shield', 'mender', 'wax-coat',
   'master-key', 'paper-cut', 'heavy-stamp', 'origami-luck',
   'sharp-edge', 'echo-fold', 'crease-trap', 'pocket-fold', 'sticky-tape', 'scouts-eye', 'lucky-scrap',
-  'compass', 'rewind-charm',
+  'compass', 'rewind-charm', 'blotting-paper', 'wet-ink',
 ]);
 
 /** Code order for endless twists (core/twists.js). Append only. */

@@ -285,6 +285,25 @@ export const RELIC_DEFS = Object.freeze({
     glyph: '⊕',
     hooks: { rules: (rules) => ({ ...rules, compass: true }) },
   },
+  // 2.4 (F1): ink relics. Both only help, so no floor proof can break.
+  'blotting-paper': {
+    id: 'blotting-paper',
+    name: 'Blotting Paper',
+    text: 'Ink never hurts you.',
+    group: 'defense',
+    rarity: 'common',
+    glyph: '◌',
+    hooks: { rules: (rules) => ({ ...rules, blotting: true }) },
+  },
+  'wet-ink': {
+    id: 'wet-ink',
+    name: 'Wet Ink',
+    text: 'An enemy hurt by ink takes 1 more damage.',
+    group: 'utility',
+    rarity: 'uncommon',
+    glyph: '◐',
+    hooks: { rules: atLeast('wetInk', 1) },
+  },
   'rewind-charm': {
     id: 'rewind-charm',
     name: 'Rewind Charm',

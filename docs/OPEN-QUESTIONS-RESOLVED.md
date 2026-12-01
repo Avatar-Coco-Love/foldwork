@@ -4,6 +4,34 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- F1 details (F1, PR 81, 2026-12-01, Claude's choice (creative lead)):
+  settled while building it.
+  - **Four floors:** `f5-blot` (one fold drops a Wasp and a Mite onto
+    the ink below them), `f6-tacked` (the lock, exit and walls are thick
+    card; a tacked strip holds the cells that would land on them, so the
+    crossing fold goes ahead), `f7-inkwell` (an ink row with one gap:
+    line up and ride into it; a Bloom's Mite riding along soaks),
+    `f8-raft` (f6's strip plus a plate you ride over to a thick gate).
+    f8 reuses f6's idea on purpose: floor 8 is "everything at once".
+  - **`tack` is a need, `ink` isn't:** with every tack plain floor, f6
+    and f8 can't be won (proven with diagonals and as each spirit). An
+    `ink` need (ink as floor, 1 HP) never held: wherever a fold can soak
+    an enemy, another fold can pin it. The ink floors' tip lines assert
+    the soak kills instead, and f7's clean line is the one into the gap.
+  - **Tacks only as bare tiles in templates:** `parseMap` can't put a
+    creature or key on a tack (the top layer is floor), so templates use
+    tacks the way f6/f8 do; a creature on a tack stays a level-editor
+    thing.
+  - **Corner voids** on f6/f8's far row stop a diagonal crease from
+    bridging the gap without the tacks (the Frog found that line).
+  - **Relics:** Blotting Paper (common, defense) and Wet Ink (uncommon,
+    utility) are shop relics, not starters, so no existing run's offers
+    change until a player buys one. Blotting Paper still emits the `ink`
+    event (`blotted: true`) with no damage.
+  - **Found how:** by hand with the solver, helped by a scratch mutation
+    search over sketches (kept when the clean line soaks an enemy or the
+    tack need holds, and every proof passes), then tidied by hand.
+
 - Chapter 3 details (C3, PR 80, 2026-12-01, Claude's choice (creative
   lead)): settled while building it.
   - **Levels:** FIRST BLOT (fold the exit over three rows of ink),

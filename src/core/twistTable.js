@@ -120,6 +120,12 @@ export const TWIST_TABLE = Object.freeze({
     'id//': {s:[0,0],f:1,b:[0,0]},
     'flipH//': {s:[5,0],f:1,b:[5,0]},
   },
+  'f5-blot': {
+    'id//0': {s:[5,1],f:1,b:[5,1]},
+    'id//1': {s:[0,1],f:1,b:[0,1]},
+    'flipH//0': {s:[5,1],f:1,b:[5,1]},
+    'flipH//1': {s:[0,1],f:1,b:[0,1]},
+  },
   'f6-drop': {
     'id//0': {s:[6,2],f:1,b:[6,2]},
     'id//1': {s:[0,2],f:1,b:[0,2]},
@@ -144,6 +150,12 @@ export const TWIST_TABLE = Object.freeze({
     'flipH//0': {s:[5,2],f:1,b:[5,2]},
     'flipH//1': {s:[1,2],f:1,b:[1,2]},
   },
+  'f6-tacked': {
+    'id//0': {s:[5,1],f:1,b:[5,1]},
+    'id//1': {s:[1,1],f:1,b:[1,1]},
+    'flipH//0': {s:[5,1],f:1,b:[5,1]},
+    'flipH//1': {s:[1,1],f:1,b:[1,1]},
+  },
   'f7-pocket': {
     'id//': {s:[0,2],f:1,b:[0,2]},
     'flipH//': {s:[6,2],f:1,b:[6,2]},
@@ -159,6 +171,10 @@ export const TWIST_TABLE = Object.freeze({
   'f7-orchard': {
     'id//': {s:[6,0],f:1,b:[6,0]},
     'flipH//': {s:[0,0],f:1,b:[0,0]},
+  },
+  'f7-inkwell': {
+    'id//': {s:[2,0],f:1,b:[2,0]},
+    'flipH//': {s:[4,0],f:1,b:[4,0]},
   },
   'f8-crossing': {
     'id//': {s:[5,1],f:1,b:[5,1]},
@@ -177,6 +193,12 @@ export const TWIST_TABLE = Object.freeze({
   'f8-paperweight': {
     'id//': {s:[0,2],f:1,b:[0,2]},
     'flipH//': {s:[0,2],f:1,b:[0,2]},
+  },
+  'f8-raft': {
+    'id//0': {s:[5,1],f:1,b:[5,1]},
+    'id//1': {s:[1,1],f:1,b:[1,1]},
+    'flipH//0': {s:[5,1],f:1,b:[5,1]},
+    'flipH//1': {s:[1,1],f:1,b:[1,1]},
   },
   'f9-crane': {
     'id//': {s:[0,0],f:0,b:null},

@@ -26,11 +26,11 @@ const pos = (s, id) => {
 const PIN_MAP = ['. . m', '. . .', '@ . .'];
 const PIN_FOLD = { axis: 'v', index: 2, side: 'before' };
 
-test('7c relics: 24 in all, rarities 12/8/4, 12 starters, every id has a code', () => {
+test('relics: 26 in all (7c\'s 24 + F1\'s two), rarities 13/9/4, 12 starters, every id has a code', () => {
   const defs = Object.values(RELIC_DEFS);
-  assert.equal(defs.length, 24);
+  assert.equal(defs.length, 26);
   const count = (r) => defs.filter((d) => d.rarity === r).length;
-  assert.deepEqual([count('common'), count('uncommon'), count('rare')], [12, 8, 4]);
+  assert.deepEqual([count('common'), count('uncommon'), count('rare')], [13, 9, 4]);
   assert.equal(defs.filter((d) => d.unlock === 'starter').length, 12);
   assert.equal(RELIC_DEFS['sharp-edge'].unlock, 'starter');
   assert.equal(RELIC_DEFS.compass.unlock, 'starter');

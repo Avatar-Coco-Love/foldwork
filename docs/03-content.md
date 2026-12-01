@@ -58,7 +58,7 @@ A giant paper crane that refolds the arena itself. The player must out-fold it.
 - Fox is available from the start; Frog and Turtle unlock early using paper scraps (cheap).
 - Crab (60 scraps) and Heron (80) are the two new spirits (S0, OPEN-QUESTIONS "New spirits"); Rabbit (free first step) and Koi (Scout's Eye) stay ideas.
 
-## Relics (24)
+## Relics (26)
 **Fold relics (10)**
 1. Extra Crease: +1 fold charge per floor.
 2. Diagonal Crease: diagonal creases unlocked.
@@ -71,15 +71,16 @@ A giant paper crane that refolds the arena itself. The player must out-fold it.
 9. Spring Crease: free undo works on the last 2 folds.
 10. Sticky Tape: pinned enemies stay pinned 2 extra turns after unfolding.
 
-**Defense relics (6)**
+**Defense relics (7)**
 11. Paper Heart: +1 max HP and heal 1.
 12. Laminate: ignore the first hit each floor.
 13. Soft Landing: once per run, survive a fall into a void (return to previous tile, take 1 damage).
 14. Folded Shield: after a fold, the next hit this turn cycle is negated.
 15. Mender: heal 1 HP after every 2 floors.
 16. Wax Coat: ranged attacks (Wasp) deal no damage to you.
+- Blotting Paper (2.4, F1): ink never hurts you (common).
 
-**Utility relics (8)**
+**Utility relics (9)**
 17. Scout's Eye: after previewing a fold, enemy next moves are shown.
 18. Master Key: the first lock on each floor opens automatically.
 19. Lucky Scrap: +50% paper scraps at the end of a run.
@@ -88,9 +89,10 @@ A giant paper crane that refolds the arena itself. The player must out-fold it.
 22. Rewind Charm: once per run, undo one full turn.
 23. Heavy Stamp: a pressure plate you step off stays triggered for 3 turns.
 24. Origami Luck: relic choices show 4 options instead of 3.
+- Wet Ink (2.4, F1): an enemy hurt by ink takes 1 more damage (uncommon).
 
-- Rarity: common/uncommon/rare (12/8/4). Rarity affects offer weights, not raw power. Assignments (7c, provisional until Phase 9 playtests) are in OPEN-QUESTIONS "Relic rarities"; how the 7c relics play (Sticky Tape works on undo, Pocket Fold is a mode, and so on) is in OPEN-QUESTIONS "The last 9 relics".
-- Unlocks: 12 relics available at the start; 12 unlock with paper scraps (lists: OPEN-QUESTIONS "Unlocks shop").
+- Rarity: common/uncommon/rare (12/8/4; 13/9/4 with F1's two). Rarity affects offer weights, not raw power. Assignments (7c, provisional until Phase 9 playtests) are in OPEN-QUESTIONS "Relic rarities"; how the 7c relics play (Sticky Tape works on undo, Pocket Fold is a mode, and so on) is in OPEN-QUESTIONS "The last 9 relics".
+- Unlocks: 12 relics available at the start; 12 unlock with paper scraps (14 since F1: the ink relics are bought too) (lists: OPEN-QUESTIONS "Unlocks shop").
 
 ## Meta-progression: paper scraps
 - Earn scraps per run: per floor cleared, per enemy defeated by fold (bonus), and a boss-clear bonus.
