@@ -16,8 +16,8 @@ first; search it, don't read it whole).
 2.x content (D1) is done with 2.6.0; D2 (PR 84) planned what follows
 (docs/08-roadmap.md "After 2.x (D2)"). Releases are `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **F2 Second Moth template** on floor 8 (2.8.0).
-2. **H3 Health check**, then **X1 Materials engine**.
+1. **H3 Health check** (tests' run time, the solver, the docs; 2.8.x).
+2. **X1 Materials engine** (2.9.0): docs/08-roadmap.md "After 2.x (D2)".
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -65,26 +65,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [ ] **After 2.x** (D2; docs/08-roadmap.md "After 2.x (D2)")
   - [x] D2 Design round (PR 84)
   - [x] C4 Campaign chapter 4: c4-2 to c4-6 (2.7.0) (PR 85)
-  - [ ] F2 Second Moth template, floor 8 (2.8.0)
+  - [x] F2 Second Moth template, floor 8 (2.8.0) (PR 86)
   - [ ] H3 Health check (tests' run time, the solver, docs)
   - [ ] X1 Materials engine: Paper, Foil, Card; level code v3; editor (2.9.0)
   - [ ] X2 Campaign chapter 5 "Card and Foil" (2.10.0)
   - [ ] D3 Design round: acts
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 83: M1 Paper Moth (2.6.0)
-- Creature `moth` (def flag `fly`, `isFlyer`): own reach field
-  (`flyFooting`, `flyStep` glides over empty cells, `fieldFor`); `inkHit`
-  skips flyers; a void folded onto one `rise`s it (`coverEffect`,
-  `riseOver`, preview `EFFECT.RISE` ↑). Art in `CREATURE_SHAPES`; hint
-  `moth-fly` via `CREATURE_HINTS`. Map letter and editor key `M`.
-- Level codes version 2 (4-bit creatures, `codeVersionFor`: moth-free
-  levels keep their v1 code and stars). Template `f7-moat` (41
-  templates); campaign chapter 4 "Paper Moths" with c4-1 IN MID-AIR.
-  Twist and par tables re-run. Tests `moth.test.js` (13); full suite
-  881 passed.
-  Decisions: OPEN-QUESTIONS "Moth details". Changelog 2.6.0.
 
 ### PR 84: D2 Design round after 2.x (2.6.1)
 - Docs only. docs/08-roadmap.md "After 2.x (D2)": finish 2.x (C4
@@ -105,3 +92,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   shows its idea's events. Earlier codes unchanged.
 - Tests: 24 campaign levels; chapter 4 full with ink, a tack and a key.
   Decisions: OPEN-QUESTIONS "Chapter 4 details". Changelog 2.7.0.
+
+### PR 86: F2 Second Moth template (2.8.0)
+- Template `f8-roll` (floor 8, 42 templates): two Moths come down the
+  thin outside columns to a thick exit block across a one-row void; a
+  wall in your bank would land on thick card, so take the key and roll
+  the bank over twice, the second fold pinning both. `needs: ['fold',
+  'key']`; in NO_DAMAGE, FAIR_OPENINGS and TIP_LINES (pickup, 2 pins,
+  unlock, no damage or rise). Same idea as chapter 4's finale.
+- Twist table (f8-roll) and par table re-run (only additions).
+  Decisions: OPEN-QUESTIONS "F2 details". Changelog 2.8.0.

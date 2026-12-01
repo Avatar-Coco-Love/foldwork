@@ -4,6 +4,14 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- F2 details (PR 86, 2026-12-01, Claude's choice (creative lead)):
+  - **f8-roll** reuses chapter 4's finale (OVER AND OVER) as a floor-8
+    template, grown to the 7x7 a floor needs and given a second Moth: a
+    roguelike player meets the roll-over idea without having played
+    Puzzles. Floors must be square, so the far bank is three thick rows.
+  - `needs: ['fold', 'key']` only: a 1 HP Moth can be bumped, so no
+    `pin` need (as f7-moat); the tip line asserts both pins.
+  - No relic for Moths: the 2.x relic slots went to ink (F1).
 - Chapter 4 details (C4, PR 85, 2026-12-01, Claude's choice (creative
   lead)): settled while building it.
   - **Ideas changed from D2's list where the rules made a better one:**

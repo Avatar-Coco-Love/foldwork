@@ -4,6 +4,19 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 83: M1 Paper Moth (2.6.0)
+- Creature `moth` (def flag `fly`, `isFlyer`): own reach field
+  (`flyFooting`, `flyStep` glides over empty cells, `fieldFor`); `inkHit`
+  skips flyers; a void folded onto one `rise`s it (`coverEffect`,
+  `riseOver`, preview `EFFECT.RISE` ↑). Art in `CREATURE_SHAPES`; hint
+  `moth-fly` via `CREATURE_HINTS`. Map letter and editor key `M`.
+- Level codes version 2 (4-bit creatures, `codeVersionFor`: moth-free
+  levels keep their v1 code and stars). Template `f7-moat` (41
+  templates); campaign chapter 4 "Paper Moths" with c4-1 IN MID-AIR.
+  Twist and par tables re-run. Tests `moth.test.js` (13); full suite
+  881 passed.
+  Decisions: OPEN-QUESTIONS "Moth details". Changelog 2.6.0.
+
 ### PR 82: P1 Puzzle of the Day streak (2.5.0)
 - `core/potdStreak.js` (pure; `core/meta.js` reads it without the par
   table): `meta.potd = { last, run, best, days }`, `recordPotdDay`,
