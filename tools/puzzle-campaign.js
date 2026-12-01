@@ -168,6 +168,37 @@ export const CAMPAIGN_SOURCE = [
     rows: ['E . . . . .', '. . M . M .', '. . . . . .', 'o o o o o o', 'o o o o o o', '. . . . . .', '. . . @ . .'],
     heights: ['3 3 3 3 3 3', '3 3 3 3 3 3', '3 3 3 3 3 3', '1 1 1 1 1 1', '1 1 1 1 1 1', '1 1 1 1 1 1', '1 1 1 1 1 1'],
   },
+  // 2.7 (C4): the rest of chapter 4.
+  {
+    id: 'c4-2', chapter: 4, title: 'FALL AND RISE', charges: 1,
+    idea: 'Fold your bank over at once: the hole that lands on the Mite drops it, the hole that lands on the Moth only lifts it.',
+    rows: ['# # # E # # #', '. m . . . M .', 'o o o o o o o', 'o o o o o o o', '. . . . . . .', '. . . . . . .', '. o . @ . o .'],
+    heights: ['3 3 3 1 3 3 3', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1'],
+  },
+  {
+    id: 'c4-3', chapter: 4, title: 'DRY WINGS', charges: 1,
+    idea: 'The Mite won\'t touch the ink; the Moth flies out over it. Fold the far bank down once the Moth is over the ink: the Mite soaks, the Moth is pinned.',
+    rows: ['. . . E . . .', '. m . . . M .', 'i i i i i i i', 'i i i i i i i', 'i i i i i i i', '. . . . . . .', '. . . . . . @'],
+  },
+  {
+    id: 'c4-4', chapter: 4, title: 'PLAIN PAPER', charges: 1,
+    idea: 'Your bank has holes, and a hole only lifts a Moth: fold it up when plain paper is over the Moth.',
+    rows: ['E . . . . . .', '. . M . . . .', '. . . . . . .', 'o o o o o o o', 'o o o o o o o', '. o . o . o .', '. . . @ . . .'],
+    heights: ['3 3 3 3 3 3 3', '3 3 3 3 3 3 3', '3 3 3 3 3 3 3', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1'],
+  },
+  {
+    id: 'c4-5', chapter: 4, title: 'LEFT BEHIND', charges: 1,
+    idea: 'Their thick corner won\'t take your bank, but it is tacked, so their bank can fold down past it: the exit comes over, the tacked Mite stays behind, and the Moth out over the void is pinned.',
+    rows: ['. . . E . . .', 'h . . m . M .', 'o o o o o o o', 'o o o o o o o', 'o o o o o o o', '. . . . . . .', '. . . . . . @'],
+    heights: ['1 1 1 1 1 1 1', '3 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1', '1 1 1 1 1 1 1'],
+    on: ['_ _ _ _ _ _ _', '_ _ _ h _ _ _', '_ _ _ _ _ _ _', '_ _ _ _ _ _ _', '_ _ _ _ _ _ _', '_ _ _ _ _ _ _', '_ _ _ _ _ _ _'],
+  },
+  {
+    id: 'c4-6', chapter: 4, title: 'OVER AND OVER', charges: 2,
+    idea: 'Take the key, then roll your bank over twice (ROLL IT OVER): the wall in it can\'t land on their thick card, and the second fold pins the Moth.',
+    rows: ['# # E # M', '# # L # .', '. . . . .', 'o o o o o', '. # . k .', '. . . # @'],
+    heights: ['3 3 3 3 1', '3 3 3 3 1', '3 3 1 3 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
 ];
 
 /** Prove one source entry: { id, status, code, par, line, noFolds }. */

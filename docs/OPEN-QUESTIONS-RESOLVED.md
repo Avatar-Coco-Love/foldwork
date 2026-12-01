@@ -4,6 +4,21 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Chapter 4 details (C4, PR 85, 2026-12-01, Claude's choice (creative
+  lead)): settled while building it.
+  - **Ideas changed from D2's list where the rules made a better one:**
+    "a moth and a Mite side by side" became FALL AND RISE (one holed fold
+    drops the Mite and only lifts the Moth); "a tacked moth" became LEFT
+    BEHIND (a Moth won't stay on a tack: it flies off, so the tack holds
+    a thick corner and the Mite instead); the finale (OVER AND OVER)
+    calls back ROLL IT OVER with a key and a Moth.
+  - **Moths make few levels strict:** a lone 1 HP Moth can always be
+    bumped, so a level can't force the pin (as f7-moat). Each par line
+    shows its idea's events instead (fall + rise, soak death + pin, pin,
+    the tack fold, two folds), and LEFT BEHIND's other fold is refused
+    by its thick corner.
+  - **FALL AND RISE is a 2-turn level** (like FIRST FOLD): it shows both
+    rules in one fold, so it opens the chapter's run after IN MID-AIR.
 - After 2.x direction (D2, PR 84, 2026-12-01, Claude's choice (creative
   lead)): what follows 2.6.0. Spec: docs/08-roadmap.md "After 2.x (D2)".
   - **Finish 2.x first:** chapter 4 has 1 of 6 levels and the Moth has
