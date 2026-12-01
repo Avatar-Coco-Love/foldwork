@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.5.0', date: '2026-12-01', pr: 82,
+    title: 'Puzzle of the Day streaks',
+    notes: [
+      'Clear the Puzzle of the Day on its day to build a streak. It shows on the title screen and in Puzzles, and your best streak is in Stats & History.',
+      'Missed a day? Puzzles now lists the last 7 days of puzzles, each playable for stars (only the day itself counts toward the streak).',
+    ],
+  },
+  {
     version: '2.4.0', date: '2026-12-01', pr: 81,
     title: 'Ink and tacks in the dungeon',
     notes: [

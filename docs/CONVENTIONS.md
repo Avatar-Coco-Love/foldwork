@@ -198,6 +198,13 @@ working. Read this at the start of every conversation (after
   any template, spirit or rule change (`tests/potd.test.js` says so).
   UI: `ui/puzzles.js` (`todaysPuzzle`, `playPotd`, `puzzleEntry` gives the
   floor screen `{ name, par, level }` for 'potd' or a campaign id).
+- Puzzle of the Day streak (P1) → `core/potdStreak.js` (pure, kept off
+  the par table so `core/meta.js` can read it): `meta.potd = { last,
+  run, best, days }`, `recordPotdDay` (main.js `ctx.recordPotdDay`, from
+  the floor screen's win when the puzzle opened on its own day),
+  `potdStreak(meta, today)`, `pastDays`. A Puzzles row's id is
+  `potdRowId(date)` ('potd' today, 'potd-<date>' before); `puzzleEntry`
+  hands it back as `from` for the focus on return.
 - Campaign chapters (C3) → a `CHAPTER_NAMES` entry and six levels in
   `tools/puzzle-campaign.js` (`on` rows put a tile under a creature or
   key). Replacing a level is fine: `isOpen` keeps a cleared level open.

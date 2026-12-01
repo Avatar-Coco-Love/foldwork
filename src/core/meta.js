@@ -16,6 +16,8 @@
 //               tag and "Layouts found" (core/layouts.js; 9g)
 //     puzzles,  { [key]: { stars, folds, turns } }: Puzzle mode bests
 //               (core/puzzles.js; 2.0 L4)
+//     potd,     { last, run, best, days }: the Puzzle of the Day
+//               streak (core/potdStreak.js; 2.5 P1)
 //   }
 //
 // The meta only grows: later phases add fields, and parseMeta() fills any
@@ -30,6 +32,7 @@ import { parseDaily } from './daily.js';
 import { createStats, parseStats } from './stats.js';
 import { parseLayouts } from './layouts.js';
 import { parsePuzzles } from './puzzles.js';
+import { emptyPotdStreak, parsePotdStreak } from './potdStreak.js';
 
 export const META_VERSION = 1;
 
@@ -47,7 +50,7 @@ function emptyUnlocks() {
 /** A new player's meta. */
 export function createMeta() {
   return {
-    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {},
+    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(),
   };
 }
 
@@ -83,6 +86,7 @@ export function parseMeta(data) {
     stats: parseStats(m.stats),
     layouts: parseLayouts(m.layouts, count(m.runs)),
     puzzles: parsePuzzles(m.puzzles),
+    potd: parsePotdStreak(m.potd),
   };
 }
 

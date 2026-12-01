@@ -3,13 +3,15 @@
 // saying what opens them. A level plays on the floor screen with
 // `{ level, puzzle: id }` (Puzzle mode: no relics, run HP or scraps; the
 // win panel shows the stars). Back (or Esc) returns to the title.
-// Stars and order: core/puzzles.js.
+// Stars and order: core/puzzles.js. The Puzzle of the Day (L5) is on top,
+// with its streak and the last 7 days (P1: core/potdStreak.js).
 
 import { el } from './dom.js';
 import {
   campaignLevels, campaignProgress, isOpen, puzzleRecord, puzzleKey, starCount, starMarks, CHAPTER_NAMES,
 } from '../core/puzzles.js';
 import { puzzleOfTheDay } from '../core/potd.js';
+import { potdStreak, pastDays } from '../core/potdStreak.js';
 import { dailyDate, dailyLabel } from '../core/daily.js';
 import { spiritDef } from '../core/spirits.js';
 import { parText } from '../core/prove.js';
@@ -33,7 +35,7 @@ export function campaignEntry(id) {
 export function puzzleEntry(id, date) {
   if (id === POTD_ID) {
     const p = todaysPuzzle(date);
-    return p && { id, name: `Daily puzzle · ${dailyLabel(date)}`, par: p.par, level: p.level };
+    return p && { id, name: `Daily puzzle · ${dailyLabel(date)}`, par: p.par, level: p.level, from: potdRowId(date) };
   }
   const lv = campaignEntry(id);
   return lv && { ...lv, name: `${lv.number} · ${lv.level.title || 'Untitled'}` };
@@ -47,11 +49,27 @@ export function nextCampaignEntry(id) {
 }
 
 export const POTD_ID = 'potd';
-let potd = null;
-/** The Puzzle of the Day for `date` (core/potd.js), kept for the day. */
+const potdCache = new Map();
+/**
+ * The Puzzle of the Day for `date` (core/potd.js; today by default), kept
+ * while the Puzzles screen's days are (a few dates at most).
+ */
 export function todaysPuzzle(date = dailyDate()) {
-  if (!potd || potd.date !== date) potd = puzzleOfTheDay(date);
-  return potd;
+  if (!potdCache.has(date)) {
+    if (potdCache.size > 16) potdCache.clear();
+    potdCache.set(date, puzzleOfTheDay(date));
+  }
+  return potdCache.get(date);
+}
+
+/** The Puzzles screen's row id for the puzzle of `date` (today's is 'potd'). */
+export function potdRowId(date, today = dailyDate()) {
+  return date === today ? POTD_ID : `${POTD_ID}-${date}`;
+}
+
+/** "3 days": a streak's length in words. */
+export function streakText(n) {
+  return `${n} ${n === 1 ? 'day' : 'days'}`;
 }
 
 /** Play the Puzzle of the Day for `date` (today by default). */
@@ -60,12 +78,13 @@ export function playPotd(ctx, date = dailyDate()) {
   if (p) ctx.router.go('floor', { floor: 1, level: p.level, puzzle: POTD_ID, date });
 }
 
-/** The Puzzle of the Day's note: its spirit and today's stars in words. */
+/** The Puzzle of the Day's note: its spirit, today's stars and the streak in words. */
 export function potdNote(meta, date = dailyDate()) {
   const p = todaysPuzzle(date);
   if (!p) return null;
   const n = starCount(puzzleRecord(meta, puzzleKey(p.level)).stars);
-  return `${dailyLabel(date)} · ${spiritDef(p.spirit).name} · ${n ? `${starMarks(n)} ${n} of 3 stars` : 'not cleared yet'}`;
+  const streak = potdStreak(meta, date).current;
+  return `${dailyLabel(date)} · ${spiritDef(p.spirit).name} · ${n ? `${starMarks(n)} ${n} of 3 stars` : 'not cleared yet'}${streak ? ` · Streak: ${streakText(streak)}` : ''}`;
 }
 
 /** Play campaign entry `lv`. */
@@ -108,23 +127,31 @@ export const puzzlesScreen = {
           el('span', { class: 'setting-note', text: note }))));
     };
 
-    // The Puzzle of the Day (L5): a template floor with a spirit, new each day.
-    const today = todaysPuzzle();
-    const todayRow = () => {
-      const n = starCount(puzzleRecord(ctx.meta, puzzleKey(today.level)).stars);
-      const sp = spiritDef(today.spirit);
-      const note = `${sp.name} · ${n ? `${starMarks(n)} ${n} of 3 stars` : 'Not cleared yet'} · Par: ${parText(today.par)}`;
+    // The Puzzle of the Day (L5): a template floor with a spirit, new each
+    // day; its streak, and the last 7 days to play for stars (P1).
+    const todayDate = dailyDate();
+    const today = todaysPuzzle(todayDate);
+    const streak = potdStreak(ctx.meta, todayDate);
+    const past = pastDays(todayDate).map((date) => todaysPuzzle(date)).filter(Boolean);
+    const dayRow = (p) => {
+      const n = starCount(puzzleRecord(ctx.meta, puzzleKey(p.level)).stars);
+      const sp = spiritDef(p.spirit);
+      const stars = n ? `${starMarks(n)} ${n} of 3 stars` : 'Not cleared yet';
+      const label = p.date === todayDate ? `Puzzle of the Day · ${dailyLabel(p.date)}` : dailyLabel(p.date);
       return el('li', { class: 'level-item' },
         el('button', {
           class: 'btn setting-row level-row puzzle-row',
           type: 'button',
-          'data-puzzle': POTD_ID,
-          'aria-label': `Puzzle of the Day, ${dailyLabel(today.date)}. ${sp.name}. ${n ? `${n} of 3 stars` : 'Not cleared yet'}. Par: ${parText(today.par)}`,
-          onclick: () => playPotd(ctx, today.date),
+          'data-puzzle': potdRowId(p.date, todayDate),
+          'aria-label': `Puzzle of the Day, ${dailyLabel(p.date)}. ${sp.name}. ${n ? `${n} of 3 stars` : 'Not cleared yet'}. Par: ${parText(p.par)}`,
+          onclick: () => playPotd(ctx, p.date),
         }, el('span', { class: 'setting-text' },
-          el('span', { class: 'setting-label', text: `Puzzle of the Day · ${dailyLabel(today.date)}` }),
-          el('span', { class: 'setting-note', text: note }))));
+          el('span', { class: 'setting-label', text: label }),
+          el('span', { class: 'setting-note', text: `${sp.name} · ${stars} · Par: ${parText(p.par)}` }))));
     };
+    const streakLine = streak.current || streak.best
+      ? `Streak: ${streakText(streak.current)}${streak.today || !streak.current ? '' : ' (clear today\'s to keep it)'} · Best: ${streakText(streak.best)}`
+      : 'Clear the day\'s puzzle on its day to start a streak.';
 
     const panel = el('div', { class: 'menu settings puzzles' },
       el('h2', { class: 'outcome-title', text: 'Puzzles' }),
@@ -132,12 +159,17 @@ export const puzzlesScreen = {
       el('p', { class: 'settings-about', text: 'Hand-made floors, outside the run: no relics, no scraps. ★ Clear it, ★ use no more folds than par, ★ take no more turns than par.' }),
       el('div', { class: 'settings-groups' }, today ? el('section', { class: 'settings-group', 'aria-labelledby': 'puzzles-today' },
         el('h3', { class: 'settings-heading', id: 'puzzles-today', text: 'Today' }),
-        el('ul', { class: 'level-list' }, todayRow())) : null,
+        el('p', { class: 'settings-about potd-streak', text: streakLine }),
+        el('ul', { class: 'level-list' }, dayRow(today))) : null,
       chapters.map((ch) => el('section', {
         class: 'settings-group', 'aria-labelledby': `puzzles-ch${ch}`,
       },
       el('h3', { class: 'settings-heading', id: `puzzles-ch${ch}`, text: `Chapter ${ch}: ${CHAPTER_NAMES[ch] || ''}` }),
-      el('ul', { class: 'level-list' }, list.filter((lv) => lv.chapter === ch).map(row))))),
+      el('ul', { class: 'level-list' }, list.filter((lv) => lv.chapter === ch).map(row)))),
+      past.length ? el('section', { class: 'settings-group', 'aria-labelledby': 'puzzles-past' },
+        el('h3', { class: 'settings-heading', id: 'puzzles-past', text: 'Puzzle of the Day: last 7 days' }),
+        el('p', { class: 'settings-about', text: 'Play for stars; only the day itself counts toward the streak.' }),
+        el('ul', { class: 'level-list' }, past.map(dayRow))) : null),
       el('div', { class: 'menu-buttons' },
         el('button', { class: 'btn btn-primary', type: 'button', onclick: back }, 'Back')));
     root.append(panel);

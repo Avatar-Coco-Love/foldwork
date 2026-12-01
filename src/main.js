@@ -77,6 +77,7 @@ import { bankScraps, createMeta } from './core/meta.js';
 import { recordRun, recordEndless, metaSummary } from './core/stats.js';
 import { seeLayout } from './core/layouts.js';
 import { recordPuzzle, puzzleRecord, puzzleKey, starCount } from './core/puzzles.js';
+import { recordPotdDay, potdStreak } from './core/potdStreak.js';
 import { puzzlesScreen } from './ui/puzzles.js';
 import {
   owns, ownedIds, unlockCost, buyUnlock, relicPool, newlyAffordable,
@@ -252,6 +253,19 @@ const ctx = {
       metaStore.write(ctx.meta);
     }
     return { stars: result.stars, total: starCount(puzzleRecord(result.meta, puzzleKey(level)).stars) };
+  },
+  /**
+   * The Puzzle of the Day for `date` cleared on its own day (P1): counts
+   * toward the streak (dev runs save nothing). Returns { counted, streak
+   * (core/potdStreak.js potdStreak as of `date`) }.
+   */
+  recordPotdDay(date) {
+    const result = recordPotdDay(ctx.meta, date);
+    if (!devRun && result.counted) {
+      ctx.meta = result.meta;
+      metaStore.write(ctx.meta);
+    }
+    return { counted: result.counted, streak: potdStreak(result.meta, date) };
   },
   /** The relics a run on the player's own unlocks may offer. */
   relicPool() {

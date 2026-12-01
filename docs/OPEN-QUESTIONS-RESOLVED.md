@@ -4,7 +4,27 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
-- F1 details (F1, PR 81, 2026-12-01, Claude's choice (creative lead)):
+- Puzzle of the Day streak (P1, PR 82, 2026-12-01, Claude's choice
+  (creative lead)): settled while building it (`core/potdStreak.js`).
+  - **What counts:** a win at the Puzzle of the Day opened on its own
+    UTC day. A play that crosses midnight still counts (the floor screen
+    checks the date when it opens); Play again re-checks, so a replay
+    after midnight doesn't. A past day earns stars only.
+  - **Stored small:** `meta.potd = { last, run, best, days }`, not a
+    list of days (a list grows forever). A day older than `last` is
+    never counted. The streak stays alive through the day after `last`
+    (like the daily seed's streak in Stats).
+  - **Where:** the title row's note adds "Streak: N days" while one is
+    alive; Puzzles shows the streak and best under Today (and a nudge to
+    clear today's to keep it); Stats & History gets a "Puzzle of the
+    Day" section once a day has counted (days, current, best). The win
+    panel says the streak, and "Your best yet!" when a new best (2+).
+  - **The last 7 days:** the 7 days before today, newest first, in a
+    section after the chapters (so the campaign isn't pushed down), each
+    with its spirit, stars and par. A past day is this version's pick
+    for that date. No telemetry for puzzles (they stay quiet).
+  - **No `META_VERSION` bump:** `potd` is a new field; parseMeta fills it.
+ 2026-12-01, Claude's choice (creative lead)):
   settled while building it.
   - **Four floors:** `f5-blot` (one fold drops a Wasp and a Mite onto
     the ink below them), `f6-tacked` (the lock, exit and walls are thick
