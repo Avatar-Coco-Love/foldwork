@@ -40,7 +40,7 @@ import { runSummary } from '../core/summary.js';
 import { isBoss } from '../core/boss.js';
 import { moodFor } from '../audio/ambient.js';
 import { spiritDef } from '../core/spirits.js';
-import { hintDef, hintsFor } from '../core/hints.js';
+import { hintDef, hintsFor, boardHints } from '../core/hints.js';
 import { loadSeenHints, saveSeenHints } from './hintStore.js';
 import { createFloorRecorder } from '../telemetry/floorRecorder.js';
 import { createRng, fork, nextInt, chance } from '../core/rng.js';
@@ -1066,7 +1066,10 @@ function hasChecked(run) {
  * (info.source is 'template' or 'dev').
  */
 function floorSetup(floorNo, params, seed, loop = 1) {
-  if (params.level) return { setup: levelSetup(params.level), info: { source: 'level', hints: [] } };
+  if (params.level) {
+    const setup = levelSetup(params.level);
+    return { setup, info: { source: 'level', hints: boardHints(setup.board) } };
+  }
   if (params.map || params.size || params.demo || !templateFloors().includes(floorNo)) {
     return { setup: devFloor(params, seed), info: { source: 'dev', map: params.map || (params.size || params.demo ? 'open' : 'sandbox'), hints: [] } };
   }

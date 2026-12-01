@@ -14,10 +14,10 @@ const read = (entry) => {
 };
 const enemies = (level) => level.cells.filter((c) => c.creature && c.creature !== 'player').length;
 
-test('campaign: 12 levels, 6 per chapter, unique ids and titles', () => {
-  assert.equal(CAMPAIGN.length, 12);
+test('campaign: 18 levels, 6 per chapter, unique ids and titles', () => {
+  assert.equal(CAMPAIGN.length, 18);
   assert.equal(new Set(CAMPAIGN.map((e) => e.id)).size, CAMPAIGN.length);
-  for (const chapter of [1, 2]) assert.equal(CAMPAIGN.filter((e) => e.chapter === chapter).length, 6);
+  for (const chapter of [1, 2, 3]) assert.equal(CAMPAIGN.filter((e) => e.chapter === chapter).length, 6);
   const titles = CAMPAIGN.map((e) => read(e).title);
   assert.ok(titles.every((t) => t.length > 0));
   assert.equal(new Set(titles).size, titles.length);
@@ -27,8 +27,15 @@ test('campaign: chapter 1 has no enemies, every chapter 2 level has one', () => 
   for (const entry of CAMPAIGN) {
     const n = enemies(read(entry));
     if (entry.chapter === 1) assert.equal(n, 0, entry.id);
-    else assert.ok(n > 0, entry.id);
+    else if (entry.chapter === 2) assert.ok(n > 0, entry.id);
   }
+});
+
+test('campaign: every chapter 3 level has ink or a tack, and the chapter has both', () => {
+  const tiles = (entry) => new Set(read(entry).cells.map((c) => c.tile));
+  const ch3 = CAMPAIGN.filter((e) => e.chapter === 3);
+  for (const entry of ch3) assert.ok(tiles(entry).has('ink') || tiles(entry).has('tack'), entry.id);
+  assert.ok(ch3.some((e) => tiles(e).has('ink') && tiles(e).has('tack')), 'a level with both');
 });
 
 for (const entry of CAMPAIGN) {
@@ -44,7 +51,7 @@ for (const entry of CAMPAIGN) {
 
 // Fair openings (as tests/floors.test.js FAIR_OPENINGS): nothing hits the
 // player in the first FAIR_TURNS turns, whatever they do with moves and
-// waits (stepping into a void aside).
+// waits (stepping into a void or onto ink, the player's own doing, aside).
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 const playerOf = (state) => {
@@ -60,6 +67,7 @@ function openingHits(start, turns) {
     for (const a of PLAIN) {
       const r = act(s, a);
       if (!r.ok || !playerOf(r.state)) continue;
+      if (r.events.some((e) => e.type === 'ink')) continue; // stepped onto ink
       if (playerOf(r.state).hp < hp) hits.push(depth + 1);
       else if (r.state.status === 'playing') walk(r.state, depth + 1);
     }

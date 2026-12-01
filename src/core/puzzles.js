@@ -20,7 +20,8 @@
 // out, so a level keeps its stars when it is re-proven under newer rules.
 //
 // The campaign (core/puzzleCampaign.js) is level codes in chapters of 6.
-// Each level opens the next once cleared; the first is always open.
+// Each level opens the next once cleared; the first is always open, and
+// so is any level already cleared.
 
 import { encodeLevel, decodeLevel, checkLine } from './level.js';
 
@@ -29,7 +30,7 @@ export const STAR_MAX = 3;
 export const CHAPTER_SIZE = 6;
 
 /** Chapter names, by chapter number (the Puzzles screen's headings). */
-export const CHAPTER_NAMES = Object.freeze({ 1: 'Folding and keys', 2: 'Enemies' });
+export const CHAPTER_NAMES = Object.freeze({ 1: 'Folding and keys', 2: 'Enemies', 3: 'Ink and tacks' });
 
 /** FNV-1a 32 of `text`, as 8 hex digits. */
 function hash(text) {
@@ -151,9 +152,15 @@ export function campaignLevels(list) {
   });
 }
 
-/** Whether campaign entry `i` of `levels` is open: the first, or its previous one cleared. */
+/**
+ * Whether campaign entry `i` of `levels` is open: the first, one already
+ * cleared, or its previous one cleared. (A level cleared stays open when
+ * one before it is replaced: 2.3 swapped 2-3, and 2-4 on stay open.)
+ */
 export function isOpen(meta, levels, i) {
-  return i === 0 || !!(puzzleRecord(meta, levels[i - 1].key).stars & STAR.CLEAR);
+  if (i === 0) return true;
+  const cleared = (lv) => !!(puzzleRecord(meta, lv.key).stars & STAR.CLEAR);
+  return cleared(levels[i - 1]) || cleared(levels[i]);
 }
 
 /**

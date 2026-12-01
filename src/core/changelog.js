@@ -21,6 +21,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.3.0', date: '2026-12-01', pr: 80,
+    title: 'Chapter 3: Ink and tacks',
+    notes: [
+      'Puzzles has a third chapter: six levels on ink and tacks, from a first blot to a two-fold finale.',
+      'Puzzle 2-3 is new: Slide Rule, where you steer a Creaseling\'s slide with your crease. Your stars from the old 2-3 are kept, and the levels after it stay open.',
+      'A level with ink or tacks explains them the first time you meet them, in Puzzles, shared levels and test play.',
+    ],
+  },
+  {
     version: '2.2.0', date: '2026-12-01', pr: 79,
     title: 'Tacks',
     notes: [

@@ -424,7 +424,7 @@ for it (a mirror only mattered to Wasp lanes; a tack changes folding).
 - Level code: appended to `LEVEL_TILES`. Editor tool, How to Play line,
   hint on first sight.
 
-**Campaign chapter 3** (C3): six levels on ink and tacks (first blot,
+**Campaign chapter 3** (C3; built in PR 80, OPEN-QUESTIONS "Chapter 3 details"): six levels on ink and tacks (first blot,
 soaking, covering with a wall, a tacked Mite, a tacked exit row, a
 finale). Chapter 2's 2-3 (a second void drop, the same idea as 2-2) is
 replaced with a Creaseling level (steer its slide with the crease).

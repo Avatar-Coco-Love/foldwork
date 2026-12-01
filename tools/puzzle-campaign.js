@@ -1,4 +1,4 @@
-// Builds the Puzzle-mode campaign (2.0, L4): the 12 hand-made levels as
+// Builds the Puzzle-mode campaign (2.0, L4; chapter 3 in 2.3): the 18 hand-made levels as
 // core/level.js levels, each proven by the editor's solver (PROVE_CAPS),
 // printed as level codes with their par. Paste the output into
 // src/core/puzzleCampaign.js. Design notes per level are below; the
@@ -6,9 +6,12 @@
 // Usage: node tools/puzzle-campaign.js [id ...]   (ids: only those)
 //
 // Map legend (core/maps.js letters): . floor  # wall  o void  L lock
-// E exit  k key (on floor)  1-3 plate  a-c gate  @ player  m Scrap Mite
+// E exit  k key (on floor)  1-3 plate  a-c gate  i ink  h tack
+// @ player  m Scrap Mite
 // W Paper Wasp  B Card Brute  C Creaseling  J Lockjaw  S Spore Bloom.
 // `heights` gives each cell's paper thickness (1-3; omitted: all 1).
+// `on` gives the tile under a creature or key (`_`: floor), e.g. a Mite
+// standing on a tack.
 // A 3-high cell can't take a landing or move onto anything: it pins a
 // piece of the puzzle in place (docs/02 "Max stack height").
 
@@ -19,16 +22,17 @@ import { createFloorState } from '../src/core/turn.js';
 
 const TILES = {
   '.': 'floor', '#': 'wall', o: 'void', L: 'lock', E: 'exit', k: 'floor', 1: 'plate-1', 2: 'plate-2', 3: 'plate-3',
-  a: 'gate-a', b: 'gate-b', c: 'gate-c',
+  a: 'gate-a', b: 'gate-b', c: 'gate-c', i: 'ink', h: 'tack',
 };
 const CREATURES = {
   '@': 'player', m: 'mite', W: 'wasp', B: 'brute', C: 'creaseling', J: 'lockjaw', S: 'bloom',
 };
 
 /** A level from map rows (spaces ignored) and optional height rows. */
-export function buildLevel({ rows, heights = null, charges, title }) {
+export function buildLevel({ rows, heights = null, on = null, charges, title }) {
   const grid = rows.map((r) => r.replace(/\s/g, ''));
   const tall = heights && heights.map((r) => r.replace(/\s/g, ''));
+  const under = on && on.map((r) => r.replace(/\s/g, ''));
   const h = grid.length;
   const w = grid[0].length;
   const level = emptyLevel(w, h);
@@ -38,7 +42,7 @@ export function buildLevel({ rows, heights = null, charges, title }) {
       const ch = grid[row][col];
       level.cells.push({
         height: tall ? Number(tall[row][col]) : 1,
-        tile: TILES[ch] || 'floor',
+        tile: (under && (ch === 'k' || CREATURES[ch]) && TILES[under[row][col]]) || TILES[ch] || 'floor',
         key: ch === 'k',
         creature: CREATURES[ch] || null,
       });
@@ -97,10 +101,11 @@ export const CAMPAIGN_SOURCE = [
     rows: ['# # E # #', '# # . # #', '# # B # #', '. . o . .', '. @ . . .'],
   },
   {
-    id: 'c2-3', chapter: 2, title: 'LONG SHOT', charges: 1,
-    idea: 'The Wasp covers the only way up, out of reach behind a hole: fold that hole down onto it.',
-    rows: ['# # E # #', '# o . o #', '# o . o #', '. . . . .', '. . o . .', '@ # W # .'],
-    heights: ['3 3 3 3 3', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+    // 2.3 (C3): replaces LONG SHOT (a second void drop, the same idea as 2-2).
+    id: 'c2-3', chapter: 2, title: 'SLIDE RULE', charges: 1,
+    idea: 'A Creaseling slides along your crease toward you: fold a vertical crease and it slides down onto the plate.',
+    rows: ['. . # E # C', '. . # a # .', '. . . . o 1', '. . . . o #', '. . @ . o .'],
+    heights: ['1 1 3 3 3 1', '1 1 3 3 3 1', '1 1 1 1 1 1', '1 1 1 1 1 3', '1 1 1 1 1 1'],
   },
   {
     id: 'c2-4', chapter: 2, title: 'LEND A LEG', charges: 2,
@@ -119,6 +124,41 @@ export const CAMPAIGN_SOURCE = [
     idea: 'Fold the lock onto the Lockjaw (its key opens it, it is pinned), step on, and fold back home.',
     rows: ['# # # o o', '# # # o o', 'E L . o J', '# . . o .', '@ . . o .'],
     heights: ['3 2 2 1 1', '3 2 2 1 1', '3 2 2 1 1', '3 2 1 1 1', '1 1 1 1 1'],
+  },
+  // Chapter 3: ink and tacks (2.3, C3).
+  {
+    id: 'c3-1', chapter: 3, title: 'FIRST BLOT', charges: 1,
+    idea: 'Three rows of ink would cost all your HP: fold the exit down over it (a tile covers ink).',
+    rows: ['. . E . .', 'i i i i i', 'i i i i i', 'i i i i i', '. . @ . .'],
+  },
+  {
+    id: 'c3-2', chapter: 3, title: 'SOAKED', charges: 1,
+    idea: 'The Mite won\'t step onto ink, so fold it there: its paper soaks the ink up and the Mite with it.',
+    rows: ['# # E # #', '# # m # #', '# # i # #', 'o o i o o', '. . . . .', '. . @ . .'],
+  },
+  {
+    id: 'c3-3', chapter: 3, title: 'COVER UP', charges: 1,
+    idea: 'Plain paper soaks ink up; a plate covers it. Ride the plate over the ink to the gate.',
+    rows: ['# E # # #', '# a # # #', 'i i i i i', 'i i i i i', 'i i i i i', '. 1 . . @'],
+    heights: ['3 3 3 3 3', '3 3 3 3 3', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c3-4', chapter: 3, title: 'TACKED DOWN', charges: 1,
+    idea: 'Fold the exit down while the Mite stands on its tack: it stays behind instead of riding along.',
+    rows: ['# # E # #', '# # m # #', 'o o o o o', 'o o o o o', '# # . # #', '# # @ # #'],
+    on: ['_ _ _ _ _', '_ _ h _ _', '_ _ _ _ _', '_ _ _ _ _', '_ _ _ _ _', '_ _ _ _ _'],
+  },
+  {
+    id: 'c3-5', chapter: 3, title: 'TACKED KEY', charges: 2,
+    idea: 'The key is tacked down: ride the lock over to it, then lift the flap back home (SPECIAL DELIVERY in reverse).',
+    rows: ['# # # o o', '# # # o o', 'E L . o k', '# . . o .', '@ . . o .'],
+    heights: ['3 2 2 1 1', '3 2 2 1 1', '3 2 2 1 1', '3 2 1 1 1', '1 1 1 1 1'],
+    on: ['_ _ _ _ _', '_ _ _ _ _', '_ _ _ _ h', '_ _ _ _ _', '_ _ _ _ _'],
+  },
+  {
+    id: 'c3-6', chapter: 3, title: 'HOLD FAST', charges: 2,
+    idea: 'Fold the Mite onto the ink, then fold your bank up: the tack keeps its paper off the exit.',
+    rows: ['. E m . .', 'o o i o o', 'i i i i i', '. . . . .', '. h . . .', '@ . . . .'],
   },
 ];
 
