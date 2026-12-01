@@ -42,6 +42,11 @@ working. Read this at the start of every conversation (after
   Soaking is `soak` in `resolveFold` (`soakCount` is the shared rule the
   preview's `soak` cue reads); damage goes through `inkHit` (`INK_DAMAGE`,
   not blockable, never the boss): relics that change ink hook in there.
+- Tack (2.2) → tile flag `tack`. The only rule is in `foldMoves`
+  (`fold.js`): `heldCount` caps each move's `count` and sets `m.held`,
+  so everything downstream (preview, animation, solver, boss folds)
+  follows. The preview's `CELL.HELD` is a folding-side cell whose whole
+  stack is held. Map letter and editor key `h` (`t` is Test play).
 
 ## Creatures, enemies, bosses
 

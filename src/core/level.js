@@ -79,6 +79,7 @@ export const LEVEL_TILES = Object.freeze([
   { id: 'gate-b', tile: TILE.GATE, link: 2, symbol: 'b' },
   { id: 'gate-c', tile: TILE.GATE, link: 3, symbol: 'c' },
   { id: 'ink', tile: TILE.INK, symbol: 'i' }, // 2.1 (T1)
+  { id: 'tack', tile: TILE.TACK, symbol: 'h' }, // 2.2 (T2)
 ].map(Object.freeze));
 const TILE_BY_ID = Object.fromEntries(LEVEL_TILES.map((t) => [t.id, t]));
 

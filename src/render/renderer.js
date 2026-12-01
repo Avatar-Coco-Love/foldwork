@@ -511,7 +511,7 @@ function drawTelegraph(r, ctx) {
     ctx.strokeStyle = color;
     ctx.lineWidth = Math.max(1, size * 0.03);
     for (let i = 0; i < pv.state.length; i++) {
-      if (pv.state[i] === CELL.NONE || pv.state[i] === CELL.LEAVING || pv.state[i] === CELL.CLIPPED) continue;
+      if (pv.state[i] === CELL.NONE || pv.state[i] === CELL.LEAVING || pv.state[i] === CELL.CLIPPED || pv.state[i] === CELL.HELD) continue;
       const col = i % board.w;
       const row = (i - col) / board.w;
       const level = Math.max(0, board.cells[i].layers.length - 1);
@@ -728,6 +728,22 @@ function drawFoldPreview(r, ctx) {
       outline(ctx, o.x, y, size, p.inkSoft, 1.5, [dash, dash]);
     } else if (st === CELL.CLIPPED) {
       outline(ctx, o.x, o.y, size, p.inkSoft, 1.5, [1.5, dash / 2]);
+    } else if (st === CELL.HELD) {
+      // A tack holds the whole stack (2.2): a solid outline on its top and
+      // a tack badge, so it reads as "stays" by shape, not tone.
+      const level = Math.max(0, board.cells[i].layers.length - 1);
+      const y = o.y - level * lift;
+      outline(ctx, o.x, y, size, p.ink, lineW, null);
+      const bx = o.x + size * 0.78;
+      const by = y + size * 0.22;
+      ctx.fillStyle = p.tileFace;
+      ctx.beginPath();
+      ctx.arc(bx, by, size * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = p.ink;
+      ctx.lineWidth = Math.max(1, lineW / 2);
+      ctx.stroke();
+      drawTack(ctx, p, bx, by, size * 0.26);
     } else {
       const src = board.cells[pv.source[i]].layers;
       const base = board.cells[i].layers.length;
@@ -1157,6 +1173,7 @@ const TILE_PAINTERS = {
   [TILE.GATE_OPEN]: paintGateOpen,
   [TILE.EXIT]: paintExit,
   [TILE.INK]: paintInk,
+  [TILE.TACK]: paintTack,
 };
 
 // Item painters, keyed by item id; drawn on the tile face under any creature.
@@ -1283,6 +1300,34 @@ function paintInk(ctx, p, x, y, s) {
   ctx.arc(x + s * 0.17, y + s * 0.2, s * 0.03, 0, Math.PI * 2);
   ctx.fill();
   drawDroplet(ctx, x + s * 0.5, y + s * 0.5, s * 0.22, p.tileFace);
+}
+
+// Tack (2.2): a brass paper fastener on plain paper. Head ring with a
+// split shank cross-mark, so it reads by shape as well as by tone.
+function paintTack(ctx, p, x, y, s) {
+  paintFloor(ctx, p, x, y, s);
+  drawTack(ctx, p, x + s * 0.5, y + s * 0.5, s * 0.5);
+}
+
+// A tack glyph centred on (cx, cy), `d` across: the round head with a
+// rim and the two split legs showing through as a cross slot.
+function drawTack(ctx, p, cx, cy, d) {
+  const r = d / 2;
+  ctx.fillStyle = p.accent;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = p.glyph;
+  ctx.lineWidth = Math.max(1, d * 0.1);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1, d * 0.12);
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.3, cy);
+  ctx.lineTo(cx + r * 0.3, cy);
+  ctx.stroke();
 }
 
 // A droplet glyph centred on (cx, cy), `h` tall (ink tiles, soak cues).

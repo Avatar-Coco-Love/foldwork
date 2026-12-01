@@ -23,7 +23,7 @@ test('ink: a walkable tile, map letter i, appended to the level tiles', () => {
   const def = tileDef(TILE.INK);
   assert.deepEqual({ walkable: def.walkable, hole: def.hole, ink: def.ink }, { walkable: true, hole: false, ink: true });
   assert.equal(parseMap(['@ i']).board.cells[1].layers[0].tile, TILE.INK);
-  assert.deepEqual(LEVEL_TILES[LEVEL_TILES.length - 1], { id: 'ink', tile: TILE.INK, symbol: 'i' });
+  assert.deepEqual(LEVEL_TILES.find((t) => t.id === 'ink'), { id: 'ink', tile: TILE.INK, symbol: 'i' });
 });
 
 test('stepping onto ink costs INK_DAMAGE; standing on it costs nothing more', () => {

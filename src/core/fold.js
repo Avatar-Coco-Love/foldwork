@@ -35,6 +35,10 @@
 //   move; the paper underneath, and anything pinned there, stays. Cells with
 //   no flap layers don't move. Mirroring is its own inverse, so the flap
 //   lands back where it came from.
+// - Tacks (2.2): a tack layer and every layer under it stay on their cell
+//   in every fold and lift; only the layers above the top tack can leave
+//   (heldCount). A cell held whole doesn't move, like a clipped one, and
+//   its mirror cell receives nothing from it.
 // - A fold is invalid if any resulting stack exceeds board.maxStack.
 // - A fold is invalid if a stack would land on a heavy creature (Card
 //   Brute: can't be pinned), unless the landing stack's top is a hole, which
@@ -234,9 +238,21 @@ function flapCount(layers, key) {
 }
 
 /**
+ * How many layers a tack holds on a cell (2.2): the top tack layer and all
+ * under it, or 0 with no tack. Only the layers above can leave in a fold.
+ */
+export function heldCount(layers) {
+  for (let d = layers.length - 1; d >= 0; d--) {
+    if (tileDef(layers[d].tile).tack) return d + 1;
+  }
+  return 0;
+}
+
+/**
  * The fold's moves with what each carries: foldMapping() entries plus
  * `count`, the layers that leave the source cell (its top `count`; 0 for a
- * clipped or empty cell). Returns { lift, moves }: lift says the fold lifts
+ * clipped or empty cell) and `held`, the layers a tack keeps there
+ * (heldCount; they never leave). Returns { lift, moves }: lift says the fold lifts
  * flaps back (see the rules above) rather than folding whole stacks.
  */
 export function foldMoves(board, fold) {
@@ -251,7 +267,9 @@ export function foldMoves(board, fold) {
   }
   for (const m of moves) {
     const layers = board.cells[cellIndex(board, m.from.col, m.from.row)].layers;
-    m.count = m.clipped ? 0 : lift ? flapCount(layers, key) : layers.length;
+    m.held = m.clipped ? 0 : heldCount(layers);
+    const count = m.clipped ? 0 : lift ? flapCount(layers, key) : layers.length;
+    m.count = Math.min(count, layers.length - m.held);
   }
   return { lift, moves };
 }

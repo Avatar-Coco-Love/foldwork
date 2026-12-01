@@ -12,6 +12,9 @@
 //   ink        wet ink (2.1, T1): stepping or soaking onto it hurts;
 //              plain floor landing on it soaks it up (core/turn.js
 //              resolveFold); enemies never walk onto it (core/enemies.js)
+//   tack       a brass fastener (2.2, T2): holds its layer and every layer
+//              under it on its cell in every fold and lift (core/fold.js
+//              heldCount); otherwise plain floor
 //
 // Plates and gates carry a `link` on their layer (a small integer, default
 // 0): a gate is open while any plate with the same link is pressed.
@@ -27,6 +30,7 @@ export const TILE = Object.freeze({
   GATE_OPEN: 'gate-open',
   EXIT: 'exit',
   INK: 'ink',
+  TACK: 'tack',
 });
 
 export const TILE_DEFS = Object.freeze({
@@ -40,6 +44,7 @@ export const TILE_DEFS = Object.freeze({
   [TILE.GATE_OPEN]: { id: TILE.GATE_OPEN, name: 'Open gate', walkable: true, hole: false, unpowered: TILE.GATE },
   [TILE.EXIT]: { id: TILE.EXIT, name: 'Exit', walkable: true, hole: false, exit: true },
   [TILE.INK]: { id: TILE.INK, name: 'Ink', walkable: true, hole: false, ink: true },
+  [TILE.TACK]: { id: TILE.TACK, name: 'Tack', walkable: true, hole: false, tack: true },
 });
 
 export function tileDef(id) {

@@ -4,6 +4,26 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Tack details (T2, PR 79, 2026-12-01, Claude's choice (creative lead)):
+  settled while building it.
+  - **A tile, not a layer mark:** `tack` is a tile like ink; a tacked
+    cell is plain floor otherwise. Paper landing on it buries it but it
+    still holds everything from itself down (`heldCount`: the top tack).
+  - **Lifts:** whether a fold lifts a flap is decided as before (any flap
+    on the folding side); the tack only caps what leaves each cell. A
+    tack can never sit above a hinged layer (it never moves, and folds
+    land on top), so in practice it holds whole folds, not flaps.
+  - **Every fold, the Crane's too:** the cap is in `foldMoves`, so boss
+    folds, the preview, the fold animation and the solver all follow.
+    No arenas have tacks, so no stored line changes; no `LOGIC_VERSION`
+    bump.
+  - **Key `h`, not `t`:** the editor's `t` is Test play, so the map
+    letter and editor key is `h` ("holds").
+  - **Preview:** a fully held cell is `CELL.HELD` (solid outline and a
+    tack badge, by shape); a cell with paper on a tack shows the paper
+    leaving as usual and the tack staying.
+  - **No roguelike floors with tacks yet** (F1), as with ink.
+
 - Ink details (T1, PR 78, 2026-11-30, Claude's choice (creative lead)):
   settled while building it.
   - **Not a hit:** ink damage skips Laminate and Folded Shield (like a

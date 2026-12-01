@@ -21,6 +21,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.2.0', date: '2026-12-01', pr: 79,
+    title: 'Tacks',
+    notes: [
+      'New tile in the Level editor: the tack (key H). It pins its paper to the table: no fold or lift moves it, or anything under it, and whatever stands on it stays put while the rest of the fold goes over.',
+      'Paper folded on top of a tack is free to move again later.',
+      'The fold preview outlines a tacked cell and marks it with a tack: nothing moves from it.',
+    ],
+  },
+  {
     version: '2.1.0', date: '2026-11-30', pr: 78,
     title: 'Ink',
     notes: [

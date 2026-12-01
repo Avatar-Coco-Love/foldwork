@@ -31,11 +31,11 @@ function fakeStorage() {
 
 test('tools: the spec\'s palette, each with a unique key and label', () => {
   assert.deepEqual(EDITOR_TOOLS.map((t) => t.id), [
-    'floor', 'wall', 'void', 'ink', 'exit', 'lock', 'key', 'plate', 'gate', 'thicker', 'thinner',
+    'floor', 'wall', 'void', 'ink', 'tack', 'exit', 'lock', 'key', 'plate', 'gate', 'thicker', 'thinner',
     'player', 'mite', 'wasp', 'brute', 'creaseling', 'lockjaw', 'bloom', 'eraser',
   ]);
   assert.equal(new Set(EDITOR_TOOLS.map((t) => t.key)).size, EDITOR_TOOLS.length);
-  assert.deepEqual(EDITOR_TOOLS.map((t) => t.key).join(' '), '. # o i E L k 1 a + - @ m W B C J S x');
+  assert.deepEqual(EDITOR_TOOLS.map((t) => t.key).join(' '), '. # o i h E L k 1 a + - @ m W B C J S x');
   // Every enemy a level can hold has a tool.
   const kinds = EDITOR_TOOLS.filter((t) => t.kind === 'creature').map((t) => t.creature);
   assert.deepEqual(kinds, LEVEL_CREATURES.filter(Boolean));
@@ -52,6 +52,7 @@ test('keys: map letters pick tools, case-forgiving where it is free', () => {
   assert.deepEqual(toolForKey('w'), { tool: 'wasp' });
   assert.deepEqual(toolForKey('='), { tool: 'thicker' });
   assert.deepEqual(toolForKey('X'), { tool: 'eraser' });
+  assert.deepEqual(toolForKey('h'), { tool: 'tack' });
   for (const k of ['z', 'y', 't', 'Z', 'ArrowUp', '', null]) assert.equal(toolForKey(k), null, String(k));
 });
 

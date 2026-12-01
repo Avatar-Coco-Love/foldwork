@@ -410,7 +410,7 @@ is plain data plus a rule hook, as the conventions say.
 - Level code: appended to `LEVEL_TILES` (5 free codes). Editor tool,
   How to Play line, tutorial hint on first sight.
 
-**Tack** (tile, T2). A brass paper fastener. Mirror tiles are dropped
+**Tack** (tile, T2; built in PR 79, OPEN-QUESTIONS "Tack details"). A brass paper fastener. Mirror tiles are dropped
 for it (a mirror only mattered to Wasp lanes; a tack changes folding).
 - A tack **holds its sheet to the table**: in any fold or lift, the
   tack's layer and every layer under it stay on their cell (like a

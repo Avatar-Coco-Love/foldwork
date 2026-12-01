@@ -16,10 +16,10 @@ first; search it, don't read it whole).
 Foldwork 2.0.0: endless, the level editor, Puzzle mode and the Puzzle of
 the Day are done (roadmap Stage 2 complete). Releases are now `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **T2 Tack** (2.2.0): the tile (holds its sheet and everything under
-   it in every fold and lift), preview, painter, editor tool and level
-   code, How to Play line. Spec: docs/08-roadmap.md "2.x content (D1)".
-2. C3, F1, P1, M1 (checklist below).
+1. **C3 Campaign chapter 3** (2.3.0): six levels on ink and tacks, and
+   2-3 becomes a Creaseling level (`tools/puzzle-campaign.js`,
+   `core/puzzleCampaign.js`). Spec: docs/08-roadmap.md "2.x content (D1)".
+2. F1, P1, M1 (checklist below).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -57,7 +57,7 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [ ] **2.x content** (D1; docs/08-roadmap.md "2.x content (D1)")
   - [x] D1 Design round (PR 77)
   - [x] T1 Ink tile (2.1.0) (PR 78)
-  - [ ] T2 Tack tile (2.2.0)
+  - [x] T2 Tack tile (2.2.0) (PR 79)
   - [ ] C3 Campaign chapter 3 (ink and tacks), 2-3 becomes a Creaseling
     level (2.3.0)
   - [ ] F1 Four templates on floors 5-8, relics Blotting Paper and Wet
@@ -66,22 +66,6 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [ ] M1 Paper Moth, level code version with 4-bit creatures (2.6.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 76: H2 health check after 2.0 (2.0.1)
-- The floor screen moved out of `ui/screens.js` (2101 → 946 lines) into
-  `ui/floorScreen.js` (with `floorSetup`, the dev floors and `runPanel`);
-  `screens.js` exports the panels it shares (`settingsPanel`,
-  `saveCodePanel`, `challengePanel`, `cleanText`). `sw.js` SHELL lists
-  the new file. Unused imports dropped from both.
-- Docs: `PROGRESS.md` checklist collapsed to one line per done phase (the
-  full one is the last section of `PROGRESS-LOG.md`); `CONVENTIONS.md`
-  grouped under headings (no rule dropped); roadmap marks Stage 2 shipped.
-- Checks: layout audit 968/968 clean (every 2.0 screen included); an
-  accessibility probe of Puzzles, editor, puzzle and Puzzle of the Day
-  floors found every control named (editor tool canvases are
-  `aria-hidden` beside their labels). Full suite 784 passed in 74 s on 4
-  cores (slowest: `f4-relay` proof 12 s): no speed work needed.
-  Changelog 2.0.1.
 
 ### PR 77: D1 design round for 2.x (2.0.2)
 - Spec in docs/08-roadmap.md "2.x content (D1)": **Ink** (1 damage on
@@ -115,3 +99,15 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - Tests `ink.test.js` (12); layout audit 1012/1012 (with the fix; new
   `pause-howto` screen). Decisions: OPEN-QUESTIONS "Ink details".
   Changelog 2.1.0.
+
+### PR 79: T2 Tack (2.2.0)
+- Tile `tack` (`tiles.js`, map letter and editor key `h`: `t` is Test
+  play; `LEVEL_TILES` 13th code). The rule is one cap in `foldMoves`
+  (`fold.js`): `heldCount` (the top tack and all under it) stays on its
+  cell; moves carry `held`. Preview, fold animation, solver and boss
+  folds all follow from it.
+- Preview `CELL.HELD` (a folding-side cell held whole): solid outline and
+  a tack badge. Painter: a brass fastener head on paper (shape, not
+  tone). How to Play lists it (HINTS `tack`). No templates yet (F1).
+- Tests `tack.test.js` (10); full suite 806 passed. Decisions: OPEN-QUESTIONS "Tack details".
+  Changelog 2.2.0.
