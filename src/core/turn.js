@@ -186,6 +186,7 @@ export const DEFAULT_RULES = Object.freeze({
   undoDepth: 1, foldRefund: 0, wards: 0, foldGuard: false, freeLocks: 0, stackBump: 0, plateHold: 0,
   diagonal: false, waxCoat: false, pinDamage: 0, tapeTurns: 0, trapTurns: 0, echoFolds: 0, pocket: false,
   scout: false, compass: false, quickLifts: false, enemyDamage: 0, noHints: false, noLifts: false,
+  blotting: false, wetInk: 0,
 });
 
 /** Damage a Crease Trap spike deals. */
@@ -382,13 +383,20 @@ function soak(s, cell, base, at, emit) {
 }
 
 // The creature on top at `at` was just put on ink: INK_DAMAGE, not a hit
-// (no Laminate or Folded Shield block). The boss never takes it.
+// (no Laminate or Folded Shield block). The boss never takes it. Relics
+// (F1): Blotting Paper (`blotting`) spares the player; Wet Ink (`wetInk`)
+// adds to what an enemy takes.
 function inkHit(s, at, emit) {
   const top = topLayer(s.board, at.col, at.row);
   const creature = top && top.creature;
   if (!creature || isBoss(creature)) return;
+  const you = creature.id === PLAYER_ID;
+  if (you && s.rules.blotting) {
+    emit({ type: 'ink', id: creature.id, at: { ...at }, blotted: true }); // Blotting Paper
+    return;
+  }
   emit({ type: 'ink', id: creature.id, at: { ...at } });
-  damageAt(s, at, INK_DAMAGE, emit, { blockable: false });
+  damageAt(s, at, INK_DAMAGE + (you ? 0 : s.rules.wetInk), emit, { blockable: false });
 }
 
 // A creature pinned on `layer` (covered at `at`) takes `amount` damage; at

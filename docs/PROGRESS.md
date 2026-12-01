@@ -16,11 +16,11 @@ first; search it, don't read it whole).
 Foldwork 2.0.0: endless, the level editor, Puzzle mode and the Puzzle of
 the Day are done (roadmap Stage 2 complete). Releases are now `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **F1** (2.4.0): four templates (ink on floors 5 and 7, tacks on 6 and
-   8; each lists `ink` / `tack` in `hints`), relics Blotting Paper and Wet
-   Ink (`inkHit` hook), then re-run `node tools/twist-table.js` and
-   `node tools/par-table.js`. Spec: docs/08-roadmap.md "2.x content (D1)".
-2. P1, M1 (checklist below).
+1. **P1** (2.5.0): Puzzle of the Day streak (consecutive UTC days with
+   the day's puzzle cleared; title row and Puzzles screen, best streak in
+   Stats) and the last 7 days on the Puzzles screen, each playable for
+   stars. Spec: docs/08-roadmap.md "2.x content (D1)".
+2. M1 (checklist below).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -61,33 +61,12 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] T2 Tack tile (2.2.0) (PR 79)
   - [x] C3 Campaign chapter 3 (ink and tacks), 2-3 becomes a Creaseling
     level (2.3.0) (PR 80)
-  - [ ] F1 Four templates on floors 5-8, relics Blotting Paper and Wet
-    Ink, twist and par tables re-run (2.4.0)
+  - [x] F1 Four templates on floors 5-8, relics Blotting Paper and Wet
+    Ink, twist and par tables re-run (2.4.0) (PR 81)
   - [ ] P1 Puzzle of the Day streak and the last 7 days (2.5.0)
   - [ ] M1 Paper Moth, level code version with 4-bit creatures (2.6.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 78: T1 Ink (2.1.0)
-- Tile `ink` (`tiles.js`, map letter `i`, `LEVEL_TILES` 12th code,
-  editor tool `i`). Stepping onto it, or soaking onto it, costs
-  `INK_DAMAGE` through `inkHit` (`turn.js`; not blockable, never the
-  boss). `resolveFold` soaks a landing's plain floor layers from the
-  bottom (`soak` event); `soakCount` is the shared rule.
-- Enemies: `enemyFooting` / `fieldAt` (`enemies.js`): paths go around
-  ink, slides stop before it, Blooms never sprout on it; one left on ink
-  can walk off. The strand check and Bloom countdown use `fieldAt`.
-- Drawn as a blot with a droplet cut out (shape, not tone); the fold
-  preview's `soak` cue is a droplet badge. How to Play lists it (HINTS
-  `ink`). No templates yet (F1).
-- Fix: the pause menu's How to Play threw after PR 76's split
-  (`howToPanel` wasn't imported); the layout audit now opens it.
-- Editor: the 19th tool made a 4th palette row, which shrank the board
-  to 24px cells on a 320x568 phone with large text; portrait screens
-  under 600px tall now get three rows that scroll sideways (CSS).
-- Tests `ink.test.js` (12); layout audit 1012/1012 (with the fix; new
-  `pause-howto` screen). Decisions: OPEN-QUESTIONS "Ink details".
-  Changelog 2.1.0.
 
 ### PR 79: T2 Tack (2.2.0)
 - Tile `tack` (`tiles.js`, map letter and editor key `h`: `t` is Test
@@ -111,3 +90,20 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   steps. Tests: chapter 3 has ink/tacks; unlock and hint tests; full
   suite 826 passed.
   Decisions: OPEN-QUESTIONS "Chapter 3 details". Changelog 2.3.0.
+
+### PR 81: F1 Ink and tack floors, ink relics (2.4.0)
+- Templates `f5-blot` (fold a Wasp and a Mite onto the ink below them),
+  `f6-tacked` (a tacked strip lets the crossing fold go around the
+  thick lock and exit), `f7-inkwell` (ride into the one gap in an ink
+  row; Mites riding along soak), `f8-raft` (the tacked strip, plus a
+  plate you ride over to a thick gate). 40 templates. Each lists `ink` /
+  `tack` in `hints`; all in NO_DAMAGE, FAIR_OPENINGS and TIP_LINES.
+- `NEEDS.tack` (tacks as plain floor: can't win); f6/f8 prove it with
+  diagonals and as each spirit. No `ink` need: a soak kill always
+  competes with a pin, so the ink floors' tip lines assert the soak.
+- Relics Blotting Paper (common, `rules.blotting`) and Wet Ink
+  (uncommon, `rules.wetInk`), both in `inkHit` (`turn.js`); shop relics;
+  appended to `CODE_RELICS` (26). Twist table (4 ids) and par table
+  re-run. Found by hand plus a scratch mutation search (solver-checked).
+  Full suite 853 passed.
+  Decisions: OPEN-QUESTIONS "F1 details". Changelog 2.4.0.

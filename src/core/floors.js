@@ -617,6 +617,37 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'Both Wasps watch the far row, and the way up crosses it. Don\'t bridge and walk: drag from your tile up past the void\'s far edge. Your row flies over the void and lands on the Wasps\' row, pinning them both, right under the gap.',
     hints: ['wasp-sting', 'fold-enemies', 'pin', 'thick-stack'],
   },
+  // Floor 5 (2.4, F1): the blot. A Wasp watches the way to the exit and
+  // a Mite waits at the far bank's edge, each with ink right below it.
+  // Enemies never step onto ink, but a fold can put them there: fold the
+  // top two rows down and both ride onto the ink, which their plain paper
+  // soaks up, and they're gone; the exit lands on the void at your feet.
+  {
+    id: 'f5-blot',
+    floor: 5,
+    charges: 2,
+    rows: [
+      '. . E . . .',
+      '? . W . . ?',
+      'i . i . . i',
+      'o o o o o o',
+      '. . # . . .',
+      '. . . . . @',
+    ],
+    under: thick([
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ X _ _ _',
+      '_ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold'],
+    tip: 'Enemies never step onto ink, but a fold can put them there. Fold the top two rows down: the Wasp and the Mite ride onto the ink below them and it finishes them, and the exit lands on the void right in front of the pillar.',
+    hints: ['ink', 'wasp-sting', 'fold-enemies', 'thick-stack'],
+  },
   // Floor 6: guarded keys. The only key is the one the Lockjaw holds, and
   // it guards the far edge of the void. Fighting it costs a bite once its
   // jaws open; fold the void row up onto it instead and it drops
@@ -748,6 +779,42 @@ export const FLOOR_TEMPLATES = Object.freeze([
     needs: ['pin'],
     tip: 'This Lockjaw blocks the only gap, and its jaws open as you step up to it. Fold the paper below up over it instead: pinned, it can\'t bite, and you can walk right over it.',
     hints: ['lockjaw-guard', 'pin', 'thick-stack'],
+  },
+  // Floor 6 (2.4, F1): tacked down. The lock, the exit and the walls
+  // beside it are thick card across two rows of void, so nothing can land
+  // on them, and the fold that carries you over would land on all three.
+  // The tacks hold the cells that would: they stay home while the rest of
+  // your bank folds over, so the fold goes ahead around the thick card,
+  // pins the Mite and sets you down by the lock. Take the key first: it
+  // waits on the thick bottom row, which no fold moves. The corner voids
+  // keep a diagonal crease from bridging the gap without the tacks.
+  {
+    id: 'f6-tacked',
+    floor: 6,
+    charges: 2,
+    rows: [
+      'o o # E # o o',
+      'o ? . L . ? o',
+      'o o o o o o o',
+      'o o o o o o o',
+      '. . . h . . .',
+      '. . h h h . .',
+      'k . . @ . . .',
+    ],
+    under: thick([
+      '_ _ X X X _ _',
+      '_ _ _ X _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      'X X X X X X X',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'mite', count: 1 }],
+    needs: ['fold', 'key', 'tack'],
+    tip: 'Nothing can land on thick card, but a tack holds its cell home while the rest folds. Take the key, then stand beside the tacks and fold your bank up over the void: the tacked cells stay put, the rest lands around the lock and pins the Mite, and you land beside the lock.',
+    hints: ['tack', 'key-lock', 'thick-stack', 'pin'],
   },
   // Floor 7: time pressure. You start in a pocket with a Spore Bloom, so
   // it counts down from the first turn, and its Mites follow you over the
@@ -886,6 +953,39 @@ export const FLOOR_TEMPLATES = Object.freeze([
     needs: ['fold'],
     tip: 'Two Blooms, one count: on your third turn they sprout a pair of Mites. Fold the bottom rows up over the void before then: the paper pins both Blooms and carries you across. Wait too long and the Mites ride over with you.',
     hints: ['bloom-spawn', 'plate-gate', 'pin', 'thick-stack'],
+  },
+  // Floor 7 (2.4, F1): mind the gap. A row of ink lies past the void,
+  // with one gap, and the Bloom grows on your side. Plain paper folded onto
+  // ink soaks it up and stays ink, so the bridge that carries you over must
+  // set you down in the gap: line up under it, fold the bottom two rows
+  // up, and the Mites riding with you soak up the ink instead. The plate,
+  // gate and exit are thick card.
+  {
+    id: 'f7-inkwell',
+    floor: 7,
+    charges: 2,
+    rows: [
+      'E # . . . . .',
+      'a # . . . . .',
+      '1 . . . . . .',
+      'i i i . i i i',
+      'o o o o o o o',
+      '. S . . . . o',
+      '. . . . . . @',
+    ],
+    under: thick([
+      'X X _ _ _ _ _',
+      'X X _ _ _ _ _',
+      'X _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'plate'],
+    tip: 'Paper folded onto ink soaks it up and stays ink, so land in the gap. Walk along the bottom row until you\'re under it, then fold the bottom two rows up: you ride into the gap, and any Mite riding with you lands on the ink.',
+    hints: ['ink', 'bloom-spawn', 'plate-gate', 'thick-stack'],
   },
   // Floor 8: everything at once, two charges. The F4 exit row (exit, lock,
   // gate, plate) is thick card across the void; the key sits behind a
@@ -1028,6 +1128,40 @@ export const FLOOR_TEMPLATES = Object.freeze([
     needs: ['fold', 'key', 'plate'],
     tip: 'You can\'t hold the plate and reach the gate, but the Brute walks right over it, and it sets off the moment the void is bridged. So bridge late and land near the gate: take the key, step up to the void\'s edge, fold the bottom row up, then stand on the doubled row and ride it across. Step into the gate while the Brute is on the plate.',
     hints: ['brute-heavy', 'plate-gate', 'key-lock', 'thick-stack'],
+  },
+  // Floor 8 (2.4, F1): the tacked raft. f6-tacked's strip, with more
+  // on the far bank: the lock sits behind a thick gate, and the wall beside
+  // it shuts off the left. Take the key, then stand on the plate: the fold
+  // carries you over on it, the tacks hold the cells that would land on the
+  // thick card, and the plate lands beside the gate, pressed under you (and
+  // on the Creaseling if it waits there). Step into the gate, then the lock.
+  {
+    id: 'f8-raft',
+    floor: 8,
+    charges: 2,
+    rows: [
+      'o o # E # o o',
+      'o ? # L a ? o',
+      'o o o o o o o',
+      'o o o o o o o',
+      '. . h h h 1 .',
+      '. . h h h . .',
+      'k . . @ . . .',
+    ],
+    under: thick([
+      '_ _ X X X _ _',
+      '_ _ X X X _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      'X X X X X X X',
+    ]),
+    transforms: ['id', 'flipH'],
+    enemies: [{ kind: 'creaseling', count: 1 }],
+    needs: ['fold', 'key', 'plate', 'tack'],
+    tip: 'Take the key, then stand on the plate and fold your bank up over the void. The tacks stay home, so the fold goes ahead around the thick card, and the plate carries you over to land beside the gate, still pressed. Step into the gate, then the lock.',
+    hints: ['tack', 'plate-gate', 'key-lock', 'thick-stack'],
   },
   // Floor 9: the Great Crane (docs/03; rules in core/boss.js). No exit:
   // the floor is won when the Crane dies. Bumps only startle it, so every
@@ -1192,6 +1326,12 @@ export const NEEDS = Object.freeze({
   // hit to spare, the floor can't be won without a fold that pins, strands
   // or void-drops an enemy.
   pin: (built) => ({ built: { ...built, hp: 1 }, solveOpts: { noPins: true }, relax: false }),
+  // 2.4 (F1): the tacks are part of the answer. With every tack plain
+  // floor the floor can't be won (a tack keeps its cell, and what stands
+  // on it, home while the rest folds: a fold that would land on thick
+  // card can go ahead around it). No `ink` need: a soak kill always
+  // competes with a pin, so ink floors prove their lesson by tip line.
+  tack: (built) => ({ built: withLayers(built, (l) => (l.tile === TILE.TACK ? { ...l, tile: TILE.FLOOR } : l)) }),
 });
 
 /** The same floor with diagonal creases allowed (the Frog's rules). */

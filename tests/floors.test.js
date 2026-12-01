@@ -68,7 +68,9 @@ const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-ga
   // 9h3
   'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire',
   // 9h4
-  'f8-twofold', 'f8-paperweight', 'f9-rift', 'f9-screen', 'f9-roost']);
+  'f8-twofold', 'f8-paperweight', 'f9-rift', 'f9-screen', 'f9-roost',
+  // 2.4 (F1)
+  'f5-blot', 'f6-tacked', 'f7-inkwell', 'f8-raft']);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -412,7 +414,8 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f1-river', 'f1-ferry', 'f1-squash', 'f2-raft', 'f2-marks',
   'f3-locks', 'f4-pen', 'f4-lift', 'f5-sink', 'f5-crossfire',
   'f8-twofold', 'f8-paperweight',
-  'f9-crane', 'f9-rift', 'f9-screen', 'f9-roost'];
+  'f9-crane', 'f9-rift', 'f9-screen', 'f9-roost',
+  'f5-blot', 'f6-tacked', 'f7-inkwell', 'f8-raft'];
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -504,6 +507,16 @@ const TIP_LINES = [
   // Its crease carries you into the roost (checked below); bump, lift,
   // drop.
   { id: 'f9-roost', line: 'w fv5a r r fv5b fv6a fh4b fh4b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // 2.4 (F1), ink and tacks.
+  // One fold soaks the Wasp and the Mite; the exit lands on the void.
+  { id: 'f5-blot', line: 'u l l fh2b u l', events: ['soak', 'ink', 'ink', 'death', 'death'] },
+  // Key first; the tacks stay home while the bank folds around the thick
+  // lock and exit, pinning the Mite.
+  { id: 'f6-tacked', line: 'l l l u u r r fh3a r u', events: ['pickup', 'pin', 'unlock'], never: ['damage'] },
+  // Ride into the ink's gap; the Bloom's Mite riding along soaks.
+  { id: 'f7-inkwell', line: 'l l l fh5a u l l l u u', events: ['spawn', 'soak', 'ink', 'death', 'gate'] },
+  // Key, then ride the plate over the void to the gate; the tacks stay.
+  { id: 'f8-raft', line: 'l l l u u r r r r r fh3a l l u', events: ['pickup', 'gate', 'pin', 'unlock'], never: ['damage'] },
 ];
 
 for (const { id, line, events, never = [] } of TIP_LINES) {

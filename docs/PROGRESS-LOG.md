@@ -4,6 +4,27 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 78: T1 Ink (2.1.0)
+- Tile `ink` (`tiles.js`, map letter `i`, `LEVEL_TILES` 12th code,
+  editor tool `i`). Stepping onto it, or soaking onto it, costs
+  `INK_DAMAGE` through `inkHit` (`turn.js`; not blockable, never the
+  boss). `resolveFold` soaks a landing's plain floor layers from the
+  bottom (`soak` event); `soakCount` is the shared rule.
+- Enemies: `enemyFooting` / `fieldAt` (`enemies.js`): paths go around
+  ink, slides stop before it, Blooms never sprout on it; one left on ink
+  can walk off. The strand check and Bloom countdown use `fieldAt`.
+- Drawn as a blot with a droplet cut out (shape, not tone); the fold
+  preview's `soak` cue is a droplet badge. How to Play lists it (HINTS
+  `ink`). No templates yet (F1).
+- Fix: the pause menu's How to Play threw after PR 76's split
+  (`howToPanel` wasn't imported); the layout audit now opens it.
+- Editor: the 19th tool made a 4th palette row, which shrank the board
+  to 24px cells on a 320x568 phone with large text; portrait screens
+  under 600px tall now get three rows that scroll sideways (CSS).
+- Tests `ink.test.js` (12); layout audit 1012/1012 (with the fix; new
+  `pause-howto` screen). Decisions: OPEN-QUESTIONS "Ink details".
+  Changelog 2.1.0.
+
 ### PR 77: D1 design round for 2.x (2.0.2)
 - Spec in docs/08-roadmap.md "2.x content (D1)": **Ink** (1 damage on
   stepping or soaking onto it; plain floor folded onto it soaks the ink

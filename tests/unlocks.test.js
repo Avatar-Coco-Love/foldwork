@@ -94,7 +94,7 @@ test('unlocks: what a run banked made affordable', () => {
   const before = rich(20);
   const after = bankScraps(before, 20);
   // 40: Frog and the common shop relics.
-  assert.deepEqual(newlyAffordable(before, after).map((it) => it.id), ['frog', 'crease-trap', 'sticky-tape']);
+  assert.deepEqual(newlyAffordable(before, after).map((it) => it.id), ['frog', 'crease-trap', 'sticky-tape', 'blotting-paper']);
   assert.ok(newlyAffordable(before, bankScraps(before, 30)).some((it) => it.id === 'kraft'));
   assert.deepEqual(newlyAffordable(after, bankScraps(after, 1)), []);
   assert.equal(affordable(rich(0)).length, 0);

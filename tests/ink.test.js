@@ -145,3 +145,39 @@ test('levels: ink round-trips through a level code, lints and proves', () => {
   assert.equal(topLayer(setup.board, 1, 1).tile, TILE.INK);
   assert.equal(proveLevel(level).status, 'won');
 });
+
+// 2.4 (F1): the ink relics. Both only help.
+test('Blotting Paper: ink never hurts you, stepping or soaking', () => {
+  const step = act(floor(['@ i .'], { rules: { blotting: true } }), { type: 'move', dir: 'right' });
+  assert.ok(step.ok);
+  assert.equal(hp(step.state), 3);
+  assert.ok(step.events.find((e) => e.type === 'ink' && e.blotted));
+  assert.ok(!types(step).includes('damage'));
+  const soaked = act(floor(['@ i', '. .'], { rules: { blotting: true }, hp: 1 }), COL0_ONTO_1);
+  assert.ok(types(soaked).includes('soak'));
+  assert.equal(soaked.state.status, 'playing');
+  assert.equal(hp(soaked.state), 1);
+  // Enemies still take it.
+  const mite = act(floor(['m i', '. .', '@ .'], { rules: { blotting: true } }), COL0_ONTO_1);
+  assert.equal(findCreature(mite.state.board, 'mite-0'), null);
+});
+
+test('Wet Ink: an enemy hurt by ink takes 1 more; you do not', () => {
+  const plain = act(floor(['C i', '. .', '@ .']), COL0_ONTO_1);
+  assert.equal(findCreature(plain.state.board, 'creaseling-0').creature.hp, 1);
+  const wet = act(floor(['C i', '. .', '@ .'], { rules: { wetInk: 1 } }), COL0_ONTO_1);
+  assert.equal(findCreature(wet.state.board, 'creaseling-0'), null);
+  assert.equal(wet.state.foldKills, 1);
+  const you = act(floor(['@ i .'], { rules: { wetInk: 1 } }), { type: 'move', dir: 'right' });
+  assert.equal(hp(you.state), 3 - INK_DAMAGE);
+});
+
+test('ink relics: rule fields from their hooks, codes appended', async () => {
+  const { RELIC_DEFS } = await import('../src/core/relics.js');
+  const { CODE_RELICS } = await import('../src/core/saveCode.js');
+  const { DEFAULT_RULES } = await import('../src/core/turn.js');
+  assert.equal(RELIC_DEFS['blotting-paper'].hooks.rules(DEFAULT_RULES).blotting, true);
+  assert.equal(RELIC_DEFS['wet-ink'].hooks.rules(DEFAULT_RULES).wetInk, 1);
+  assert.deepEqual(CODE_RELICS.slice(-2), ['blotting-paper', 'wet-ink']);
+  assert.deepEqual([RELIC_DEFS['blotting-paper'].rarity, RELIC_DEFS['wet-ink'].rarity], ['common', 'uncommon']);
+});
