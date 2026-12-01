@@ -1198,6 +1198,39 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'Take the key, then stand on the plate and fold your bank up over the void. The tacks stay home, so the fold goes ahead around the thick card, and the plate carries you over to land beside the gate, still pressed. Step into the gate, then the lock.',
     hints: ['tack', 'plate-gate', 'key-lock', 'thick-stack'],
   },
+  // Floor 8 (2.8, F2): two Moths and a key. The exit and lock sit in
+  // thick card across a one-row void; the Moths come down the thin
+  // outside columns. A wall in your bank would land on thick card, so one
+  // fold can't bridge: take the key, roll the bottom row up onto the
+  // next, then fold the doubled bank up over the void (ROLL IT OVER): the
+  // second fold pins both Moths as they cross, and you land under the lock.
+  {
+    id: 'f8-roll',
+    floor: 8,
+    charges: 2,
+    rows: [
+      'M # # E # # M',
+      '. # # L # # .',
+      '. # # . # # .',
+      '. . . . . . .',
+      'o o o o o o o',
+      '. # . k . . .',
+      '. . . . # . @',
+    ],
+    under: thick([
+      '_ X X X X X _',
+      '_ X X X X X _',
+      '_ X X X X X _',
+      '_ X X _ X X _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+      '_ _ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold', 'key'],
+    tip: 'The wall in your bank can\'t land on their thick card, so roll it: take the key, fold the bottom row up, then fold your doubled bank up over the void while the Moths cross it. They are pinned and you land under the lock.',
+    hints: ['moth-fly', 'key-lock', 'pin', 'thick-stack'],
+  },
   // Floor 9: the Great Crane (docs/03; rules in core/boss.js). No exit:
   // the floor is won when the Crane dies. Bumps only startle it, so every
   // point of damage is a void dropped on it (2 each, 3 drops). The voids

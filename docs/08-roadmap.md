@@ -475,7 +475,8 @@ then design acts.
   rises, not falls), a moth and a Mite side by side (the drop that
   kills one misses the other), a tacked moth, and a finale. Built with
   the campaign tool like chapter 3; codes are level code version 2.
-- **F2 Second Moth floor** (2.8.0): one template on floor 8 with a moth
+- **F2 Second Moth floor** (2.8.0; built in PR 86 as `f8-roll`,
+  OPEN-QUESTIONS "F2 details"): one template on floor 8 with a moth
   (proven like every template: fair opening, tip line, twist and par
   tables re-run). 42 templates.
 - **H3 Health check** (2.8.x): test run time, the solver, the docs.

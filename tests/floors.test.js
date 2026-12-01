@@ -72,7 +72,9 @@ const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-ga
   // 2.4 (F1)
   'f5-blot', 'f6-tacked', 'f7-inkwell', 'f8-raft',
   // 2.6 (M1)
-  'f7-moat']);
+  'f7-moat',
+  // 2.8 (F2)
+  'f8-roll']);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -418,7 +420,7 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f8-twofold', 'f8-paperweight',
   'f9-crane', 'f9-rift', 'f9-screen', 'f9-roost',
   'f5-blot', 'f6-tacked', 'f7-inkwell', 'f8-raft',
-  'f7-moat'];
+  'f7-moat', 'f8-roll'];
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -522,6 +524,7 @@ const TIP_LINES = [
   { id: 'f8-raft', line: 'l l l u u r r r r r fh3a l l u', events: ['pickup', 'gate', 'pin', 'unlock'], never: ['damage'] },
   // 2.6 (M1): the Moths fly out over the void; the bridge pins both there.
   { id: 'f7-moat', line: 'l l l fh5a u u u', events: ['pin', 'pin'], never: ['damage', 'fall', 'rise'] },
+  { id: 'f8-roll', line: 'u l l l d fh6a fh5a u u u u', events: ['pickup', 'pin', 'pin', 'unlock'], never: ['damage', 'rise'] },
 ];
 
 for (const { id, line, events, never = [] } of TIP_LINES) {

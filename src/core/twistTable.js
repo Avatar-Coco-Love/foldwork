@@ -204,6 +204,10 @@ export const TWIST_TABLE = Object.freeze({
     'flipH//0': {s:[5,1],f:1,b:[5,1]},
     'flipH//1': {s:[1,1],f:1,b:[1,1]},
   },
+  'f8-roll': {
+    'id//': {s:[0,1],f:1,b:[0,1]},
+    'flipH//': {s:[6,1],f:1,b:[6,1]},
+  },
   'f9-crane': {
     'id//': {s:[0,0],f:0,b:null},
   },

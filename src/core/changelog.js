@@ -21,6 +21,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.8.0', date: '2026-12-01', pr: 86,
+    title: 'Roll over',
+    notes: [
+      'A new floor 8 layout with two Paper Moths: your bank can\'t fold straight over, so take the key and roll it over twice.',
+    ],
+  },
+  {
     version: '2.7.0', date: '2026-12-01', pr: 85,
     title: 'Paper Moths chapter',
     notes: [
