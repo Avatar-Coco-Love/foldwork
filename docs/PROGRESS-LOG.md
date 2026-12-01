@@ -4,6 +4,23 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 81: F1 Ink and tack floors, ink relics (2.4.0)
+- Templates `f5-blot` (fold a Wasp and a Mite onto the ink below them),
+  `f6-tacked` (a tacked strip lets the crossing fold go around the
+  thick lock and exit), `f7-inkwell` (ride into the one gap in an ink
+  row; Mites riding along soak), `f8-raft` (the tacked strip, plus a
+  plate you ride over to a thick gate). 40 templates. Each lists `ink` /
+  `tack` in `hints`; all in NO_DAMAGE, FAIR_OPENINGS and TIP_LINES.
+- `NEEDS.tack` (tacks as plain floor: can't win); f6/f8 prove it with
+  diagonals and as each spirit. No `ink` need: a soak kill always
+  competes with a pin, so the ink floors' tip lines assert the soak.
+- Relics Blotting Paper (common, `rules.blotting`) and Wet Ink
+  (uncommon, `rules.wetInk`), both in `inkHit` (`turn.js`); shop relics;
+  appended to `CODE_RELICS` (26). Twist table (4 ids) and par table
+  re-run. Found by hand plus a scratch mutation search (solver-checked).
+  Full suite 853 passed.
+  Decisions: OPEN-QUESTIONS "F1 details". Changelog 2.4.0.
+
 ### PR 80: C3 Campaign chapter 3 (2.3.0)
 - Chapter 3 "Ink and tacks" (`CHAPTER_NAMES`): FIRST BLOT, SOAKED, COVER
   UP, TACKED DOWN, TACKED KEY, HOLD FAST; 2-3 is now SLIDE RULE (a

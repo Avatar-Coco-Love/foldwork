@@ -38,8 +38,11 @@ direction", Claude's choice as creative lead). PR chunks in `PROGRESS.md`.
    and tack tiles, a new enemy, two relics, campaign chapter 3 and
    Puzzle of the Day streaks (the editor makes new pieces cheaper to
    author and prove), and 9c's balance pass whenever playtest data arrives.
-5. **Later, each with its own design round:** materials and acts
-   (Stage 3), fold verbs (Stage 4). **Parked:** fair competition
+5. **After 2.x** (designed in D2, PR 84: "After 2.x (D2)"): finish
+   chapter 4 and a second Moth floor, a health check, then Stage 3's
+   materials (Paper, Foil, Card) as level data, puzzle-first.
+6. **Later, each with its own design round:** acts (Stage 3, D3), fold
+   verbs (Stage 4). **Parked:** fair competition
    (Stage 5) and a second boss.
 
 ## Stage 0 — Finish Phase 9 and ship 1.0
@@ -457,6 +460,57 @@ level.
 F1 floors and relics (2.4.0) → P1 streaks (2.5.0) → M1 Moth (2.6.0).
 Tiles before content, so the editor and solver can prove the levels.
 
+## After 2.x (D2)
+Designed in D2 (PR 84, 2026-12-01, OPEN-QUESTIONS "After 2.x direction
+(D2)", Claude's choice as creative lead). Finish the 2.x content first
+(it is half-built: chapter 4 has one level), take a health check, then
+start Stage 3 with **materials as level data**, puzzle-first, and only
+then design acts.
+
+**Finish 2.x:**
+- **C4 Campaign chapter 4** (2.7.0): chapter 4 "Paper Moths" gets its
+  other five levels (c4-2 to c4-6): a moth over ink (it isn't hurt;
+  paper folded under it still soaks), a void folded onto a moth (it
+  rises, not falls), a moth and a Mite side by side (the drop that
+  kills one misses the other), a tacked moth, and a finale. Built with
+  the campaign tool like chapter 3; codes are level code version 2.
+- **F2 Second Moth floor** (2.8.0): one template on floor 8 with a moth
+  (proven like every template: fair opening, tip line, twist and par
+  tables re-run). 42 templates.
+- **H3 Health check** (2.8.x): test run time, the solver, the docs.
+
+**Stage 3, part 1: materials** (3.0 is the stage's headline and ships
+with acts; materials come first as 2.9 and on):
+- A **material** is a property of a floor or level (`material`, default
+  `paper`), data in `MATERIAL_DEFS` (`core/materials.js`): each entry
+  maps onto turn rules and fold checks, as twists and relics do.
+- **The 3.0 list: Paper, Foil, Card.**
+  - **Paper:** today's rules.
+  - **Foil:** folded flaps can't be lifted back. It reuses the Foil
+    twist's `noLifts` rule as-is. Free undo stays (it is the
+    preview's safety net and an accessibility promise, not a lift).
+  - **Card:** folds only along **scored lines**. A card level lists its
+    scored lines (`scores`: crease keys, straight or diagonal); the
+    board draws them as dashed score marks (shape, not color); the
+    preview only offers those creases. Lifts follow the same line, so
+    they stay legal.
+  - **Washi** (translucent, buried layers readable) is dropped as a
+    material: it changes no rule. If stacks prove hard to read, a stack
+    peek is a UI chunk for every material.
+  - **Silk** (folds slide, carrying creatures further) is parked: it
+    overlaps the Creaseling's slide and needs new fold animation; it is
+    revisited with fold verbs (Stage 4).
+- **X1 Materials engine** (2.9.0): `MATERIAL_DEFS`, `material` and
+  `scores` on levels and templates, level code version 3 (material and
+  scores; older codes keep reading, `codeVersionFor` keeps paper levels
+  on their code), editor tools (material picker, score a crease), the
+  solver and hint search only try legal creases, How to Play lines.
+- **X2 Campaign chapter 5 "Card and Foil"** (2.10.0): six levels.
+- **D3 Design round: acts** after X2: act length, which floors and
+  bosses each act gets (a second boss was parked in PR 64), and whether
+  the long mode is a new mode beside Short Run (it is planned to be;
+  Short Run stays the 10-15 minute run).
+
 ## Stage 3 — Materials and acts
 A run becomes three acts, each on a material that changes the fold
 rules. Data-driven: material rules are entries like tile defs and the
@@ -516,5 +570,6 @@ on Sheets. Kept here for if that changes.
 
 ## Suggested order
 1.0 → 1.1 endless → solver speed → 2.0 editor and puzzle mode → 2.x
-tiles, relics, enemies → materials and acts → fold verbs. Leaderboards
+tiles, relics, enemies → chapter 4, health check → materials (Paper,
+Foil, Card) → acts → fold verbs. Leaderboards
 parked (see "After 1.0: the plan").

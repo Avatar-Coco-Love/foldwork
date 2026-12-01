@@ -4,6 +4,26 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- After 2.x direction (D2, PR 84, 2026-12-01, Claude's choice (creative
+  lead)): what follows 2.6.0. Spec: docs/08-roadmap.md "After 2.x (D2)".
+  - **Finish 2.x first:** chapter 4 has 1 of 6 levels and the Moth has
+    one floor; finishing them is cheap (the tools exist) and leaves no
+    half-built chapter on the Puzzles screen. Then H3.
+  - **Stage 3 starts with materials, not acts.** Acts change the run's
+    structure and need a boss per act; materials are plain rule data
+    that the editor and solver can prove one level at a time. Building
+    them puzzle-first (levels, then a campaign chapter) tests each
+    material before a run depends on it.
+  - **Materials list (settles the roadmap question's first half):**
+    Paper, Foil, Card. Washi changes no rule, so it isn't a material.
+    Silk is parked for Stage 4 (it is a fold verb more than a material).
+  - **Foil keeps free undo:** undo is the preview's safety net and the
+    accessibility promise; "permanent creases" means no lifts, as the
+    endless twist already plays.
+  - **Card's scored lines are level data**, any crease (diagonals too);
+    an unscored crease can't be folded by anyone (player or boss).
+  - **Versions:** materials ship as 2.9 and on; 3.0.0 is the stage's
+    headline, when acts land. Act length stays open until D3.
 - Moth details (M1, PR 83, 2026-12-01, Claude's choice (creative
   lead)): settled while building it.
   - **Def:** `moth`, 1 HP, attack 1, `ai: 'chase'`, def flag `fly`. Art
