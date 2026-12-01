@@ -21,6 +21,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.6.1', date: '2026-12-01', pr: 84,
+    title: 'Planning what comes next',
+    notes: [
+      'No change to play. Next up: the rest of the Paper Moths chapter, a second Moth floor, then new paper materials (Foil and Card) for puzzles.',
+    ],
+  },
+  {
     version: '2.6.0', date: '2026-12-01', pr: 83,
     title: 'Paper Moths',
     notes: [
