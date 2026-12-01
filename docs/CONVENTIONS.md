@@ -194,6 +194,12 @@ working. Read this at the start of every conversation (after
   any template, spirit or rule change (`tests/potd.test.js` says so).
   UI: `ui/puzzles.js` (`todaysPuzzle`, `playPotd`, `puzzleEntry` gives the
   floor screen `{ name, par, level }` for 'potd' or a campaign id).
+- Campaign chapters (C3) → a `CHAPTER_NAMES` entry and six levels in
+  `tools/puzzle-campaign.js` (`on` rows put a tile under a creature or
+  key). Replacing a level is fine: `isOpen` keeps a cleared level open.
+- Tile hints → `TILE_HINTS` (`core/hints.js`): a level (any source) shows
+  the hint for each listed tile on its board (`boardHints`). A new tile
+  with a How to Play card goes there too.
 
 ## Rendering and UI
 

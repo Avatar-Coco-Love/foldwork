@@ -187,3 +187,17 @@ function whoMatches(who, id, playerId) {
   if (who === 'other') return id !== playerId;
   return true;
 }
+
+/**
+ * Tile hints (2.3): the hint that explains each newer tile, shown the
+ * first time a level (Puzzle mode, a shared link, test play) has one.
+ * Floor templates list their hints themselves.
+ */
+export const TILE_HINTS = Object.freeze({ ink: 'ink', tack: 'tack' });
+
+/** Hint ids for the TILE_HINTS tiles anywhere on `board` (any layer), in TILE_HINTS order. */
+export function boardHints(board) {
+  const found = new Set();
+  for (const cell of board.cells) for (const layer of cell.layers) if (TILE_HINTS[layer.tile]) found.add(layer.tile);
+  return Object.keys(TILE_HINTS).filter((t) => found.has(t)).map((t) => TILE_HINTS[t]);
+}

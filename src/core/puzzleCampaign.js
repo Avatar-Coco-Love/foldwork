@@ -14,9 +14,13 @@
 // plate to its gate, lifting a flap back so a later fold fits, and a
 // four-fold finale that rolls a column of paper to the lock.
 // Chapter 2, enemies: pinning a Scrap Mite by landing on it, dropping a
-// Card Brute (it can't be pinned) and a Paper Wasp with a void, leading a
-// Mite onto a plate, a Spore Bloom's sprout holding a gate, and the
-// finale: folding a lock onto a Lockjaw for its key, then folding back.
+// Card Brute (it can't be pinned) with a void, steering a Creaseling's
+// slide onto a plate (2.3: replaced LONG SHOT, a second void drop),
+// leading a Mite onto a plate, a Spore Bloom's sprout holding a gate, and
+// the finale: folding a lock onto a Lockjaw for its key, then folding back.
+// Chapter 3, ink and tacks (2.3, C3): folding the exit over ink, soaking
+// a Mite, riding a plate over ink, a Mite left behind on its tack, a
+// tacked key the lock has to visit, and a finale with both.
 
 export const CAMPAIGN = Object.freeze([
   { id: 'c1-1', chapter: 1, code: 'FL-25A8-5191-2J9S-0MWB-1J40-0884-4221-10GG-0202-0N90-AB' }, // FIRST FOLD: 1f 2t
@@ -27,8 +31,14 @@ export const CAMPAIGN = Object.freeze([
   { id: 'c1-6', chapter: 1, code: 'FL-25AG-649R-PBJ2-2E8E-AH26-0GGG-CC48-0GG4-2221-10GG-8844-0GG2-02GG-0FAE-59N0-N13F-S4' }, // ROLL IT OVER: 4f 7t
   { id: 'c2-1', chapter: 2, code: 'FL-25A4-5KR0-Y48N-GGG6-3MS2-0102-4422-110G-G880-1010-AMW2-10' }, // PAPERWEIGHT: 1f 2t
   { id: 'c2-2', chapter: 2, code: 'FL-25A8-70T4-WFJ4-RW94-0MAH-64G8-8448-2110-GG88-4211-0GG8-8440-J110-G440-8081-QAE4-R8' }, // DROP THE BRUTE: 1f 3t
-  { id: 'c2-3', chapter: 2, code: 'FL-25C4-4JSR-T6J4-GWWK-R8C4-6831-1GGG-8882-210G-G888-2210-G044-0G0R-440E-1040-3CAN-0678' }, // LONG SHOT: 1f 8t
+  { id: 'c2-3', chapter: 2, code: 'FL-25J4-54HC-G329-258B-2311-J0R8-819G-GT0C-4044-2502-21GG-4051-01G1-T107-S8' }, // SLIDE RULE: 1f 6t
   { id: 'c2-4', chapter: 2, code: 'FL-25C8-52RG-T3J0-4GP4-3C46-8311-GGR8-C46G-311G-GR83-50G1-0884-4221-10GG-0G0J-29AN-G00Y-8' }, // LEND A LEG: 1f 8t
   { id: 'c2-5', chapter: 2, code: 'FL-25CC-5HG1-2323-CGC0-9H62-341G-GGG6-2381-GGGG-81RG-G8M0-GG44-2211-0GG8-8101-0SAN-G000-C' }, // GARDEN GATE: 1f 6t
   { id: 'c2-6', chapter: 2, code: 'FL-25A8-52GH-H451-0GY4-8W45-22H1-10GG-C452-2H11-0GGC-G562-G110-G3C4-5011-0809-101K-2GRA-3N18' }, // KEY KEEPER: 2f 6t
+  { id: 'c3-1', chapter: 3, code: 'FL-25A4-5191-2J9S-04PE-9J40-9C4P-2B15-GJR9-C4P2-B15G-JR9C-4P2B-15GJ-R202-0N90-KC' }, // FIRST BLOT: 1f 2t
+  { id: 'c3-2', chapter: 3, code: 'FL-25C4-34HR-0A20-W221-120G-8844-2211-02G8-8442-2115-GG88-4442-215G-GG88-0101-0CAJ-0XC' }, // SOAKED: 1f 3t
+  { id: 'c3-3', chapter: 3, code: 'FL-25C4-40HS-A48S-2GZG-GS0C-4623-11GG-T0C4-6231-15GJ-R9C4-P2B1-5GJR-9C4P-2B15-GJR9-C4P2-B0H8-2026-95AJ-0PB' }, // COVER UP: 1f 6t
+  { id: 'c3-4', chapter: 3, code: 'FL-25C4-5MR0-4A20-WG6E-B3C2-2112-0G88-4422-1162-G884-4422-110G-G884-4221-10GG-8842-210G-8844-2211-01G8-840C-AJ15-M' }, // TACKED DOWN: 1f 3t
+  { id: 'c3-5', chapter: 3, code: 'FL-25A8-54R0-4A20-WGM4-CC45-22H1-10GG-C452-2H11-0GGC-G562-G110-K4C4-5011-0809-101K-2GRA-3MT8' }, // TACKED KEY: 2f 6t
+  { id: 'c3-6', chapter: 3, code: 'FL-25C8-4HSR-P3J1-814K-8G40-8GG8-84P2-2110-JR9C-4P2B-15G0-9G0G-0G21-A5AE-XN8' }, // HOLD FAST: 2f 4t
 ].map(Object.freeze));

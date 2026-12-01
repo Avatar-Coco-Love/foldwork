@@ -4,6 +4,32 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Chapter 3 details (C3, PR 80, 2026-12-01, Claude's choice (creative
+  lead)): settled while building it.
+  - **Levels:** FIRST BLOT (fold the exit over three rows of ink),
+    SOAKED (fold a Mite onto ink), COVER UP (ride a plate over ink to a
+    gate), TACKED DOWN (a Mite on its tack stays behind), TACKED KEY (the
+    key is tacked: take the lock to it and lift the flap back), HOLD FAST
+    (soak the Mite, then a tack keeps paper off the exit). New 2-3 SLIDE
+    RULE: a vertical crease slides the Creaseling onto the plate.
+  - **"A tacked exit row" dropped:** an exit can't sit on a tack in a
+    level code (lower layers are plain floor), so an exit row of tacks
+    still lets the exit itself move; TACKED KEY teaches the same "the
+    held side can't come to you" idea with a key.
+  - **HOLD FAST was found by a search** (random boards, kept when the
+    proof line soak-kills a Mite and a tack holds a cell, and the level is
+    fair and needs folds), then tidied by hand.
+  - **Open levels:** a level already cleared stays open even if the one
+    before it isn't (`isOpen`), so players who cleared the old 2-3 keep
+    2-4 on; the old 2-3's stars stay in the meta but no longer count.
+  - **Fair openings ignore ink steps** (the player's own doing, like a
+    void step).
+  - **Tile hints for levels:** a level's ink or tacks show their How to
+    Play card on first sight (`boardHints`), since Puzzle mode is where
+    most players meet them first.
+  - **Builder:** `tools/puzzle-campaign.js` takes `i` and `h`, and `on`
+    rows for the tile under a creature or key.
+
 - Tack details (T2, PR 79, 2026-12-01, Claude's choice (creative lead)):
   settled while building it.
   - **A tile, not a layer mark:** `tack` is a tile like ink; a tacked

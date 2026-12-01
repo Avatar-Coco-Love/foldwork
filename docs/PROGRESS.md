@@ -16,10 +16,11 @@ first; search it, don't read it whole).
 Foldwork 2.0.0: endless, the level editor, Puzzle mode and the Puzzle of
 the Day are done (roadmap Stage 2 complete). Releases are now `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **C3 Campaign chapter 3** (2.3.0): six levels on ink and tacks, and
-   2-3 becomes a Creaseling level (`tools/puzzle-campaign.js`,
-   `core/puzzleCampaign.js`). Spec: docs/08-roadmap.md "2.x content (D1)".
-2. F1, P1, M1 (checklist below).
+1. **F1** (2.4.0): four templates (ink on floors 5 and 7, tacks on 6 and
+   8; each lists `ink` / `tack` in `hints`), relics Blotting Paper and Wet
+   Ink (`inkHit` hook), then re-run `node tools/twist-table.js` and
+   `node tools/par-table.js`. Spec: docs/08-roadmap.md "2.x content (D1)".
+2. P1, M1 (checklist below).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -58,26 +59,14 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] D1 Design round (PR 77)
   - [x] T1 Ink tile (2.1.0) (PR 78)
   - [x] T2 Tack tile (2.2.0) (PR 79)
-  - [ ] C3 Campaign chapter 3 (ink and tacks), 2-3 becomes a Creaseling
-    level (2.3.0)
+  - [x] C3 Campaign chapter 3 (ink and tacks), 2-3 becomes a Creaseling
+    level (2.3.0) (PR 80)
   - [ ] F1 Four templates on floors 5-8, relics Blotting Paper and Wet
     Ink, twist and par tables re-run (2.4.0)
   - [ ] P1 Puzzle of the Day streak and the last 7 days (2.5.0)
   - [ ] M1 Paper Moth, level code version with 4-bit creatures (2.6.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 77: D1 design round for 2.x (2.0.2)
-- Spec in docs/08-roadmap.md "2.x content (D1)": **Ink** (1 damage on
-  stepping or soaking onto it; plain floor folded onto it soaks the ink
-  up, other tiles cover it; enemies never walk onto it), **Tack** (holds
-  its sheet and everything under it in every fold; replaces the mirror
-  tile idea), **Paper Moth** (flies over voids and ink), relics
-  **Blotting Paper** and **Wet Ink** (help only, so no proof can break),
-  campaign chapter 3 and a Creaseling 2-3, Puzzle of the Day streak and
-  last 7 days. Order T1, T2, C3, F1, P1, M1 (2.1.0-2.6.0).
-- Decisions: OPEN-QUESTIONS "2.x content design". Docs only; changelog
-  2.0.2.
 
 ### PR 78: T1 Ink (2.1.0)
 - Tile `ink` (`tiles.js`, map letter `i`, `LEVEL_TILES` 12th code,
@@ -111,3 +100,14 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   tone). How to Play lists it (HINTS `tack`). No templates yet (F1).
 - Tests `tack.test.js` (10); full suite 806 passed. Decisions: OPEN-QUESTIONS "Tack details".
   Changelog 2.2.0.
+
+### PR 80: C3 Campaign chapter 3 (2.3.0)
+- Chapter 3 "Ink and tacks" (`CHAPTER_NAMES`): FIRST BLOT, SOAKED, COVER
+  UP, TACKED DOWN, TACKED KEY, HOLD FAST; 2-3 is now SLIDE RULE (a
+  Creaseling). Chapters 1-2's other codes are unchanged.
+- `isOpen` keeps a cleared level open (the old 2-3's players keep 2-4
+  on). Levels show tile hints on first sight (`boardHints`, `TILE_HINTS`).
+- Campaign builder: `i`, `h` and `on` rows. Fair openings ignore ink
+  steps. Tests: chapter 3 has ink/tacks; unlock and hint tests; full
+  suite 826 passed.
+  Decisions: OPEN-QUESTIONS "Chapter 3 details". Changelog 2.3.0.

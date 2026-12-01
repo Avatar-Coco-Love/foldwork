@@ -110,4 +110,9 @@ test('puzzles: each campaign level opens the next once cleared', () => {
     stars: 3, max: 9, cleared: 1, total: 3, next: levels[1],
   });
   assert.throws(() => campaignLevels([{ id: 'x', chapter: 1, code: 'FL-0000' }]), /doesn't read/);
+  // A level already cleared stays open when the one before it is new (2.3
+  // replaced 2-3): clearing 'c' with 'b' still locked keeps 'c' open.
+  meta = recordPuzzle(meta, levels[2].level, levels[2].par, levels[2].par).meta;
+  assert.deepEqual(levels.map((_, i) => isOpen(meta, levels, i)), [true, true, true]);
+  assert.equal(campaignProgress(meta, levels).next.id, 'b');
 });

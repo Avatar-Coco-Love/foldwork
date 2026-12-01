@@ -13,6 +13,7 @@ import { emptyLevel, encodeLevel, decodeLevel, lintLevel, levelSetup, LEVEL_TILE
 import { proveLevel } from '../src/core/prove.js';
 import { stateKey } from '../src/core/solver.js';
 import { EDITOR_TOOLS } from '../src/core/editor.js';
+import { boardHints, TILE_HINTS, HINTS } from '../src/core/hints.js';
 
 const floor = (rows, opts = {}) => createFloorState({ ...parseMap(rows), ...opts });
 const tiles = (board, col, row) => getCell(board, col, row).layers.map((l) => l.tile);
@@ -128,4 +129,13 @@ test('levels: tacks round-trip through a level code, lint and prove', () => {
   const setup = levelSetup(level);
   assert.deepEqual(tiles(setup.board, 2, 2), [TILE.FLOOR, TILE.TACK]);
   assert.equal(proveLevel(level).status, 'won');
+});
+
+test('levels with ink or tacks show those tiles\' hints (boardHints)', () => {
+  const level = emptyLevel(4, 4);
+  assert.deepEqual(boardHints(levelSetup(level).board), []);
+  level.cells[5].tile = 'tack';
+  level.cells[6].tile = 'ink';
+  assert.deepEqual(boardHints(levelSetup(level).board), ['ink', 'tack']);
+  for (const id of Object.values(TILE_HINTS)) assert.equal(HINTS[id].on, 'start');
 });

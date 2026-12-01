@@ -4,6 +4,18 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 77: D1 design round for 2.x (2.0.2)
+- Spec in docs/08-roadmap.md "2.x content (D1)": **Ink** (1 damage on
+  stepping or soaking onto it; plain floor folded onto it soaks the ink
+  up, other tiles cover it; enemies never walk onto it), **Tack** (holds
+  its sheet and everything under it in every fold; replaces the mirror
+  tile idea), **Paper Moth** (flies over voids and ink), relics
+  **Blotting Paper** and **Wet Ink** (help only, so no proof can break),
+  campaign chapter 3 and a Creaseling 2-3, Puzzle of the Day streak and
+  last 7 days. Order T1, T2, C3, F1, P1, M1 (2.1.0-2.6.0).
+- Decisions: OPEN-QUESTIONS "2.x content design". Docs only; changelog
+  2.0.2.
+
 ### PR 76: H2 health check after 2.0 (2.0.1)
 - The floor screen moved out of `ui/screens.js` (2101 → 946 lines) into
   `ui/floorScreen.js` (with `floorSetup`, the dev floors and `runPanel`);
