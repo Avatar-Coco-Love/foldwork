@@ -8,7 +8,7 @@ All content is data-driven (plain JS objects). Numbers are starting values for t
 - After each floor (not the boss): choose 1 of 3 relics. Floors 4 and 7 also offer a rest option (heal 2 HP) as a 4th choice.
 - A floor cleared without taking damage heals 1 HP (never over max).
 - Board sizes: F1–2: 5x5, F3–5: 6x6, F6–8: 7x7, Boss: 7x7 special arena.
-- Fold charges per floor: starts at 3, varies by floor template (2–4).
+- Fold charges per floor: set by the floor template. Most have 2, f5-press and f5-sink have 3, the boss arenas 7 (H3, 2.8.1: was "starts at 3, 2–4", the pre-launch plan). Editor levels default to 3.
 
 ## Floor progression (introductions)
 | Floor | New element | Enemy introduced |
@@ -17,13 +17,13 @@ All content is data-driven (plain JS objects). Numbers are starting values for t
 | 2 | Pressure plates | Paper Wasp |
 | 3 | Keys and locks | Card Brute |
 | 4 | Combined plate + key puzzles | Creaseling |
-| 5 | Pinning and stranding enemies as the intended solution | (mix) |
-| 6 | Guarded keys | Lockjaw |
-| 7 | Time pressure from spawners | Spore Bloom |
-| 8 | Everything mixed, tight charges | (mix) |
+| 5 | Pinning and stranding enemies as the intended solution; ink (f5-blot, 2.4) | (mix) |
+| 6 | Guarded keys; tacks (f6-tacked, 2.4) | Lockjaw |
+| 7 | Time pressure from spawners; more ink (f7-inkwell) | Spore Bloom; Paper Moth (f7-moat, 2.6) |
+| 8 | Everything mixed, tight charges | (mix; a second Moth floor, f8-roll, 2.8) |
 | 9 | Boss: The Great Crane | Great Crane |
 
-## Enemies (7)
+## Enemies (8: seven at launch, the Paper Moth since 2.6)
 | Enemy | HP | Behavior | Fold interaction |
 |---|---|---|---|
 | Scrap Mite | 1 | Moves 1 tile toward the player each turn; bumps to attack for 1. | Standard. Easily pinned or stranded. |
@@ -65,9 +65,9 @@ A giant paper crane that refolds the arena itself. The player must out-fold it.
 2. Diagonal Crease: diagonal creases unlocked.
 3. Sharp Edge: pinned creatures take 1 damage.
 4. Thick Paper: max stack height +1.
-5. Echo Fold: once per floor, fold twice in a single turn.
+5. Echo Fold: your first fold on each floor takes no turn (enemies don't act). (Built this way in 7c; the plan was "fold twice in a turn".)
 6. Recycled Crease: refund 1 charge when a fold pins, strands, or kills an enemy.
-7. Crease Trap: creases leave a spiked line for 2 turns that damages enemies stepping on it.
+7. Crease Trap: creases spike the cells beside them for 2 turns; enemies stepping on take 1 damage.
 8. Pocket Fold: fold only a single row or column strip.
 9. Spring Crease: free undo works on the last 2 folds.
 10. Sticky Tape: pinned enemies stay pinned 2 extra turns after unfolding.
@@ -95,10 +95,16 @@ A giant paper crane that refolds the arena itself. The player must out-fold it.
 - Rarity: common/uncommon/rare (12/8/4; 13/9/4 with F1's two). Rarity affects offer weights, not raw power. Assignments (7c, provisional until Phase 9 playtests) are in OPEN-QUESTIONS "Relic rarities"; how the 7c relics play (Sticky Tape works on undo, Pocket Fold is a mode, and so on) is in OPEN-QUESTIONS "The last 9 relics".
 - Unlocks: 12 relics available at the start; 12 unlock with paper scraps (14 since F1: the ink relics are bought too) (lists: OPEN-QUESTIONS "Unlocks shop").
 
+## Tiles and twists (2.x)
+- Ink (2.1) and Tack (2.2) tiles: rules in `docs/02-core-mechanics.md`,
+  data in `core/tiles.js`. Floors that use them are in the table above.
+- Endless twists (1.x, 8 of them) are data in `core/twists.js`; their
+  design is in `docs/08-roadmap.md` (endless) and OPEN-QUESTIONS-RESOLVED.
+
 ## Meta-progression: paper scraps
 - Earn scraps per run: per floor cleared, per enemy defeated by fold (bonus), and a boss-clear bonus.
-- Spend on: unlocking relics, spirits (Frog, Turtle), and cosmetic palette variants.
+- Spend on: unlocking relics, spirits (Frog, Turtle, Crab, Heron), and cosmetic palette variants.
 - No permanent stat upgrades. Unlocks add variety only.
-- Earn (7a): 5 per floor cleared, 2 per enemy killed by a fold, 25 for the boss. Lost runs keep their scraps.
-- Costs (7b): relics common 40 / uncommon 70 / rare 120; palettes 50 (Paper, Night Ink, High Contrast free; Kraft and Blueprint in the shop); Frog 30, Turtle 50. Tune in Phase 9.
+- Earn (7a): 5 per floor cleared, 2 per enemy killed by a fold, 25 for the boss. Lost runs keep their scraps. Endless adds 2 per floor per twist and a bonus for beating the Great Crane again (`core/scraps.js`).
+- Costs (7b): relics common 40 / uncommon 70 / rare 120; palettes 50 (Paper, Night Ink, High Contrast free; Kraft and Blueprint in the shop); Frog 30, Turtle 50, Crab 60, Heron 80. Tune in Phase 9.
 - A run offers only relics the player owned when it started; challenge (and daily) runs offer every relic.

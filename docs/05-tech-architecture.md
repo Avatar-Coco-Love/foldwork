@@ -6,15 +6,18 @@
 - No external assets. System font stack only.
 
 ## Suggested structure
-The original plan; the tree has grown since (about 30 more modules: maps,
-hintLine, layouts, saveCode, daily, stats, changelog, playback, music,
-feedback, privacy, serviceWorker and others). `docs/CONVENTIONS.md` says
-where each kind of thing goes now.
+The original plan; the tree has grown since (92 modules under `src/` at
+2.8, H3): core also holds tiles, creatures, maps, the editor, levels,
+puzzles, Puzzle of the Day, endless and twists, codes and the generated
+tables; ui holds one module per large screen, the router and the workers.
+The full list is `sw.js` `SHELL` (every module, checked by
+`tests/offline.test.js`); `docs/CONVENTIONS.md` says where each kind of
+thing goes. Don't maintain the tree below by hand.
 ```
 /index.html
 /css/style.css
 /src/
-  main.js            // bootstrap, screen router
+  main.js            // bootstrap, screen registry (router: ui/router.js)
   core/
     rng.js           // seeded RNG (e.g. mulberry32), splittable streams
     board.js         // grid, layer stacks, tile and creature data
@@ -45,7 +48,7 @@ where each kind of thing goes now.
     sfx.js, ambient.js
   telemetry/         // event client, browser wiring, floor recorder
   config.js          // APP_VERSION, LOGIC_VERSION, telemetry endpoint
-/tools/              // telemetry collector (reference backend), replay check
+/tools/              // telemetry collector, replay check; table builders (par, twist, campaign), audits (layout, perf, offline)
 /tests/              // plain-node tests for core logic
 /docs/               // these spec files
 ```
@@ -72,7 +75,7 @@ where each kind of thing goes now.
 - Floors are built from handcrafted templates: board layout, key/door/plate relationships, and anchor spots for enemies and relics.
 - Seeded variation: mirror/rotate the template, jitter enemy placement among allowed anchors, vary void and wall positions within template-defined options.
 - **Solver:** a BFS/IDDFS search over (board state, player position, charges) that confirms at least one solution exists within fold charges. Reject and reroll variations that fail. Cap search depth for performance, and precompute validated variants if needed.
-  - Built (3b): BFS over `act()` (`core/solver.js`), deduped by a state key. Variants are finite, so the test suite enumerates every variant of every template and proves it solvable, and that it needs what it teaches (`needs`: fold, key, plate, pin), with diagonal creases allowed (9g; a relaxed, enemy-free search first keeps that inside the caps). Runtime then picks any variant instantly. Templates with too many variants to enumerate set `checkAtRuntime` and are solved (capped) and rerolled at floor start.
+  - Built (3b): BFS over `act()` (`core/solver.js`), deduped by a state key. Variants are finite, so the test suite enumerates every variant of every template and proves it solvable, and that it needs what it teaches (`needs`: fold, key, plate, pin, tack), with diagonal creases allowed (9g; a relaxed, enemy-free search first keeps that inside the caps). Runtime then picks any variant instantly. Templates with too many variants to enumerate set `checkAtRuntime` and are solved (capped) and rerolled at floor start.
   - Layout anchors: a 3-high stack can't take a landing and can only fold onto an empty cell, so templates use "thick" stacks to pin parts of a puzzle in place.
 - Daily seed: seed derived from the UTC date (`YYYY-MM-DD`), so everyone gets the same run.
 
@@ -80,7 +83,7 @@ where each kind of thing goes now.
 - Anonymous play data with one fixed envelope and opaque `data`, so the backend never changes for new events. Floors record their action log, so analysis replays them instead of needing new events. Full contract: `07-telemetry.md`.
 
 ## Persistence
-- `localStorage` keys: `foldwork.meta` (scraps, unlocks; `core/meta.js` keeps fields and ids it doesn't know, so progress survives older and newer builds), `foldwork.settings`, `foldwork.run` (the run in progress: run state plus the current floor's action log, replayed on Continue; saved after every action and between floors; `core/save.js`), `foldwork.hints` (tutorial hints seen), `foldwork.seenVersion` (the What's New page), `foldwork.install` and `foldwork.telemetry` (anonymous id, unsent events).
+- `localStorage` keys: `foldwork.meta` (scraps, unlocks; `core/meta.js` keeps fields and ids it doesn't know, so progress survives older and newer builds), `foldwork.settings`, `foldwork.run` (the run in progress: run state plus the current floor's action log, replayed on Continue; saved after every action and between floors; `core/save.js`), `foldwork.hints` (tutorial hints seen), `foldwork.levels` (editor levels, `ui/levelStore.js`), `foldwork.seenVersion` (the What's New page), `foldwork.install` and `foldwork.telemetry` (anonymous id, unsent events).
 - Version the save format and migrate or reset gracefully on mismatch.
 - All reads and writes wrapped in try/catch with in-memory fallback.
 
@@ -96,4 +99,4 @@ where each kind of thing goes now.
 
 ## Browser targets
 - Latest Chrome, Safari (iOS and macOS), Firefox, Edge. Touch-first behavior verified on a phone-sized viewport and a tablet-sized viewport.
-- Add the web app manifest and meta tags so it can be added to a home screen. A service worker for offline caching is optional in a later phase.
+- Add the web app manifest and meta tags so it can be added to a home screen. The service worker (`sw.js`, 9f) caches the shell for offline play.

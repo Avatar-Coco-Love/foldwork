@@ -16,8 +16,9 @@ first; search it, don't read it whole).
 2.x content (D1) is done with 2.6.0; D2 (PR 84) planned what follows
 (docs/08-roadmap.md "After 2.x (D2)"). Releases are `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **H3 Health check** (tests' run time, the solver, the docs; 2.8.x).
-2. **X1 Materials engine** (2.9.0): docs/08-roadmap.md "After 2.x (D2)".
+1. **X1 Materials engine** (2.9.0): docs/08-roadmap.md "After 2.x (D2)"
+   (Paper, Foil, Card as level data; level code v3; editor).
+2. **X2 Campaign chapter 5** "Card and Foil" (2.10.0).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -66,21 +67,12 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] D2 Design round (PR 84)
   - [x] C4 Campaign chapter 4: c4-2 to c4-6 (2.7.0) (PR 85)
   - [x] F2 Second Moth template, floor 8 (2.8.0) (PR 86)
-  - [ ] H3 Health check (tests' run time, the solver, docs)
+  - [x] H3 Health check (2.8.1) (PR 87)
   - [ ] X1 Materials engine: Paper, Foil, Card; level code v3; editor (2.9.0)
   - [ ] X2 Campaign chapter 5 "Card and Foil" (2.10.0)
   - [ ] D3 Design round: acts
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 84: D2 Design round after 2.x (2.6.1)
-- Docs only. docs/08-roadmap.md "After 2.x (D2)": finish 2.x (C4
-  chapter 4's five other levels, F2 a floor-8 Moth template), H3, then
-  Stage 3 starts with materials as level data, puzzle-first: Paper,
-  Foil (no lifts; free undo stays), Card (scored lines only). Washi
-  dropped (no rule), Silk parked for Stage 4. Chunks X1 (engine, level
-  code v3, editor) and X2 (chapter 5); acts get their own round (D3).
-  Decisions: OPEN-QUESTIONS "After 2.x direction (D2)". Changelog 2.6.1.
 
 ### PR 85: C4 Campaign chapter 4 (2.7.0)
 - Chapter 4 "Paper Moths" is full: FALL AND RISE (one holed fold drops
@@ -102,3 +94,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   unlock, no damage or rise). Same idea as chapter 4's finale.
 - Twist table (f8-roll) and par table re-run (only additions).
   Decisions: OPEN-QUESTIONS "F2 details". Changelog 2.8.0.
+
+### PR 87: H3 Health check (2.8.1)
+- Tests: full suite 903 in 67 s on 4 cores (no speed work); fast 651 in
+  8 s. Solver: a start-of-floor Hint on every template variant is under
+  0.9 s (worst f7-pocket, 12012 of 40000 states). Layout audit LAYOUT_RESULT.
+- Code: dead `tableCovers` (twistCheck.js) and two unused imports gone;
+  the campaign test reads `CHAPTER_SIZE`; a stale Lucky Scrap comment.
+- Docs: 03/04/05 and OPEN-QUESTIONS caught up with 2.x (a docs-vs-code
+  audit's 24 findings); CLAUDE.md's version scheme and build-plan line.
+  Decisions: OPEN-QUESTIONS "H3 health check". Changelog 2.8.1.
