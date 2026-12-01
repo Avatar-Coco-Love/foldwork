@@ -20,13 +20,14 @@
 // enemy with no path is stranded (docs/02) and waits. Enemies never step
 // into a void or an empty cell on their own, nor onto ink (2.1): ink isn't
 // footing for the field, but an enemy a fold left on ink can walk off it
-// (fieldAt).
+// (fieldAt). Flyers (def `fly`, the Paper Moth) path on their own field
+// (reachField with `fly`), where voids and ink are footing too.
 //
 // New behaviors: add an entry to ENEMY_AI and name it in the creature's def
 // (`ai` in core/creatures.js).
 
 import { DIRS, inBounds, cellIndex, topLayer, findCreature, isFooting, stackHeight } from './board.js';
-import { creatureDef, isEnemy } from './creatures.js';
+import { creatureDef, isEnemy, isFlyer } from './creatures.js';
 import { tileDef } from './tiles.js';
 import { AXES } from './fold.js';
 import { shuffle } from './rng.js';
@@ -58,10 +59,12 @@ export function actingEnemies(board) {
 
 /**
  * BFS distance (in steps) from `target` ({col, row}) to every cell, through
- * cells whose top layer is footing. -1 = unreachable. The target cell is 0
- * even if it is not footing itself.
+ * cells whose top layer is footing (enemyFooting, or flyFooting with
+ * `fly`). -1 = unreachable. The target cell is 0 even if it is not footing
+ * itself.
  */
-export function reachField(board, target) {
+export function reachField(board, target, fly = false) {
+  if (fly) return flyField(board, target);
   const { w, cells } = board;
   const n = cells.length;
   const field = new Int16Array(n).fill(-1);
@@ -87,13 +90,63 @@ export function reachField(board, target) {
   return field;
 }
 
+/**
+ * The flyers' reach field (reachField with `fly`): footing is flyFooting,
+ * and a flyer crosses a run of empty cells (paper folded away, drawn like
+ * a void) in one move, gliding to the first cell past it (flyStep), since
+ * it can't stop where there is no paper. Never onto or off the target
+ * cell: a flyer doesn't bite across a gap. Off the hot path: only floors
+ * with flyers build it.
+ */
+function flyField(board, target) {
+  const n = board.cells.length;
+  const field = new Int16Array(n).fill(-1);
+  if (!target || !inBounds(board, target.col, target.row)) return field;
+  const start = cellIndex(board, target.col, target.row);
+  field[start] = 0;
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    const i = queue[head];
+    const col = i % board.w;
+    const row = (i - col) / board.w;
+    for (const name in DIRS) {
+      const to = flyStep(board, { col, row }, DIRS[name]);
+      if (!to || (to.glide && i === start)) continue;
+      const j = cellIndex(board, to.col, to.row);
+      if (field[j] !== -1 || !flyFooting(topLayer(board, to.col, to.row))) continue;
+      field[j] = field[i] + 1;
+      queue.push(j);
+    }
+  }
+  return field;
+}
+
+/**
+ * Where a flyer at `from` ends a move in direction `dir` ({ dc, dr }): the
+ * neighbour, or, when the neighbour is an empty cell, the first non-empty
+ * cell past the run of empty ones ({ col, row, glide: true }). Null off
+ * the board. Footing is the caller's check (flyFooting).
+ */
+export function flyStep(board, from, dir) {
+  let col = from.col + dir.dc;
+  let row = from.row + dir.dr;
+  let glide = false;
+  while (inBounds(board, col, row) && !topLayer(board, col, row)) {
+    glide = true;
+    col += dir.dc;
+    row += dir.dr;
+  }
+  if (!inBounds(board, col, row)) return null;
+  return glide ? { col, row, glide } : { col, row };
+}
+
 /** reachField's BFS queue, reused (grown as boards need). */
 let reachQueue = new Int32Array(64);
 
-/** Whether a tile id is footing for enemies (board.js isFooting, not ink), cached. */
+/** Whether a tile id is footing for walking enemies (enemyFooting), cached. */
 const FOOTING = new Map();
 
-/** Whether a cell's top layer is footing for enemies (enemyFooting). */
+/** Whether a cell's top layer is footing for walking enemies (enemyFooting). */
 function footingCell(cell) {
   const layers = cell.layers;
   if (!layers.length) return false;
@@ -109,6 +162,25 @@ function footingCell(cell) {
 /** Whether an enemy may step or slide onto `layer` (footing, not ink). */
 export function enemyFooting(layer) {
   return isFooting(layer) && !tileDef(layer.tile).ink;
+}
+
+/**
+ * Whether a flyer (def `fly`) may land on `layer`: any walkable tile,
+ * voids and ink included. It still needs a layer to land on (a creature
+ * always rides one): it glides over empty cells instead (flyStep).
+ */
+export function flyFooting(layer) {
+  return !!layer && tileDef(layer.tile).walkable;
+}
+
+/**
+ * The reach field the creature `c` paths on: `ctx.flyField` for a flyer
+ * (computed here when the ctx has none), else `ctx.field`.
+ */
+export function fieldFor(board, c, ctx) {
+  if (!isFlyer(c)) return ctx.field;
+  if (ctx.flyField) return ctx.flyField;
+  return ctx.player ? reachField(board, ctx.player, true) : null;
 }
 
 /**
@@ -141,17 +213,21 @@ export function enemiesInReach(board, playerId) {
   const reach = new Set();
   if (!player) return reach;
   const field = reachField(board, player);
+  let flyField = null; // flyers path on their own field, built on first need
   board.cells.forEach((cell, i) => {
     const top = cell.layers[cell.layers.length - 1];
     if (!top || !isEnemy(top.creature) || creatureDef(top.creature.kind).fixed) return;
-    if (fieldAt(board, field, i % board.w, Math.floor(i / board.w)) > 0) reach.add(top.creature.id);
+    let f = field;
+    if (isFlyer(top.creature)) f = flyField || (flyField = reachField(board, player, true));
+    if (fieldAt(board, f, i % board.w, Math.floor(i / board.w)) > 0) reach.add(top.creature.id);
   });
   return reach;
 }
 
 /**
- * What enemy `id` does this turn. ctx = { field, player, fold }: the reach
- * field toward the player, findCreature()'s result for the player (or
+ * What enemy `id` does this turn. ctx = { field, flyField?, player, fold }:
+ * the reach field toward the player (flyField: the flyers' one; fieldFor
+ * builds it when missing), findCreature()'s result for the player (or
  * null), and the crease the player folded this turn (or null).
  */
 export function planEnemy(board, id, ctx) {
@@ -164,20 +240,25 @@ export function planEnemy(board, id, ctx) {
 // Scrap Mite (docs/03): one step along a shortest path to the player, or a
 // bump when adjacent. Ties prefer closing the longer axis gap first, then
 // the shorter one, so mites approach on a natural diagonal. A pinned player
-// can't be attacked, and its cell is never stepped onto.
-function planChase(board, me, { field, player }) {
+// can't be attacked, and its cell is never stepped onto. A flyer (Paper
+// Moth) moves the same way on its own field: a step that would end on an
+// empty cell glides on over the gap (flyStep).
+function planChase(board, me, ctx) {
+  const { player } = ctx;
+  const field = player ? fieldFor(board, me.creature, ctx) : null;
   if (!player || !field) return WAIT;
   const d = fieldAt(board, field, me.col, me.row);
   if (d <= 0) return WAIT; // stranded
+  const fly = isFlyer(me.creature);
   for (const name of stepOrder(player.col - me.col, player.row - me.row)) {
-    const to = { col: me.col + DIRS[name].dc, row: me.row + DIRS[name].dr };
-    if (!inBounds(board, to.col, to.row) || field[cellIndex(board, to.col, to.row)] !== d - 1) continue;
+    const to = fly ? flyStep(board, me, DIRS[name]) : { col: me.col + DIRS[name].dc, row: me.row + DIRS[name].dr };
+    if (!to || !inBounds(board, to.col, to.row) || field[cellIndex(board, to.col, to.row)] !== d - 1) continue;
     if (to.col === player.col && to.row === player.row) {
-      if (player.top) return { type: 'bump', to };
+      if (player.top && !to.glide) return { type: 'bump', to: { col: to.col, row: to.row } };
       continue;
     }
     if (topLayer(board, to.col, to.row).creature) continue; // occupied: try another shortest step
-    return { type: 'move', to };
+    return { type: 'move', to: { col: to.col, row: to.row } };
   }
   return WAIT;
 }

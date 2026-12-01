@@ -68,6 +68,16 @@ working. Read this at the start of every conversation (after
   New per-creature counters must be primitives and go in `stateKey`
   (`creatureKey` in solver.js). Def flags `carry` (held item, dropped on
   death or fall) and `spawn` (`sprout` countdown, ai `spore`).
+- Flyers (2.6, M1: the Paper Moth) → def flag `fly` (`isFlyer`). They path
+  on their own field (`reachField(board, target, true)`: `flyFooting`,
+  voids and ink included; a run of empty cells is crossed in one move by
+  `flyStep`, never onto the player), which `runEnemies` keeps in
+  `ctx.flyField` and `enemiesInReach` builds when one is on the board
+  (strands). Ink skips them in `inkHit`; `stepCreature` only drops one
+  into an empty cell; a void landing on one is `coverEffect` 'rise'
+  (event `rise`, preview `EFFECT.RISE`), or 'pin' under a void that
+  carries a creature. Newer creatures' hints → `CREATURE_HINTS`
+  (`core/hints.js`; `boardHints(board, enemies)`).
 - Bosses → def flag `boss` + `core/boss.js`; a boss's own fold goes
   through `bossFold` (turn.js), so pins, drops and swats share the rules.
 
@@ -152,8 +162,11 @@ working. Read this at the start of every conversation (after
   words), `levelSetup` (createFloorState options: spirit HP and rules, no
   relics), `checkLine` (replays the stored line: won, par), `encodeLevel`
   / `decodeLevel` (strict). New tiles or creatures a level can hold are
-  appended to `LEVEL_TILES` (4 bits, 12 used) / `LEVEL_CREATURES` (3
-  bits, all 8 used: a new kind needs a code version bump).
+  appended to `LEVEL_TILES` (4 bits, 13 used) / `LEVEL_CREATURES` (4
+  bits from code version 2, 9 used). `encodeLevel` writes the oldest
+  version that holds the level (`CREATURE_BITS`, `codeVersionFor`), so a
+  level without a newer creature keeps its code and its `puzzleKey`; a
+  later field change adds a version the same way.
 - Level editor (L2) → `core/editor.js` (pure: `EDITOR_TOOLS` with keys,
   `paint` (the latest paint wins), `resizeLevel`, `setCharges` /
   `setSpirit` / `setTitle`, editor state with `commit` (a `stroke` id
@@ -208,6 +221,8 @@ working. Read this at the start of every conversation (after
 - Campaign chapters (C3) → a `CHAPTER_NAMES` entry and six levels in
   `tools/puzzle-campaign.js` (`on` rows put a tile under a creature or
   key). Replacing a level is fine: `isOpen` keeps a cleared level open.
+  The newest chapter may hold fewer than six while it fills (chapter 4,
+  Paper Moths, from 2.6); new levels are appended to it.
 - Tile hints → `TILE_HINTS` (`core/hints.js`): a level (any source) shows
   the hint for each listed tile on its board (`boardHints`). A new tile
   with a How to Play card goes there too.

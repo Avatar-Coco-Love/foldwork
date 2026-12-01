@@ -98,6 +98,11 @@ export const HINTS = Object.freeze({
     text: 'The number on a Bloom counts down the turns until a Scrap Mite sprouts next to it (the dashed ring). Pin it under a fold, or cut it off from you, and it stops counting.',
     on: 'start',
   },
+  'moth-fly': {
+    title: 'Paper Moths',
+    text: 'A Moth steps toward you like a Mite and bites for 1, but it flies: it crosses voids and ink, and a void folded onto it can\'t drop it (the ↑ in the fold preview: it rises on top). Pin it under paper, or walk into it to hit it.',
+    on: 'start',
+  },
   'crane-telegraph': {
     title: 'The Great Crane',
     text: 'The Crane folds the floor too. Each time it marks a crease (the dashed line and hatched tiles), it folds that strip on its next turn. Only folds hurt it: drop a void on it. Bumping it just makes it fly off.',
@@ -195,9 +200,25 @@ function whoMatches(who, id, playerId) {
  */
 export const TILE_HINTS = Object.freeze({ ink: 'ink', tack: 'tack' });
 
-/** Hint ids for the TILE_HINTS tiles anywhere on `board` (any layer), in TILE_HINTS order. */
-export function boardHints(board) {
+/** Creature hints (2.6): the same for each newer creature kind. */
+export const CREATURE_HINTS = Object.freeze({ moth: 'moth-fly' });
+
+/**
+ * Hint ids for the TILE_HINTS tiles anywhere on `board` (any layer), in
+ * TILE_HINTS order, then for the CREATURE_HINTS kinds among `enemies`
+ * ([{ kind }], createFloorState's list) and on the board.
+ */
+export function boardHints(board, enemies = []) {
   const found = new Set();
-  for (const cell of board.cells) for (const layer of cell.layers) if (TILE_HINTS[layer.tile]) found.add(layer.tile);
-  return Object.keys(TILE_HINTS).filter((t) => found.has(t)).map((t) => TILE_HINTS[t]);
+  for (const cell of board.cells) {
+    for (const layer of cell.layers) {
+      if (TILE_HINTS[layer.tile]) found.add(layer.tile);
+      if (layer.creature && CREATURE_HINTS[layer.creature.kind]) found.add(layer.creature.kind);
+    }
+  }
+  for (const e of enemies) if (CREATURE_HINTS[e.kind]) found.add(e.kind);
+  return [
+    ...Object.keys(TILE_HINTS).filter((t) => found.has(t)).map((t) => TILE_HINTS[t]),
+    ...Object.keys(CREATURE_HINTS).filter((k) => found.has(k)).map((k) => CREATURE_HINTS[k]),
+  ];
 }

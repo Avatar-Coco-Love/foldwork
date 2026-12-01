@@ -162,6 +162,10 @@ export const PAR_TABLE = Object.freeze({
     'id//': { fox: [3, 9], frog: [2, 5], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
     'flipH//': { fox: [3, 9], frog: [2, 5], turtle: [1, 10], crab: [1, 10], heron: [1, 10] },
   },
+  'f7-moat': {
+    'id//': { fox: [1, 7], frog: [1, 7], turtle: [1, 7], crab: [1, 7], heron: [1, 7] },
+    'flipH//': { fox: [1, 7], frog: [1, 7], turtle: [1, 7], crab: [1, 7], heron: [1, 7] },
+  },
   'f8-crossing': {
     'id//': { fox: [2, 14], frog: [1, 13], turtle: [2, 14], crab: [2, 14], heron: [2, 14] },
     'flipH//': { fox: [2, 14], frog: [1, 13], turtle: [2, 14], crab: [2, 14], heron: [2, 14] },

@@ -61,6 +61,7 @@ export const EDITOR_TOOLS = Object.freeze([
   { id: 'creaseling', label: 'Creaseling', key: 'C', kind: 'creature', creature: 'creaseling' },
   { id: 'lockjaw', label: 'Lockjaw', key: 'J', kind: 'creature', creature: 'lockjaw' },
   { id: 'bloom', label: 'Bloom', key: 'S', kind: 'creature', creature: 'bloom' },
+  { id: 'moth', label: 'Moth', key: 'M', kind: 'creature', creature: 'moth' }, // 2.6 (M1)
   { id: 'eraser', label: 'Eraser', key: 'x', kind: 'erase' },
 ].map(Object.freeze));
 const TOOL_BY_ID = Object.fromEntries(EDITOR_TOOLS.map((t) => [t.id, t]));

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import { CAMPAIGN } from '../src/core/puzzleCampaign.js';
+import { CHAPTER_NAMES } from '../src/core/puzzles.js';
 import { decodeLevel, checkLine, levelSetup } from '../src/core/level.js';
 import { levelStatus, PROVE_CAPS } from '../src/core/prove.js';
 import { createFloorState, act } from '../src/core/turn.js';
@@ -14,10 +15,15 @@ const read = (entry) => {
 };
 const enemies = (level) => level.cells.filter((c) => c.creature && c.creature !== 'player').length;
 
-test('campaign: 18 levels, 6 per chapter, unique ids and titles', () => {
-  assert.equal(CAMPAIGN.length, 18);
+test('campaign: 6 per chapter (the newest may still be filling), in order, unique ids and titles', () => {
+  assert.equal(CAMPAIGN.length, 19);
   assert.equal(new Set(CAMPAIGN.map((e) => e.id)).size, CAMPAIGN.length);
-  for (const chapter of [1, 2, 3]) assert.equal(CAMPAIGN.filter((e) => e.chapter === chapter).length, 6);
+  const chapters = [...new Set(CAMPAIGN.map((e) => e.chapter))];
+  assert.deepEqual(chapters, chapters.map((_, i) => i + 1), 'chapters 1, 2, ... in order');
+  for (const chapter of chapters.slice(0, -1)) assert.equal(CAMPAIGN.filter((e) => e.chapter === chapter).length, 6, `chapter ${chapter}`);
+  const last = CAMPAIGN.filter((e) => e.chapter === chapters[chapters.length - 1]).length;
+  assert.ok(last >= 1 && last <= 6);
+  for (const chapter of chapters) assert.ok(CHAPTER_NAMES[chapter], `chapter ${chapter} has a name`);
   const titles = CAMPAIGN.map((e) => read(e).title);
   assert.ok(titles.every((t) => t.length > 0));
   assert.equal(new Set(titles).size, titles.length);
@@ -36,6 +42,10 @@ test('campaign: every chapter 3 level has ink or a tack, and the chapter has bot
   const ch3 = CAMPAIGN.filter((e) => e.chapter === 3);
   for (const entry of ch3) assert.ok(tiles(entry).has('ink') || tiles(entry).has('tack'), entry.id);
   assert.ok(ch3.some((e) => tiles(e).has('ink') && tiles(e).has('tack')), 'a level with both');
+});
+
+test('campaign: every chapter 4 level has a Paper Moth', () => {
+  for (const entry of CAMPAIGN.filter((e) => e.chapter === 4)) assert.ok(read(entry).cells.some((c) => c.creature === 'moth'), entry.id);
 });
 
 for (const entry of CAMPAIGN) {

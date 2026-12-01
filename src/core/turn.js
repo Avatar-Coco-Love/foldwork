@@ -70,6 +70,9 @@
 //   { type: 'drop', id, item, from, at }         a carrier that died or fell
 //                                                on `from` left its item on `at`
 //   { type: 'strand', id, at }                   a fold cut it off from the player
+//   { type: 'rise', id, at }                     a void folded onto a flyer
+//                                                (def `fly`): it rose onto
+//                                                the void instead of falling
 //   { type: 'wait', id }
 //   { type: 'fold', fold, by? }                  by: the enemy that folded
 //                                                (Great Crane); none for
@@ -129,7 +132,7 @@
 import { DIRS, inBounds, getCell, topLayer, findCreature, cloneBoard, isFooting, cellIndex } from './board.js';
 import { tileDef, itemDef, ITEM, TILE } from './tiles.js';
 import { validateFold, applyFold, foldMoves, isDiagonal, isPocket, creaseEdge } from './fold.js';
-import { createCreature, creatureDef, isHeavy, CREATURE_DEFS } from './creatures.js';
+import { createCreature, creatureDef, isHeavy, isFlyer, CREATURE_DEFS } from './creatures.js';
 import { actingEnemies, reachField, planEnemy, enemiesInReach, spawnSpot, fieldAt } from './enemies.js';
 import { isBoss, marksCode, fleeSpot, spawnsNow, enteredSpawnPhase, minionSpot, minionCount, phaseOf } from './boss.js';
 import { syncGates, tickPlates, isLocked, unlockLayer, keyMeetsLock, spendKey } from './environment.js';
@@ -301,14 +304,29 @@ export function foldCheck(state, fold) {
  * (docs/02): 'drop' when the new top layer is a hole (void drop: it falls),
  * 'pin' otherwise (it is covered: can't act, can't be attacked), 'heavy'
  * when it can't be pinned (the fold is invalid: core/fold.js), or null
- * when nobody stands there. Pure; used by resolveFold and the fold preview.
+ * when nobody stands there. A flyer (def `fly`) under a void 'rise's onto
+ * it instead of falling, or is pinned under one that carries a creature
+ * (riseOver). Pure; used by resolveFold and the fold preview.
  */
 export function coverEffect(board, from, to) {
   const dest = topLayer(board, to.col, to.row);
   const src = topLayer(board, from.col, from.row);
   if (!dest || !dest.creature || !src) return null;
-  if (tileDef(src.tile).hole) return 'drop';
+  if (tileDef(src.tile).hole) {
+    if (!isFlyer(dest.creature)) return 'drop';
+    return riseOver(dest.creature, src) ? 'rise' : 'pin';
+  }
   return isHeavy(dest.creature) ? 'heavy' : 'pin';
+}
+
+/**
+ * Whether `creature`, covered by a landing whose new top is the void
+ * layer `top`, rises onto it rather than falling (M1): only a flyer, and
+ * only onto a void nobody rides. A flyer under a void that carries a
+ * creature (only another flyer can stand on one) is pinned under it.
+ */
+function riseOver(creature, top) {
+  return isFlyer(creature) && !top.creature;
 }
 
 /**
@@ -329,7 +347,8 @@ export function soakCount(board, from, to, count) {
 
 /**
  * Creature effects of a fold that just landed (applyFold's `landings`, on
- * s.board): pin or void-drop whoever was covered. Strands are found by
+ * s.board): pin or void-drop whoever was covered (a flyer under a void
+ * rises onto it: coverEffect). Strands are found by
  * runFold, which can compare reach before and after. `swat` is the id of
  * the boss that folded, if one did: a player it covers is swatted (moved
  * out and hit, or only moved when `hurt` is false) instead of pinned or
@@ -355,7 +374,15 @@ export function resolveFold(s, landings, emit, { swat = null, hurt = true, pinDa
     if (swat && covered.id === PLAYER_ID) {
       swatPlayer(s, lower, at, swat, hurt, emit);
       swatted = true;
-    } else if (tileDef(cell.layers[cell.layers.length - 1].tile).hole) fall(s, covered, at, emit);
+      continue;
+    }
+    const top = cell.layers[cell.layers.length - 1];
+    const hole = tileDef(top.tile).hole;
+    if (hole && riseOver(covered, top)) {
+      lower.creature = null; // a flyer: the void can't drop it, so it rises onto it
+      top.creature = covered;
+      emit({ type: 'rise', id: covered.id, at });
+    } else if (hole && !isFlyer(covered)) fall(s, covered, at, emit);
     else {
       if (isBoss(covered)) covered.mark = null; // pinned: its fold fizzles
       if (covered.jaws) covered.jaws = false; // pinned: its warning is off
@@ -383,13 +410,14 @@ function soak(s, cell, base, at, emit) {
 }
 
 // The creature on top at `at` was just put on ink: INK_DAMAGE, not a hit
-// (no Laminate or Folded Shield block). The boss never takes it. Relics
+// (no Laminate or Folded Shield block). The boss and flyers (def `fly`)
+// never take it, and it makes no event for them. Relics
 // (F1): Blotting Paper (`blotting`) spares the player; Wet Ink (`wetInk`)
 // adds to what an enemy takes.
 function inkHit(s, at, emit) {
   const top = topLayer(s.board, at.col, at.row);
   const creature = top && top.creature;
-  if (!creature || isBoss(creature)) return;
+  if (!creature || isBoss(creature) || isFlyer(creature)) return;
   const you = creature.id === PLAYER_ID;
   if (you && s.rules.blotting) {
     emit({ type: 'ink', id: creature.id, at: { ...at }, blotted: true }); // Blotting Paper
@@ -693,7 +721,8 @@ function runEnemies(s, emit, { action } = {}) {
   const player = findCreature(s.board, PLAYER_ID);
   if (!player) return;
   const fold = action && action.type === 'fold' ? action.fold : null;
-  const ctx = { field: reachField(s.board, player), player, fold };
+  // flyField: the flyers' field (def `fly`), built when the first one acts.
+  const ctx = { field: reachField(s.board, player), flyField: null, player, fold };
   for (const id of actingEnemies(s.board)) {
     if (fresh.includes(id)) continue;
     if (s.status !== 'playing') break;
@@ -718,6 +747,7 @@ function runEnemies(s, emit, { action } = {}) {
         continue;
       }
     }
+    if (def.fly && !ctx.flyField) ctx.flyField = reachField(s.board, ctx.player, true);
     const plan = planEnemy(s.board, id, ctx);
     if (plan.type === 'wait') continue;
     if (plan.type === 'bump' || plan.type === 'shoot') {
@@ -745,6 +775,7 @@ function runEnemies(s, emit, { action } = {}) {
       // The board changed under everyone still to act.
       ctx.player = findCreature(s.board, PLAYER_ID);
       ctx.field = reachField(s.board, ctx.player);
+      ctx.flyField = null;
     } else if (plan.type === 'spawn') {
       const spawn = createCreature(plan.kind, { id: `${id}-t${s.turn}` });
       topLayer(s.board, plan.to.col, plan.to.row).creature = spawn;
@@ -1001,13 +1032,13 @@ function blockHit(s, creature, at, emit) {
  * Move the creature found at `me` (findCreature()'s result) onto `to`'s top
  * layer. Walls are the caller's check. An empty cell (vacated by a fold) has
  * no paper left, so like a void it makes the creature fall; ink hurts it
- * (inkHit). Returns false when the player didn't move: a Soft Landing
- * caught the fall.
+ * (inkHit). A flyer (def `fly`) only falls into an empty cell. Returns
+ * false when the player didn't move: a Soft Landing caught the fall.
  */
 export function stepCreature(s, me, to, emit) {
   const from = { col: me.col, row: me.row };
   const dest = topLayer(s.board, to.col, to.row);
-  const hole = !dest || tileDef(dest.tile).hole;
+  const hole = !dest || (tileDef(dest.tile).hole && !isFlyer(me.creature));
   if (hole && me.creature.id === PLAYER_ID && s.uses && s.uses.landings > 0) {
     // Back to the tile it left, for 1 damage (a fall, not a hit: no block).
     s.uses.landings -= 1;

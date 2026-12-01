@@ -21,6 +21,16 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.6.0', date: '2026-12-01', pr: 83,
+    title: 'Paper Moths',
+    notes: [
+      'A new enemy, the Paper Moth: it steps like a Scrap Mite but flies, so voids and ink can\'t stop or hurt it. Pin it under paper or walk into it.',
+      'A new floor 7 layout with a moat that only the Moths can cross.',
+      'Puzzles has a fourth chapter, Paper Moths, starting with In Mid-Air. More levels will join it.',
+      'The level editor has a Moth tool (key M). Levels with a Moth get a slightly longer code; every other level code stays the same.',
+    ],
+  },
+  {
     version: '2.5.0', date: '2026-12-01', pr: 82,
     title: 'Puzzle of the Day streaks',
     notes: [

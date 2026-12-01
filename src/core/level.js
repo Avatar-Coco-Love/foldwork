@@ -29,10 +29,16 @@
 //   (CODE_SPIRITS index) | title length 5, then 6 per character
 //   (TITLE_CHARS index) | per cell, row-major: special 1 (0 = height 1
 //   floor with nothing on it), then height-1 2, tile 4 (LEVEL_TILES
-//   index), key 1, creature 3 (LEVEL_CREATURES index) | line length 6
-//   (0 = not proven), then per action 3 (LINE_ACTIONS index); a fold adds
-//   axis 2 (FOLD_AXES index), index 4, side 1 (1 = after) | CRC-10 |
-//   zero padding to a whole character.
+//   index), key 1, creature 3 (LEVEL_CREATURES index; 4 from code
+//   version 2) | line length 6 (0 = not proven), then per action 3
+//   (LINE_ACTIONS index); a fold adds axis 2 (FOLD_AXES index), index 4,
+//   side 1 (1 = after) | CRC-10 | zero padding to a whole character.
+//
+// Code versions (CREATURE_BITS): 1 has 3-bit creatures (the first 8
+// LEVEL_CREATURES), 2 (2.6, M1) 4-bit ones. encodeLevel writes the oldest
+// version that holds the level, so a level without a newer creature keeps
+// its version 1 code (and its puzzleKey, and older games still read it);
+// decodeLevel reads both.
 //
 // Decoding is strict: every field in range, the CRC, and the lint. A code
 // that fails any of them is refused whole, never half-loaded.
@@ -50,7 +56,10 @@ import {
 } from './codeBits.js';
 import { LOGIC_VERSION } from '../config.js';
 
-export const LEVEL_CODE_VERSION = 1;
+/** The newest level code version (decodeLevel reads it and every older one). */
+export const LEVEL_CODE_VERSION = 2;
+/** Bits per cell creature, by level code version. */
+const CREATURE_BITS = Object.freeze({ 1: 3, 2: 4 });
 export const LEVEL_PREFIX = 'FL';
 export const LEVEL_MIN = 4;
 export const LEVEL_MAX = 7;
@@ -84,11 +93,17 @@ export const LEVEL_TILES = Object.freeze([
 const TILE_BY_ID = Object.fromEntries(LEVEL_TILES.map((t) => [t.id, t]));
 
 /**
- * Creatures a level can place, in code order (append only; 3 bits, all 8
- * used: a new kind needs a new code version). No Great Crane: its arenas
- * and phases are boss-only.
+ * Creatures a level can place, in code order (append only; 4 bits from
+ * code version 2, 9 used: version 1 codes hold the first 8). No Great
+ * Crane: its arenas and phases are boss-only.
  */
-export const LEVEL_CREATURES = Object.freeze([null, 'player', 'mite', 'wasp', 'brute', 'creaseling', 'lockjaw', 'bloom']);
+export const LEVEL_CREATURES = Object.freeze([null, 'player', 'mite', 'wasp', 'brute', 'creaseling', 'lockjaw', 'bloom', 'moth']);
+
+/** The oldest code version whose creature field holds every creature in `cells`. */
+function codeVersionFor(cells) {
+  const top = Math.max(0, ...cells.map((c) => LEVEL_CREATURES.indexOf(c.creature)));
+  return Object.keys(CREATURE_BITS).map(Number).find((v) => top < 2 ** CREATURE_BITS[v]);
+}
 
 /** Line action codes in code order: moves, wait, fold, undo. */
 const LINE_ACTIONS = Object.freeze(['u', 'd', 'l', 'r', 'w', 'f', 'z']);
@@ -238,13 +253,19 @@ export function checkLine(level) {
   };
 }
 
-/** The level code for `level`, or null if it doesn't lint or doesn't fit a code. */
-export function encodeLevel(level) {
+/**
+ * The level code for `level`, or null if it doesn't lint or doesn't fit a
+ * code. It is written at the oldest code version that holds it
+ * (codeVersionFor); `version` asks for a given one (tests).
+ */
+export function encodeLevel(level, { version = null } = {}) {
   if (lintLevel(level).length) return null;
   const { w, h } = level;
   const title = level.title || '';
+  const v = version ?? codeVersionFor(level.cells);
+  if (!CREATURE_BITS[v]) return null;
   const fields = [
-    [LEVEL_CODE_VERSION, 4], [level.logic ?? LOGIC_VERSION, 6], [w - LEVEL_MIN, 2], [h - LEVEL_MIN, 2],
+    [v, 4], [level.logic ?? LOGIC_VERSION, 6], [w - LEVEL_MIN, 2], [h - LEVEL_MIN, 2],
     [level.charges, 4], [CODE_SPIRITS.indexOf(level.spirit), 3],
     [title.length, 5], ...Array.from(title).map((ch) => [TITLE_CHARS.indexOf(ch), 6]),
   ];
@@ -252,7 +273,7 @@ export function encodeLevel(level) {
     if (isPlainCell(c)) fields.push([0, 1]);
     else {
       fields.push([1, 1], [c.height - 1, 2], [LEVEL_TILES.indexOf(TILE_BY_ID[c.tile]), 4], [c.key ? 1 : 0, 1],
-        [LEVEL_CREATURES.indexOf(c.creature), 3]);
+        [LEVEL_CREATURES.indexOf(c.creature), CREATURE_BITS[v]]);
     }
   }
   const line = level.line || [];
@@ -297,6 +318,7 @@ export function decodeLevel(text) {
     // closes it: without one it is a typo or stray text, not a newer code.
     if (version > LEVEL_CODE_VERSION) return { ok: false, reason: endsWithCrc(bits) ? 'version' : 'check' };
     if (version < 1) return { ok: false, reason: 'format' };
+    const creatureBits = CREATURE_BITS[version];
     const logic = read(6);
     const w = read(2) + LEVEL_MIN;
     const h = read(2) + LEVEL_MIN;
@@ -306,7 +328,7 @@ export function decodeLevel(text) {
     const cells = Array.from({ length: w * h }, () => {
       if (!read(1)) return plainCell();
       return {
-        height: read(2) + 1, tile: LEVEL_TILES[read(4)]?.id ?? null, key: !!read(1), creature: LEVEL_CREATURES[read(3)] ?? null,
+        height: read(2) + 1, tile: LEVEL_TILES[read(4)]?.id ?? null, key: !!read(1), creature: LEVEL_CREATURES[read(creatureBits)] ?? null,
       };
     });
     const n = read(6);

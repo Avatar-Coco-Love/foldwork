@@ -4,7 +4,39 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
-- Puzzle of the Day streak (P1, PR 82, 2026-12-01, Claude's choice
+- Moth details (M1, PR 83, 2026-12-01, Claude's choice (creative
+  lead)): settled while building it.
+  - **Def:** `moth`, 1 HP, attack 1, `ai: 'chase'`, def flag `fly`. Art
+    is two pairs of spread wings on a thin body (shape, not tone).
+  - **Footing:** any walkable tile, voids and ink included (`flyFooting`,
+    its own reach field). Walls, locks and closed gates still stop it.
+    Ink never hurts it and makes no `ink` event; paper it rides onto ink
+    still soaks.
+  - **Empty cells** (paper folded away, drawn like voids): it glides over
+    a run of them in one move to the next sheet (`flyStep`), since a
+    creature must ride a layer; never onto the player that way, so it
+    can't bite across a gap.
+  - **A void folded onto it:** it rises onto the void (`rise` event, the
+    preview's ↑ badge), no fall, no fold kill, no refund. Under a void
+    that carries a creature it is pinned. Plain paper pins it; a bump
+    kills it.
+  - **Stranded** for a flyer means no path on its own field (walls,
+    gates, locks, edges). No new per-creature state; no `LOGIC_VERSION`
+    bump; `relaxedFloor` unchanged (moths don't help the player).
+  - **Level codes:** version 2 with 4-bit creatures; `encodeLevel` writes
+    the oldest version that holds the level (`codeVersionFor`), so every
+    moth-free level keeps its exact code and `puzzleKey` (stars).
+  - **Hints:** `CREATURE_HINTS = { moth: 'moth-fly' }`, like
+    `TILE_HINTS`, for newer creatures only.
+  - **f7-moat** (floor 7): two moths across a void moat; pin both in
+    mid-air with the fold that carries you over. `needs: ['fold']` only:
+    a lone 1 HP chaser can always be bumped, so a `pin` need never held;
+    the tip line asserts the two pins (as f7-pocket and f7-orchard).
+  - **Campaign chapter 4 "Paper Moths"** starts with one level, c4-1 IN
+    MID-AIR (1 fold, 7 turns), rather than stretching chapter 3 or
+    replacing a level. The last chapter may hold 1-6 levels while it
+    fills; earlier ones hold 6.
+ 2026-12-01, Claude's choice
   (creative lead)): settled while building it (`core/potdStreak.js`).
   - **What counts:** a win at the Puzzle of the Day opened on its own
     UTC day. A play that crosses midnight still counts (the floor screen

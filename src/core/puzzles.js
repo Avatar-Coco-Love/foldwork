@@ -30,7 +30,7 @@ export const STAR_MAX = 3;
 export const CHAPTER_SIZE = 6;
 
 /** Chapter names, by chapter number (the Puzzles screen's headings). */
-export const CHAPTER_NAMES = Object.freeze({ 1: 'Folding and keys', 2: 'Enemies', 3: 'Ink and tacks' });
+export const CHAPTER_NAMES = Object.freeze({ 1: 'Folding and keys', 2: 'Enemies', 3: 'Ink and tacks', 4: 'Paper Moths' });
 
 /** FNV-1a 32 of `text`, as 8 hex digits. */
 function hash(text) {

@@ -48,7 +48,8 @@ test('level: every creature and spirit has a code slot; tiles cover the map lege
     if (kind !== 'crane') assert.ok(LEVEL_CREATURES.includes(kind), kind);
   }
   assert.ok(!LEVEL_CREATURES.includes('crane'));
-  assert.equal(LEVEL_CREATURES.length, 8, '3 bits');
+  assert.ok(LEVEL_CREATURES.length <= 16, '4 bits (code version 2)');
+  assert.deepEqual(LEVEL_CREATURES.slice(0, 8), [null, 'player', 'mite', 'wasp', 'brute', 'creaseling', 'lockjaw', 'bloom'], 'version 1 codes hold the first 8');
   assert.ok(LEVEL_TILES.length <= 16, '4 bits');
   assert.equal(new Set(LEVEL_TILES.map((t) => t.symbol)).size, LEVEL_TILES.length);
   assert.ok(TITLE_CHARS.length <= 64, '6 bits');
@@ -184,8 +185,8 @@ test('level: bad codes are refused whole', () => {
 
 test('level: newer codes say so; out-of-range fields read as data', async () => {
   const { fieldsToCode } = await import('../src/core/codeBits.js');
-  // version 2 (newer than this game), or a newer LOGIC_VERSION.
-  assert.equal(decodeLevel(fieldsToCode([[2, 4], [0, 60]], 'FL')).reason, 'version');
+  // version 3 (newer than this game), or a newer LOGIC_VERSION.
+  assert.equal(decodeLevel(fieldsToCode([[3, 4], [0, 60]], 'FL')).reason, 'version');
   const plain = (fields) => fieldsToCode([[1, 4], ...fields], 'FL');
   const header = (logic, charges = 3) => [[logic, 6], [0, 2], [0, 2], [charges, 4], [0, 3], [0, 5]];
   const cells = (special) => [...special, ...Array(16 - special.length / 5).fill([0, 1])];
@@ -223,8 +224,9 @@ test('level: the biggest level fits a code of known length', () => {
   assert.deepEqual(lintLevel(level), []);
   const code = encodeLevel(level);
   const chars = code.replace(/^FL-/, '').replace(/-/g, '').length;
-  // 146 header and title bits + 49 x 11 cell bits + 606 line bits + CRC 10 = 1301 bits.
-  assert.equal(chars, Math.ceil(1301 / 5));
+  // A Moth needs code version 2 (4-bit creatures):
+  // 146 header and title bits + 49 x 12 cell bits + 606 line bits + CRC 10 = 1350 bits.
+  assert.equal(chars, Math.ceil(1350 / 5));
   assert.deepEqual(decodeLevel(code), { ok: true, level });
   assert.equal(encodeLevel({ ...level, line: [...level.line, 'u'] }), null, 'a line past the cap');
   assert.equal(encodeLevel({ ...level, line: ['k'] }), null, 'no code for a take-back');

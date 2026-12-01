@@ -1,4 +1,4 @@
-// Builds the Puzzle-mode campaign (2.0, L4; chapter 3 in 2.3): the 18 hand-made levels as
+// Builds the Puzzle-mode campaign (2.0, L4; chapter 3 in 2.3, chapter 4 from 2.6): the hand-made levels as
 // core/level.js levels, each proven by the editor's solver (PROVE_CAPS),
 // printed as level codes with their par. Paste the output into
 // src/core/puzzleCampaign.js. Design notes per level are below; the
@@ -8,7 +8,8 @@
 // Map legend (core/maps.js letters): . floor  # wall  o void  L lock
 // E exit  k key (on floor)  1-3 plate  a-c gate  i ink  h tack
 // @ player  m Scrap Mite
-// W Paper Wasp  B Card Brute  C Creaseling  J Lockjaw  S Spore Bloom.
+// W Paper Wasp  B Card Brute  C Creaseling  J Lockjaw  S Spore Bloom
+// M Paper Moth.
 // `heights` gives each cell's paper thickness (1-3; omitted: all 1).
 // `on` gives the tile under a creature or key (`_`: floor), e.g. a Mite
 // standing on a tack.
@@ -25,7 +26,7 @@ const TILES = {
   a: 'gate-a', b: 'gate-b', c: 'gate-c', i: 'ink', h: 'tack',
 };
 const CREATURES = {
-  '@': 'player', m: 'mite', W: 'wasp', B: 'brute', C: 'creaseling', J: 'lockjaw', S: 'bloom',
+  '@': 'player', m: 'mite', W: 'wasp', B: 'brute', C: 'creaseling', J: 'lockjaw', S: 'bloom', M: 'moth',
 };
 
 /** A level from map rows (spaces ignored) and optional height rows. */
@@ -159,6 +160,13 @@ export const CAMPAIGN_SOURCE = [
     id: 'c3-6', chapter: 3, title: 'HOLD FAST', charges: 2,
     idea: 'Fold the Mite onto the ink, then fold your bank up: the tack keeps its paper off the exit.',
     rows: ['. E m . .', 'o o i o o', 'i i i i i', '. . . . .', '. h . . .', '@ . . . .'],
+  },
+  // Chapter 4: Paper Moths (2.6, M1).
+  {
+    id: 'c4-1', chapter: 4, title: 'IN MID-AIR', charges: 1,
+    idea: 'Moths fly over the void, so it won\'t keep them off you: get under the exit while they fly out over it, then fold your bank up onto them.',
+    rows: ['E . . . . .', '. . M . M .', '. . . . . .', 'o o o o o o', 'o o o o o o', '. . . . . .', '. . . @ . .'],
+    heights: ['3 3 3 3 3 3', '3 3 3 3 3 3', '3 3 3 3 3 3', '1 1 1 1 1 1', '1 1 1 1 1 1', '1 1 1 1 1 1', '1 1 1 1 1 1'],
   },
 ];
 

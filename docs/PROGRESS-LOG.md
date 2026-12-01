@@ -4,6 +4,17 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 80: C3 Campaign chapter 3 (2.3.0)
+- Chapter 3 "Ink and tacks" (`CHAPTER_NAMES`): FIRST BLOT, SOAKED, COVER
+  UP, TACKED DOWN, TACKED KEY, HOLD FAST; 2-3 is now SLIDE RULE (a
+  Creaseling). Chapters 1-2's other codes are unchanged.
+- `isOpen` keeps a cleared level open (the old 2-3's players keep 2-4
+  on). Levels show tile hints on first sight (`boardHints`, `TILE_HINTS`).
+- Campaign builder: `i`, `h` and `on` rows. Fair openings ignore ink
+  steps. Tests: chapter 3 has ink/tacks; unlock and hint tests; full
+  suite 826 passed.
+  Decisions: OPEN-QUESTIONS "Chapter 3 details". Changelog 2.3.0.
+
 ### PR 79: T2 Tack (2.2.0)
 - Tile `tack` (`tiles.js`, map letter and editor key `h`: `t` is Test
   play; `LEVEL_TILES` 13th code). The rule is one cap in `foldMoves`

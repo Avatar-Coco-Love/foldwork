@@ -17,7 +17,7 @@
 // - Figures are centred left to right (bounding box centre 0.5 ± 0.02).
 // - Feet sit on the shared ground line: the lowest point is FOOT_LINE ±
 //   0.04, just above the drop shadow (centre 0.88).
-// - Height says weight class: small (Mite, Wasp) 0.45–0.65, medium (player,
+// - Height says weight class: small (Mite, Wasp, Moth) 0.45–0.65, medium (player,
 //   Creaseling, Lockjaw, Spore Bloom) 0.65–0.85, large (Card Brute) up to the
 //   full 0.9. Width follows the silhouette.
 
@@ -143,6 +143,24 @@ export const CREATURE_SHAPES = Object.freeze({
       { fill: 'tileFace', stroke: 'ink', points: polygon(8, 0.5, 0.36, 0.08) },
       { fill: 'danger', stroke: 'ink', points: [[0.32, 0.68], [0.68, 0.68], [0.62, 0.86], [0.38, 0.86]] },
       { fill: 'shadow', points: [[0.5, 0.68], [0.68, 0.68], [0.62, 0.86], [0.5, 0.86]] },
+    ],
+  },
+  // Paper Moth (2.6, M1): two pairs of wings spread wide from a thin
+  // diamond body, the upper pair pale with an eye spot, two feelers. Small
+  // like the Mite, but its wide, flat wings set it apart: it flies.
+  moth: {
+    size: 'small',
+    parts: [
+      { fill: 'ink', points: [[0.48, 0.42], [0.38, 0.28], [0.46, 0.41]] },
+      { fill: 'ink', points: [[0.52, 0.42], [0.62, 0.28], [0.54, 0.41]] },
+      { fill: 'danger', stroke: 'ink', points: [[0.47, 0.54], [0.18, 0.6], [0.24, 0.76], [0.47, 0.66]] },
+      { fill: 'danger', stroke: 'ink', points: [[0.53, 0.54], [0.82, 0.6], [0.76, 0.76], [0.53, 0.66]] },
+      { fill: 'tileFace', stroke: 'ink', points: [[0.48, 0.44], [0.1, 0.32], [0.14, 0.52], [0.46, 0.58]] },
+      { fill: 'tileFace', stroke: 'ink', points: [[0.52, 0.44], [0.9, 0.32], [0.86, 0.52], [0.54, 0.58]] },
+      { fill: 'ink', points: [[0.25, 0.4], [0.29, 0.44], [0.25, 0.48], [0.21, 0.44]] },
+      { fill: 'ink', points: [[0.75, 0.4], [0.79, 0.44], [0.75, 0.48], [0.71, 0.44]] },
+      { fill: 'danger', stroke: 'ink', points: [[0.5, 0.38], [0.56, 0.5], [0.5, 0.84], [0.44, 0.5]] },
+      { fill: 'shadow', points: [[0.5, 0.38], [0.56, 0.5], [0.5, 0.84]] },
     ],
   },
   // Great Crane (boss): an origami crane in profile. A tall folded wing

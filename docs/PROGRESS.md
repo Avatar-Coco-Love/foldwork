@@ -14,15 +14,14 @@ first; search it, don't read it whole).
 
 ## Next up
 Foldwork 2.0.0: endless, the level editor, Puzzle mode and the Puzzle of
-the Day are done (roadmap Stage 2 complete). Releases are now `2.<m>.<p>`
+the Day are done (roadmap Stage 2 complete); 2.x content (D1) is done
+with 2.6.0. Releases are now `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **M1** (2.6.0): Paper Moth (1 HP, moves like a Mite but flies: voids
-   and ink don't affect it; pin it or bump it). `LEVEL_CREATURES` is
-   full, so level codes get a new version with 4-bit creatures (older
-   codes keep reading). One template on floor 7 or 8 and a campaign
-   level. Spec: docs/08-roadmap.md "2.x content (D1)".
-2. Then a design round for what follows 2.x (Stage 3 materials and acts,
-   or more 2.x content), and an H3 health check.
+1. **D2 Design round** for what follows 2.x: Stage 3 (materials and
+   acts, docs/08-roadmap.md) or more 2.x content. Include filling
+   campaign chapter 4 "Paper Moths" (1 of 6 levels; c4-2 on) and a
+   second Moth template (floor 8).
+2. **H3 Health check** after 2.x (tests' run time, the solver, docs).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -57,7 +56,7 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [x] **2.0 Level editor and Puzzle mode** (PRs 70-75): D0, L1-L5;
   2.0.0 shipped in PR 75.
 - [x] **H2 Health check** after 2.0 (PR 76).
-- [ ] **2.x content** (D1; docs/08-roadmap.md "2.x content (D1)")
+- [x] **2.x content** (D1; docs/08-roadmap.md "2.x content (D1)")
   - [x] D1 Design round (PR 77)
   - [x] T1 Ink tile (2.1.0) (PR 78)
   - [x] T2 Tack tile (2.2.0) (PR 79)
@@ -66,20 +65,9 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] F1 Four templates on floors 5-8, relics Blotting Paper and Wet
     Ink, twist and par tables re-run (2.4.0) (PR 81)
   - [x] P1 Puzzle of the Day streak and the last 7 days (2.5.0) (PR 82)
-  - [ ] M1 Paper Moth, level code version with 4-bit creatures (2.6.0)
+  - [x] M1 Paper Moth, level code version with 4-bit creatures (2.6.0) (PR 83)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 80: C3 Campaign chapter 3 (2.3.0)
-- Chapter 3 "Ink and tacks" (`CHAPTER_NAMES`): FIRST BLOT, SOAKED, COVER
-  UP, TACKED DOWN, TACKED KEY, HOLD FAST; 2-3 is now SLIDE RULE (a
-  Creaseling). Chapters 1-2's other codes are unchanged.
-- `isOpen` keeps a cleared level open (the old 2-3's players keep 2-4
-  on). Levels show tile hints on first sight (`boardHints`, `TILE_HINTS`).
-- Campaign builder: `i`, `h` and `on` rows. Fair openings ignore ink
-  steps. Tests: chapter 3 has ink/tacks; unlock and hint tests; full
-  suite 826 passed.
-  Decisions: OPEN-QUESTIONS "Chapter 3 details". Changelog 2.3.0.
 
 ### PR 81: F1 Ink and tack floors, ink relics (2.4.0)
 - Templates `f5-blot` (fold a Wasp and a Mite onto the ink below them),
@@ -109,3 +97,16 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   the Day section. Win panel: the streak, and "Your best yet!".
 - Tests `potdStreak.test.js` (5). Decisions: OPEN-QUESTIONS "Puzzle of
   the Day streak". Changelog 2.5.0.
+
+### PR 83: M1 Paper Moth (2.6.0)
+- Creature `moth` (def flag `fly`, `isFlyer`): own reach field
+  (`flyFooting`, `flyStep` glides over empty cells, `fieldFor`); `inkHit`
+  skips flyers; a void folded onto one `rise`s it (`coverEffect`,
+  `riseOver`, preview `EFFECT.RISE` ↑). Art in `CREATURE_SHAPES`; hint
+  `moth-fly` via `CREATURE_HINTS`. Map letter and editor key `M`.
+- Level codes version 2 (4-bit creatures, `codeVersionFor`: moth-free
+  levels keep their v1 code and stars). Template `f7-moat` (41
+  templates); campaign chapter 4 "Paper Moths" with c4-1 IN MID-AIR.
+  Twist and par tables re-run. Tests `moth.test.js` (13); full suite
+  881 passed.
+  Decisions: OPEN-QUESTIONS "Moth details". Changelog 2.6.0.
