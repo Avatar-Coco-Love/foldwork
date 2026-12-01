@@ -154,6 +154,15 @@ export const HINTS = Object.freeze({
     title: 'Tack',
     text: 'A tack pins its paper to the table: no fold or lift moves it, or anything under it. Whatever stands on it stays put while the rest folds. Paper folded on top of a tack can still move.',
     on: 'start',
+  },  'foil': {
+    title: 'Foil',
+    text: 'Foil keeps its creases: a folded flap can\'t be lifted back off. Undo still takes back your last fold.',
+    on: 'start',
+  },
+  'card': {
+    title: 'Card',
+    text: 'Card bends only along its scored lines, the dashed ones: fold from either side of a score, diagonals too, but nowhere else.',
+    on: 'start',
   },
 });
 
@@ -199,6 +208,14 @@ function whoMatches(who, id, playerId) {
  * Floor templates list their hints themselves.
  */
 export const TILE_HINTS = Object.freeze({ ink: 'ink', tack: 'tack' });
+
+/** Material hints (2.9, X1): a level of that material shows its hint (paper has none). */
+export const MATERIAL_HINTS = Object.freeze({ foil: 'foil', card: 'card' });
+
+/** The hint ids a level's material brings: [] for paper. */
+export function materialHints(material) {
+  return MATERIAL_HINTS[material] ? [MATERIAL_HINTS[material]] : [];
+}
 
 /** Creature hints (2.6): the same for each newer creature kind. */
 export const CREATURE_HINTS = Object.freeze({ moth: 'moth-fly' });

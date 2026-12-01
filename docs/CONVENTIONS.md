@@ -164,8 +164,8 @@ working. Read this at the start of every conversation (after
   / `decodeLevel` (strict). New tiles or creatures a level can hold are
   appended to `LEVEL_TILES` (4 bits, 13 used) / `LEVEL_CREATURES` (4
   bits from code version 2, 9 used). `encodeLevel` writes the oldest
-  version that holds the level (`CREATURE_BITS`, `codeVersionFor`), so a
-  level without a newer creature keeps its code and its `puzzleKey`; a
+  version that holds the level (`CREATURE_BITS`, `codeVersionFor`: 3 for
+  a foil or card level), so a paper level without a newer creature keeps its code and its `puzzleKey`; a
   later field change adds a version the same way.
 - Level editor (L2) → `core/editor.js` (pure: `EDITOR_TOOLS` with keys,
   `paint` (the latest paint wins), `resizeLevel`, `setCharges` /
@@ -223,6 +223,18 @@ working. Read this at the start of every conversation (after
   key). Replacing a level is fine: `isOpen` keeps a cleared level open.
   The newest chapter may hold fewer than six while it fills (chapter 4,
   Paper Moths, did in 2.6; full in 2.7); new levels are appended to it.
+- Materials (2.9, X1) → `MATERIAL_DEFS` (`core/materials.js`): an
+  entry's `rules` merge into the floor's rules (`materialRules`); card
+  (`scored`) adds `rules.scores`, the only creases that fold (score keys,
+  `scoreKey`: axis + index). Every place that lists creases reads it:
+  `foldCheck` ('not-scored'; a scored diagonal needs no
+  `rules.diagonal`), `candidateActions` (`scores`), the fold gesture
+  (`foldOptions().scores` snaps drags and steps keys), the renderer's
+  `scene.scores` (dashed score marks). Levels carry `material` and
+  `scores` (absent: paper, none; level code version 3, `LEVEL_MATERIALS`
+  2 bits, append only); a new material is a def, a `LEVEL_MATERIALS`
+  entry, and a `MATERIAL_HINTS` hint. Templates don't carry one yet
+  (acts, D3).
 - Tile hints → `TILE_HINTS` (`core/hints.js`): a level (any source) shows
   the hint for each listed tile on its board (`boardHints`). A new tile
   with a How to Play card goes there too.

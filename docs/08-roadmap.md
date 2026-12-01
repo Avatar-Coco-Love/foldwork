@@ -502,7 +502,8 @@ with acts; materials come first as 2.9 and on):
   - **Silk** (folds slide, carrying creatures further) is parked: it
     overlaps the Creaseling's slide and needs new fold animation; it is
     revisited with fold verbs (Stage 4).
-- **X1 Materials engine** (2.9.0): `MATERIAL_DEFS`, `material` and
+- **X1 Materials engine** (2.9.0; built in PR 88, OPEN-QUESTIONS
+  "Materials engine (X1)"): `MATERIAL_DEFS`, `material` and
   `scores` on levels and templates, level code version 3 (material and
   scores; older codes keep reading, `codeVersionFor` keeps paper levels
   on their code), editor tools (material picker, score a crease), the

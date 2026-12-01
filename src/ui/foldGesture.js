@@ -7,9 +7,31 @@
 // picks the axis (a diagonal too, when unlocked). The start cell is always
 // on the folding side. In pocket mode (Pocket Fold) the crease is straight
 // and only the start cell's lane folds: its row for a 'v' crease, its
-// column for an 'h' one.
+// column for an 'h' one. On card (X1: `scores`, the floor's
+// rules.scores) the crease snaps to the nearest scored line of its axis,
+// and the keyboard steps from score to score.
 
 import { AXES, axesFor, pocketLanes } from '../core/fold.js';
+
+/** Scored indexes on `axis` (ascending), or null when every line folds. */
+function scoredOn(scores, axis) {
+  if (!scores) return null;
+  return scores.filter((k) => k[0] === axis).map((k) => Number(k.slice(1))).sort((a, b) => a - b);
+}
+
+/** The scored index on `axis` nearest `index`, or `index` when not on card or none is scored there. */
+function nearestScore(scores, axis, index) {
+  const list = scoredOn(scores, axis);
+  if (!list || !list.length) return index;
+  return list.reduce((best, i) => (Math.abs(i - index) < Math.abs(best - index) ? i : best), list[0]);
+}
+
+/** Axes a crease may take: diagonals when unlocked, or when a diagonal is scored. */
+function axesWith(diagonal, scores) {
+  if (!scores) return axesFor({ diagonal });
+  const scored = axesFor({ diagonal: true }).filter((axis) => scoredOn(scores, axis).length);
+  return scored.length ? scored : axesFor({ diagonal });
+}
 
 /** Drag shorter than this (in cells) is not a fold gesture yet (e.g. a tap). */
 export const MIN_DRAG_CELLS = 0.5;
@@ -39,7 +61,7 @@ const DIAGONAL_RATIO = Math.tan((DIAGONAL_SNAP_DEG * Math.PI) / 180);
  * With `diagonal`, a drag close to 45° gives a diagonal crease; with
  * `pocket`, the crease is straight and folds the start cell's lane only.
  */
-export function creaseFromDrag(layout, start, current, { diagonal = false, pocket = false } = {}) {
+export function creaseFromDrag(layout, start, current, { diagonal = false, pocket = false, scores = null } = {}) {
   const a = toCellUnits(layout, start.x, start.y);
   const b = toCellUnits(layout, current.x, current.y);
   const startCol = Math.floor(a.x);
@@ -55,7 +77,8 @@ export function creaseFromDrag(layout, start, current, { diagonal = false, pocke
   // The drag runs along the crease's normal: horizontal drag → 'v' crease,
   // down-right drag → 'a' (the "/" line), up-right drag → 'd' (the "\" line).
   let axis;
-  if (diagonal && !pocket && Math.min(ax, ay) >= Math.max(ax, ay) * DIAGONAL_RATIO) axis = dx * dy > 0 ? 'a' : 'd';
+  const diagonals = diagonal || (!!scores && scores.some((k) => AXES[k[0]] && AXES[k[0]].diagonal));
+  if (diagonals && !pocket && Math.min(ax, ay) >= Math.max(ax, ay) * DIAGONAL_RATIO) axis = dx * dy > 0 ? 'a' : 'd';
   else axis = ax >= ay ? 'v' : 'h';
   const board = { w: layout.cols, h: layout.rows };
   const geo = AXES[axis];
@@ -65,7 +88,7 @@ export function creaseFromDrag(layout, start, current, { diagonal = false, pocke
   // Snap the drag's midpoint to the nearest line (lines are 1 apart in n·p).
   const [nx, ny] = geo.normal;
   const mid = (nx * (a.x + b.x) + ny * (a.y + b.y)) / 2;
-  const index = Math.min(lines, Math.max(1, Math.round(mid - geo.offset(board, 0))));
+  const index = nearestScore(scores, axis, Math.min(lines, Math.max(1, Math.round(mid - geo.offset(board, 0)))));
 
   // Dragging along +n means the folding half is the 'before' half.
   const side = nx * dx + ny * dy > 0 ? 'before' : 'after';
@@ -78,7 +101,11 @@ export function creaseFromDrag(layout, start, current, { diagonal = false, pocke
  * Keyboard fold mode starts at the vertical centre line, left half folding
  * (in pocket mode, its middle row only).
  */
-export function defaultCrease(board, { pocket = false } = {}) {
+export function defaultCrease(board, { pocket = false, scores = null } = {}) {
+  if (scores && scores.length && !pocket) {
+    const axis = axesWith(false, scores)[0];
+    return centreCrease(board, axis, 'before', false, scores);
+  }
   const crease = board.w > 1
     ? { axis: 'v', index: Math.floor(board.w / 2), side: 'before' }
     : { axis: 'h', index: Math.floor(board.h / 2), side: 'before' };
@@ -95,10 +122,10 @@ const KEY_DIRS = {
 };
 
 /** The crease line of `axis` nearest the board's centre (its middle lane, for a pocket fold). */
-function centreCrease(board, axis, side, pocket = false) {
+function centreCrease(board, axis, side, pocket = false, scores = null) {
   const lines = AXES[axis].lineCount(board);
   if (lines < 1) return null;
-  const crease = { axis, index: Math.max(1, Math.floor((lines + 1) / 2)), side };
+  const crease = { axis, index: nearestScore(scores, axis, Math.max(1, Math.floor((lines + 1) / 2))), side };
   if (pocket) crease.pocket = Math.floor(pocketLanes(board, axis) / 2);
   return crease;
 }
@@ -112,17 +139,17 @@ function centreCrease(board, axis, side, pocket = false) {
  * straight: the arrows along it move its lane, and R turns it v ↔ h.
  * Returns the new crease, or the same object if the key does nothing.
  */
-export function stepCrease(board, crease, key, { diagonal = false } = {}) {
+export function stepCrease(board, crease, key, { diagonal = false, scores = null } = {}) {
   const pocket = crease.pocket != null;
   if (key === 'f' || key === 'F') {
     return { ...crease, side: crease.side === 'before' ? 'after' : 'before' };
   }
   if (key === 'r' || key === 'R') {
     if (pocket) return centreCrease(board, crease.axis === 'v' ? 'h' : 'v', crease.side, true) || crease;
-    const axes = axesFor({ diagonal });
+    const axes = axesWith(diagonal, scores);
     if (axes.length < 2) return crease;
     for (let n = 1; n < axes.length; n++) {
-      const next = centreCrease(board, axes[(axes.indexOf(crease.axis) + n) % axes.length], crease.side);
+      const next = centreCrease(board, axes[(axes.indexOf(crease.axis) + n) % axes.length], crease.side, false, scores);
       if (next) return next;
     }
     return crease;
@@ -135,7 +162,12 @@ export function stepCrease(board, crease, key, { diagonal = false } = {}) {
     const lane = Math.min(pocketLanes(board, crease.axis) - 1, Math.max(0, crease.pocket + dir[0] + dir[1]));
     return lane === crease.pocket ? crease : { ...crease, pocket: lane };
   }
-  if (push === 0) return centreCrease(board, dir[0] ? 'v' : 'h', crease.side) || crease;
+  if (push === 0) return centreCrease(board, dir[0] ? 'v' : 'h', crease.side, false, scores) || crease;
+  const list = !pocket && scoredOn(scores, crease.axis);
+  if (list && list.length) {
+    const next = push > 0 ? list.find((i) => i > crease.index) : [...list].reverse().find((i) => i < crease.index);
+    return next == null ? crease : { ...crease, index: next };
+  }
   const lines = AXES[crease.axis].lineCount(board);
   const index = Math.min(lines, Math.max(1, crease.index + Math.sign(push)));
   return index === crease.index ? crease : { ...crease, index };

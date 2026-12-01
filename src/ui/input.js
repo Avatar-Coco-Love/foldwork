@@ -16,8 +16,9 @@
 //   onRestart()               R (outside fold mode; the owner confirms)
 //   onPocket()                P: toggle pocket mode (Pocket Fold; the
 //                             owner keeps the mode, foldOptions reports it)
-//   foldOptions() → { diagonal, pocket }  whether diagonal creases are
-//                             unlocked; whether pocket mode is on
+//   foldOptions() → { diagonal, pocket, scores }  whether diagonal
+//                             creases are unlocked; whether pocket mode is
+//                             on; card's scored lines (null: any line)
 //   confirmFolds() → bool     tap-to-confirm setting: a drag released on a
 //                             valid crease holds its preview (pending)
 //                             until confirmPending() (the HUD Fold button)

@@ -40,11 +40,11 @@ import { runSummary } from '../core/summary.js';
 import { isBoss } from '../core/boss.js';
 import { moodFor } from '../audio/ambient.js';
 import { spiritDef } from '../core/spirits.js';
-import { hintDef, hintsFor, boardHints } from '../core/hints.js';
+import { hintDef, hintsFor, boardHints, materialHints } from '../core/hints.js';
 import { loadSeenHints, saveSeenHints } from './hintStore.js';
 import { createFloorRecorder } from '../telemetry/floorRecorder.js';
 import { createRng, fork, nextInt, chance } from '../core/rng.js';
-import { levelSetup, checkLine } from '../core/level.js';
+import { levelSetup, checkLine, materialOf } from '../core/level.js';
 import { parText } from '../core/prove.js';
 import { dailyDate } from '../core/daily.js';
 import { editLevel } from './editor.js';
@@ -194,7 +194,7 @@ export const floorScreen = {
         creases = buildCreaseMarks(state.board, foldsInEffect(actionLog));
       }
       ctx.renderer.setScene({
-        board: shownBoard, preview, hint: hintMark, creases, traps: state.traps, compass: !!state.rules.compass,
+        board: shownBoard, preview, hint: hintMark, creases, traps: state.traps, compass: !!state.rules.compass, scores: state.rules.scores,
       });
       if (newLayout && actionLog.length) {
         newLayout = false;
@@ -662,6 +662,7 @@ export const floorScreen = {
         creases: buildCreaseMarks(was.board, foldsInEffect(before.actions)),
         traps: was.traps,
         compass: !!was.rules.compass,
+        scores: was.rules.scores,
       });
       // The meters show the floor as it was then, too.
       const me = playerOf(was);
@@ -868,7 +869,7 @@ export const floorScreen = {
       canvas,
       getLayout: () => ctx.renderer.layout,
       getBoard: () => state.board,
-      foldOptions: () => ({ diagonal: !!state.rules.diagonal, pocket: pocketMode }),
+      foldOptions: () => ({ diagonal: !!state.rules.diagonal, pocket: pocketMode, scores: state.rules.scores }),
       confirmFolds: () => ctx.settings.confirmFolds === 'on',
       isValid: (crease) => !!foldPreview(state, crease)?.ok,
       onPending: (on) => hud.setFoldPending(on),
@@ -988,6 +989,7 @@ const REFUSALS = {
   'no-diagonal': 'Diagonal creases are locked.',
   'no-pocket': 'Pocket folds need the Pocket Fold relic.',
   'no-lift': 'Foil: folded flaps can\'t be lifted back.',
+  'not-scored': 'Card: fold only along a scored (dashed) line.',
   'no-rewind': 'Nothing to take back.',
   'no-undo': 'Nothing to undo.',
   'invalid-fold': null,
@@ -1050,6 +1052,8 @@ function baseFoldStatus(pv) {
   if (!pv.ok) {
     if (pv.reasons[0]?.code === 'no-charges') return 'No fold charges left';
     if (pv.reasons[0]?.code === 'no-lift') return 'Foil: flaps can\'t be lifted back';
+    if (pv.reasons[0]?.code === 'not-scored') return 'Card: fold only on a scored line';
+    if (pv.reasons[0]?.code === 'no-diagonal') return 'Diagonal creases are locked';
     if (pv.reasons.some((r) => r.code === 'heavy')) return 'Too heavy: a Card Brute can\'t be pinned';
     const n = pv.reasons.filter((r) => r.code === 'stack-overflow').length;
     return `Too tall: ${n} stack${n === 1 ? '' : 's'} over ${pv.reasons[0]?.max ?? 3}`;
@@ -1080,7 +1084,7 @@ function hasChecked(run) {
 function floorSetup(floorNo, params, seed, loop = 1) {
   if (params.level) {
     const setup = levelSetup(params.level);
-    return { setup, info: { source: 'level', hints: boardHints(setup.board, setup.enemies) } };
+    return { setup, info: { source: 'level', hints: [...materialHints(materialOf(params.level)), ...boardHints(setup.board, setup.enemies)] } };
   }
   if (params.map || params.size || params.demo || !templateFloors().includes(floorNo)) {
     return { setup: devFloor(params, seed), info: { source: 'dev', map: params.map || (params.size || params.demo ? 'open' : 'sandbox'), hints: [] } };

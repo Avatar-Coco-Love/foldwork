@@ -4,6 +4,17 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 85: C4 Campaign chapter 4 (2.7.0)
+- Chapter 4 "Paper Moths" is full: FALL AND RISE (one holed fold drops
+  the Mite, lifts the Moth), DRY WINGS (soak the Mite, pin the Moth over
+  the ink), PLAIN PAPER (time plain paper, not a hole, over the Moth),
+  LEFT BEHIND (a tacked thick corner lets their bank fold past it; the
+  tacked Mite stays), OVER AND OVER (2 folds: roll your bank over twice).
+  Found by hand plus a scratch generator (solver-checked); every par line
+  shows its idea's events. Earlier codes unchanged.
+- Tests: 24 campaign levels; chapter 4 full with ink, a tack and a key.
+  Decisions: OPEN-QUESTIONS "Chapter 4 details". Changelog 2.7.0.
+
 ### PR 84: D2 Design round after 2.x (2.6.1)
 - Docs only. docs/08-roadmap.md "After 2.x (D2)": finish 2.x (C4
   chapter 4's five other levels, F2 a floor-8 Moth template), H3, then

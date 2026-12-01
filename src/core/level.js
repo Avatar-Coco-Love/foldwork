@@ -2,7 +2,7 @@
 // floor setup and its level code. Pure; no DOM. Design: docs/08-roadmap.md
 // "2.0 design (D0)", OPEN-QUESTIONS "Level editor design".
 //
-//   Level = { w, h, cells, charges, spirit, title, line, logic }
+//   Level = { w, h, cells, charges, spirit, title, line, logic, material, scores }
 //     w, h     4-7 each
 //     cells    w*h Cells, row-major
 //     charges  fold charges, 0-9 (a spirit's setup hook may add to them:
@@ -15,6 +15,10 @@
 //              gives the par (levelPar)
 //     logic    the LOGIC_VERSION the line was proven under (codes carry
 //              it; L3 re-proves a level from an older one)
+//     material optional (absent: 'paper'): a LEVEL_MATERIALS id (2.9, X1;
+//              core/materials.js)
+//     scores   optional: card's scored lines, score keys ('v3', 'd5') in
+//              allScores order; ignored on other materials
 //   Cell = { height, tile, key, creature }
 //     height    1-3 layers of paper; the lower ones are plain floor
 //     tile      the top layer: a LEVEL_TILES id
@@ -27,7 +31,9 @@
 //
 //   version 4 | LOGIC_VERSION 6 | w-4 2 | h-4 2 | charges 4 | spirit 3
 //   (CODE_SPIRITS index) | title length 5, then 6 per character
-//   (TITLE_CHARS index) | per cell, row-major: special 1 (0 = height 1
+//   (TITLE_CHARS index) | from code version 3: material 2
+//   (LEVEL_MATERIALS index), and for card a score count 6 then per score
+//   axis 2 (FOLD_AXES index), index 4 | per cell, row-major: special 1 (0 = height 1
 //   floor with nothing on it), then height-1 2, tile 4 (LEVEL_TILES
 //   index), key 1, creature 3 (LEVEL_CREATURES index; 4 from code
 //   version 2) | line length 6 (0 = not proven), then per action 3
@@ -35,10 +41,10 @@
 //   side 1 (1 = after) | CRC-10 | zero padding to a whole character.
 //
 // Code versions (CREATURE_BITS): 1 has 3-bit creatures (the first 8
-// LEVEL_CREATURES), 2 (2.6, M1) 4-bit ones. encodeLevel writes the oldest
-// version that holds the level, so a level without a newer creature keeps
-// its version 1 code (and its puzzleKey, and older games still read it);
-// decodeLevel reads both.
+// LEVEL_CREATURES), 2 (2.6, M1) 4-bit ones, 3 (2.9, X1) adds the material
+// and scores. encodeLevel writes the oldest version that holds the level,
+// so a paper level without a newer creature keeps its version 1 code (and
+// its puzzleKey, and older games still read it); decodeLevel reads all.
 //
 // Decoding is strict: every field in range, the CRC, and the lint. A code
 // that fails any of them is refused whole, never half-loaded.
@@ -52,14 +58,22 @@ import { DEFAULT_RULES, createFloorState } from './turn.js';
 import { encodeAction, decodeAction, replay } from './replay.js';
 import { CODE_SPIRITS } from './saveCode.js';
 import {
+  DEFAULT_MATERIAL, materialDef, materialRules, parseScore, scoreFits, sortScores,
+} from './materials.js';
+import {
   fieldsToCode, codeToBits, bitReader, endsWithCrc,
 } from './codeBits.js';
 import { LOGIC_VERSION } from '../config.js';
 
 /** The newest level code version (decodeLevel reads it and every older one). */
-export const LEVEL_CODE_VERSION = 2;
+export const LEVEL_CODE_VERSION = 3;
 /** Bits per cell creature, by level code version. */
-const CREATURE_BITS = Object.freeze({ 1: 3, 2: 4 });
+const CREATURE_BITS = Object.freeze({ 1: 3, 2: 4, 3: 4 });
+/** The first code version with a material field. */
+const MATERIAL_VERSION = 3;
+
+/** Materials a level can be made of, in code order (append only; 2 bits). */
+export const LEVEL_MATERIALS = Object.freeze(['paper', 'foil', 'card']);
 export const LEVEL_PREFIX = 'FL';
 export const LEVEL_MIN = 4;
 export const LEVEL_MAX = 7;
@@ -99,10 +113,21 @@ const TILE_BY_ID = Object.fromEntries(LEVEL_TILES.map((t) => [t.id, t]));
  */
 export const LEVEL_CREATURES = Object.freeze([null, 'player', 'mite', 'wasp', 'brute', 'creaseling', 'lockjaw', 'bloom', 'moth']);
 
-/** The oldest code version whose creature field holds every creature in `cells`. */
-function codeVersionFor(cells) {
-  const top = Math.max(0, ...cells.map((c) => LEVEL_CREATURES.indexOf(c.creature)));
-  return Object.keys(CREATURE_BITS).map(Number).find((v) => top < 2 ** CREATURE_BITS[v]);
+/** The oldest code version that holds `level`: its creatures, and its material if not paper. */
+function codeVersionFor(level) {
+  const top = Math.max(0, ...level.cells.map((c) => LEVEL_CREATURES.indexOf(c.creature)));
+  const min = materialOf(level) === DEFAULT_MATERIAL ? 1 : MATERIAL_VERSION;
+  return Object.keys(CREATURE_BITS).map(Number).find((v) => v >= min && top < 2 ** CREATURE_BITS[v]);
+}
+
+/** A level's material id ('paper' when it has none). */
+export function materialOf(level) {
+  return level.material ?? DEFAULT_MATERIAL;
+}
+
+/** The scores that count: card's, sorted; [] on any other material. */
+export function levelScores(level) {
+  return materialDef(materialOf(level)).scored ? sortScores(level.scores, level.w, level.h) : [];
 }
 
 /** Line action codes in code order: moves, wait, fold, undo. */
@@ -124,7 +149,9 @@ export function emptyLevel(w = 6, h = 6) {
   const mid = Math.floor(w / 2);
   cells[mid].tile = 'exit';
   cells[(h - 1) * w + mid].creature = 'player';
-  return { w, h, cells, charges: 3, spirit: null, title: '', line: null, logic: LOGIC_VERSION };
+  return {
+    w, h, cells, charges: 3, spirit: null, title: '', line: null, logic: LOGIC_VERSION, material: DEFAULT_MATERIAL, scores: [],
+  };
 }
 
 /** `text` made into a title: upper case, only TITLE_CHARS, at most TITLE_MAX long. */
@@ -155,6 +182,9 @@ export function lintLevel(level) {
   if (players === 0) out.push({ code: 'no-player', text: 'Place the player.' });
   if (players > 1) out.push({ code: 'players', text: 'Place only one player.' });
   if (!cells.some((c) => c.tile === 'exit')) out.push({ code: 'no-exit', text: 'Add an exit.' });
+  if (materialDef(materialOf(level)).scored && !levelScores(level).length) {
+    out.push({ code: 'no-scores', text: 'Card folds only on scored lines: score at least one.' });
+  }
   for (const t of LEVEL_TILES.filter((d) => d.tile === TILE.GATE)) {
     if (cells.some((c) => c.tile === t.id)
       && !cells.some((c) => TILE_BY_ID[c.tile].tile === TILE.PLATE && TILE_BY_ID[c.tile].link === t.link)) {
@@ -194,6 +224,10 @@ function shapeProblem(level) {
     return `A title is up to ${TITLE_MAX} letters, digits, spaces and - ' ! ? . ,`;
   }
   if (level.line != null && (!Array.isArray(level.line) || level.line.length > LINE_MAX)) return `A line is up to ${LINE_MAX} actions.`;
+  if (level.material != null && !LEVEL_MATERIALS.includes(level.material)) return 'Unknown material.';
+  if (level.scores != null && (!Array.isArray(level.scores) || level.scores.some((k) => !scoreFits(k, w, h)))) {
+    return 'A scored line is off the board.';
+  }
   return null;
 }
 
@@ -210,7 +244,13 @@ export function levelSetup(level) {
   const hp = spirit ? spiritDef(spirit).hp : creatureDef('player').hp;
   const { charges } = spiritHook(spirit, 'setup', { charges: level.charges });
   return {
-    board, player, enemies, charges, hp, maxHp: hp, rules: spiritHook(spirit, 'rules', { ...DEFAULT_RULES }),
+    board,
+    player,
+    enemies,
+    charges,
+    hp,
+    maxHp: hp,
+    rules: { ...spiritHook(spirit, 'rules', { ...DEFAULT_RULES }), ...materialRules(materialOf(level), levelScores(level)) },
   };
 }
 
@@ -262,13 +302,25 @@ export function encodeLevel(level, { version = null } = {}) {
   if (lintLevel(level).length) return null;
   const { w, h } = level;
   const title = level.title || '';
-  const v = version ?? codeVersionFor(level.cells);
+  const v = version ?? codeVersionFor(level);
   if (!CREATURE_BITS[v]) return null;
+  if (v < MATERIAL_VERSION && materialOf(level) !== DEFAULT_MATERIAL) return null;
   const fields = [
     [v, 4], [level.logic ?? LOGIC_VERSION, 6], [w - LEVEL_MIN, 2], [h - LEVEL_MIN, 2],
     [level.charges, 4], [CODE_SPIRITS.indexOf(level.spirit), 3],
     [title.length, 5], ...Array.from(title).map((ch) => [TITLE_CHARS.indexOf(ch), 6]),
   ];
+  if (v >= MATERIAL_VERSION) {
+    fields.push([LEVEL_MATERIALS.indexOf(materialOf(level)), 2]);
+    if (materialDef(materialOf(level)).scored) {
+      const scores = levelScores(level);
+      fields.push([scores.length, 6]);
+      for (const key of scores) {
+        const { axis, index } = parseScore(key);
+        fields.push([FOLD_AXES.indexOf(axis), 2], [index, 4]);
+      }
+    }
+  }
   for (const c of level.cells) {
     if (isPlainCell(c)) fields.push([0, 1]);
     else {
@@ -325,6 +377,16 @@ export function decodeLevel(text) {
     const charges = read(4);
     const spirit = CODE_SPIRITS[read(3)];
     const title = Array.from({ length: read(5) }, () => TITLE_CHARS[read(6)] ?? '\0').join('');
+    let material = DEFAULT_MATERIAL;
+    let scores = [];
+    let badScores = false;
+    if (version >= MATERIAL_VERSION) {
+      material = LEVEL_MATERIALS[read(2)];
+      if (material && materialDef(material).scored) {
+        scores = Array.from({ length: read(6) }, () => `${FOLD_AXES[read(2)]}${read(4)}`);
+        badScores = scores.some((k) => !scoreFits(k, w, h)) || sortScores(scores, w, h).join() !== scores.join();
+      }
+    }
     const cells = Array.from({ length: w * h }, () => {
       if (!read(1)) return plainCell();
       return {
@@ -348,9 +410,9 @@ export function decodeLevel(text) {
     if (!check()) return { ok: false, reason: 'check' };
     if (logic > LOGIC_VERSION) return { ok: false, reason: 'version' };
     if (bad || logic < 1 || spirit === undefined || cells.some((c) => c.tile === null)
-      || n > LINE_MAX || title.includes('\0')) return { ok: false, reason: 'data' };
+      || n > LINE_MAX || title.includes('\0') || !material || badScores) return { ok: false, reason: 'data' };
     level = {
-      w, h, cells, charges, spirit, title, line: n ? line : null, logic,
+      w, h, cells, charges, spirit, title, line: n ? line : null, logic, material, scores,
     };
   } catch {
     return { ok: false, reason: 'format' };
@@ -390,5 +452,6 @@ export function levelFromBuilt(built) {
   }
   return {
     w: board.w, h: board.h, cells, charges: built.charges, spirit: null, title: '', line: null, logic: LOGIC_VERSION,
+    material: DEFAULT_MATERIAL, scores: [],
   };
 }

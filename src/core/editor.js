@@ -1,5 +1,6 @@
 // Level editor model (2.0, L2): the tools, painting, undo/redo and the
-// level-wide edits (size, charges, spirit, title). Pure; no DOM. The
+// level-wide edits (size, charges, spirit, title, material and card's
+// scored lines: X1). Pure; no DOM. The
 // screen is ui/editor.js; the level data model is core/level.js. Design:
 // docs/08-roadmap.md "2.0 design (D0)", OPEN-QUESTIONS "Level editor
 // details".
@@ -21,7 +22,9 @@
 
 import {
   LEVEL_TILES, LEVEL_MIN, LEVEL_MAX, MAX_HEIGHT, MAX_CHARGES, plainCell, cleanTitle, footingTile, levelBoard,
+  LEVEL_MATERIALS, materialOf,
 } from './level.js';
+import { DEFAULT_MATERIAL, scoreFits, sortScores } from './materials.js';
 import { getCell } from './board.js';
 import { createCreature } from './creatures.js';
 import { syncGates } from './environment.js';
@@ -180,7 +183,9 @@ export function resizeLevel(level, w, h) {
       cells.push(col < level.w && row < level.h ? level.cells[row * level.w + col] : plainCell());
     }
   }
-  const resized = { ...level, w: nw, h: nh, cells, line: null };
+  // Scored lines that no longer fit go (an index counts from the top-left, so the rest keep their place).
+  const scores = level.scores ? level.scores.filter((k) => scoreFits(k, nw, nh)) : level.scores;
+  const resized = { ...level, w: nw, h: nh, cells, line: null, scores };
   const hadPlayer = level.cells.some((c) => c.creature === 'player');
   if (!hadPlayer || cells.some((c) => c.creature === 'player')) return resized;
   return paint(resized, (nh - 1) * nw + Math.floor(nw / 2), 'player', { cycle: false });
@@ -196,6 +201,22 @@ export function setCharges(level, n) {
 export function setSpirit(level, spirit) {
   const id = LEVEL_SPIRITS.includes(spirit) ? spirit : null;
   return id === level.spirit ? level : { ...level, spirit: id, line: null };
+}
+
+/** `level` made of `material` (a LEVEL_MATERIALS id; anything else is paper). Its scores stay for a later switch back to card. */
+export function setMaterial(level, material) {
+  const id = LEVEL_MATERIALS.includes(material) ? material : DEFAULT_MATERIAL;
+  return id === materialOf(level) ? level : { ...level, material: id, line: null };
+}
+
+/** `level` with scored line `key` turned on or off (`on`; default: toggled). */
+export function toggleScore(level, key, on = null) {
+  if (!scoreFits(key, level.w, level.h)) return level;
+  const has = (level.scores || []).includes(key);
+  const want = on == null ? !has : !!on;
+  if (want === has) return level;
+  const scores = want ? [...(level.scores || []), key] : level.scores.filter((k) => k !== key);
+  return { ...level, scores: sortScores(scores, level.w, level.h), line: null };
 }
 
 /** `level` titled `text` (core/level.js cleanTitle). Keeps the proof. */
