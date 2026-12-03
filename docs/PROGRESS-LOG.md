@@ -4,6 +4,16 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 86: F2 Second Moth template (2.8.0)
+- Template `f8-roll` (floor 8, 42 templates): two Moths come down the
+  thin outside columns to a thick exit block across a one-row void; a
+  wall in your bank would land on thick card, so take the key and roll
+  the bank over twice, the second fold pinning both. `needs: ['fold',
+  'key']`; in NO_DAMAGE, FAIR_OPENINGS and TIP_LINES (pickup, 2 pins,
+  unlock, no damage or rise). Same idea as chapter 4's finale.
+- Twist table (f8-roll) and par table re-run (only additions).
+  Decisions: OPEN-QUESTIONS "F2 details". Changelog 2.8.0.
+
 ### PR 85: C4 Campaign chapter 4 (2.7.0)
 - Chapter 4 "Paper Moths" is full: FALL AND RISE (one holed fold drops
   the Mite, lifts the Moth), DRY WINGS (soak the Mite, pin the Moth over

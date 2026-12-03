@@ -4,6 +4,19 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Chapter 5 details (X2, PR 89, 2026-12-03, Claude's choice (creative
+  lead)): settled while building it.
+  - **Four card levels, two foil:** card has more to teach (a score on
+    your side, a scored diagonal, scores that move creatures, two scores);
+    foil's one rule is taught twice, each a chapter 1-2 board players
+    know (LIFT THE FLAP, KEY KEEPER) with a new answer.
+  - **A material level must need its material:** the same board as paper
+    can't be won, or wins by a line the material refuses (an unscored
+    crease, a lift). `tests/puzzleCampaign.test.js` checks it; the
+    campaign tool prints each level's paper proof while designing.
+  - **Strictness as chapter 4:** FAR ROW's Mite can be bumped rather than
+    pinned; its par line shows the pin.
+  - **Levels only:** templates still carry no material (acts, D3).
 - Materials engine (X1) (PR 88, 2026-12-01, Claude's choice (creative
   lead)): settled while building it.
   - **A scored diagonal folds without diagonal creases unlocked:** the

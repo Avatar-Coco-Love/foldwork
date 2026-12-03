@@ -3,7 +3,7 @@ import { test } from './harness.js';
 import { CAMPAIGN } from '../src/core/puzzleCampaign.js';
 import { CHAPTER_NAMES, CHAPTER_SIZE } from '../src/core/puzzles.js';
 import { decodeLevel, checkLine, levelSetup } from '../src/core/level.js';
-import { levelStatus, PROVE_CAPS } from '../src/core/prove.js';
+import { levelStatus, PROVE_CAPS, proveLevel } from '../src/core/prove.js';
 import { createFloorState, act } from '../src/core/turn.js';
 import { findCreature } from '../src/core/board.js';
 import { cannotWin } from '../src/core/floors.js';
@@ -16,7 +16,7 @@ const read = (entry) => {
 const enemies = (level) => level.cells.filter((c) => c.creature && c.creature !== 'player').length;
 
 test('campaign: 6 per chapter (the newest may still be filling), in order, unique ids and titles', () => {
-  assert.equal(CAMPAIGN.length, 24);
+  assert.equal(CAMPAIGN.length, 30);
   assert.equal(new Set(CAMPAIGN.map((e) => e.id)).size, CAMPAIGN.length);
   const chapters = [...new Set(CAMPAIGN.map((e) => e.chapter))];
   assert.deepEqual(chapters, chapters.map((_, i) => i + 1), 'chapters 1, 2, ... in order');
@@ -56,6 +56,27 @@ test('campaign: chapter 4 is full, with ink, a tack and a key among its levels',
   assert.ok(cells.some((c) => c.tile === 'tack'), 'a tack');
   assert.ok(cells.some((c) => c.key), 'a key');
 });
+
+test('campaign: chapter 5 is full, every level card or foil, with a scored diagonal', () => {
+  const ch5 = CAMPAIGN.filter((e) => e.chapter === 5).map(read);
+  assert.equal(ch5.length, 6);
+  for (const level of ch5) assert.ok(['card', 'foil'].includes(level.material), level.title);
+  assert.ok(ch5.some((level) => level.material === 'card') && ch5.some((level) => level.material === 'foil'));
+  assert.ok(ch5.some((level) => level.scores.some((k) => /^[da]/.test(k))), 'a scored diagonal');
+  for (const level of CAMPAIGN.filter((e) => e.chapter < 5).map(read)) assert.equal(level.material, 'paper', level.title);
+});
+
+// Each material level is there for its material: the same board as paper
+// either can't be won or wins by a line the material refuses (an unscored
+// crease on card, a lift on foil).
+for (const entry of CAMPAIGN.filter((e) => e.chapter === 5)) {
+  test(`campaign ${entry.id}: the material changes the solution`, () => {
+    const level = read(entry);
+    const paper = proveLevel({ ...level, material: 'paper', scores: [], line: null });
+    if (paper.status !== 'won') return;
+    assert.equal(checkLine({ ...level, line: paper.level.line }).won, false, `paper line ${paper.level.line.join(' ')}`);
+  });
+}
 
 for (const entry of CAMPAIGN) {
   test(`campaign ${entry.id}: its line wins, ready to play, base HP and no spirit`, () => {

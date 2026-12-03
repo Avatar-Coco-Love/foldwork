@@ -223,6 +223,9 @@ working. Read this at the start of every conversation (after
   key). Replacing a level is fine: `isOpen` keeps a cleared level open.
   The newest chapter may hold fewer than six while it fills (chapter 4,
   Paper Moths, did in 2.6; full in 2.7); new levels are appended to it.
+  Material levels (chapter 5, X2): rows take `material` and `scores`;
+  the tool prints the board's paper proof, and the test wants it refused
+  by the material (or no paper win).
 - Materials (2.9, X1) → `MATERIAL_DEFS` (`core/materials.js`): an
   entry's `rules` merge into the floor's rules (`materialRules`); card
   (`scored`) adds `rules.scores`, the only creases that fold (score keys,

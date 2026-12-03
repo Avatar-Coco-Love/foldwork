@@ -16,10 +16,9 @@ first; search it, don't read it whole).
 2.x content (D1) is done with 2.6.0; D2 (PR 84) planned what follows
 (docs/08-roadmap.md "After 2.x (D2)"). Releases are `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **X2 Campaign chapter 5** "Card and Foil" (2.10.0): six levels with
-   the campaign tool (`tools/puzzle-campaign.js` rows need `material` and
-   `scores`), docs/08-roadmap.md "After 2.x (D2)".
-2. **D3 Design round: acts** (where materials enter runs).
+1. **D3 Design round: acts** (where materials enter runs; act length,
+   floors and bosses per act, the long mode beside Short Run),
+   docs/08-roadmap.md "After 2.x (D2)".
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -70,20 +69,10 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] F2 Second Moth template, floor 8 (2.8.0) (PR 86)
   - [x] H3 Health check (2.8.1) (PR 87)
   - [x] X1 Materials engine: Paper, Foil, Card; level code v3; editor (2.9.0) (PR 88)
-  - [ ] X2 Campaign chapter 5 "Card and Foil" (2.10.0)
+  - [x] X2 Campaign chapter 5 "Card and Foil" (2.10.0) (PR 89)
   - [ ] D3 Design round: acts
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 86: F2 Second Moth template (2.8.0)
-- Template `f8-roll` (floor 8, 42 templates): two Moths come down the
-  thin outside columns to a thick exit block across a one-row void; a
-  wall in your bank would land on thick card, so take the key and roll
-  the bank over twice, the second fold pinning both. `needs: ['fold',
-  'key']`; in NO_DAMAGE, FAIR_OPENINGS and TIP_LINES (pickup, 2 pins,
-  unlock, no damage or rise). Same idea as chapter 4's finale.
-- Twist table (f8-roll) and par table re-run (only additions).
-  Decisions: OPEN-QUESTIONS "F2 details". Changelog 2.8.0.
 
 ### PR 87: H3 Health check (2.8.1)
 - Tests: full suite 903 in 67 s on 4 cores (no speed work); fast 651 in
@@ -106,3 +95,15 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   scored lines, Foil and Card hint cards and How to Play lines.
 - Tests `materials.test.js` (+ fold gesture). Decisions: OPEN-QUESTIONS
   "Materials engine (X1)". Changelog 2.9.0.
+
+### PR 89: X2 Campaign chapter 5 "Card and Foil" (2.10.0)
+- Six levels, level code version 3: DOTTED LINE (card: only your bank is
+  scored), ON THE BIAS (a scored diagonal, no diagonal unlock), NO
+  TAKE-BACKS (LIFT THE FLAP on foil: roll instead of lifting), FAR ROW
+  (card: the scored bank's far row pins a Mite), NO WAY BACK (KEY KEEPER
+  on foil: drop the Lockjaw for its key), SCORED TWICE (straight and
+  diagonal scores, key and lock). 30 campaign levels.
+- `tools/puzzle-campaign.js` rows take `material` and `scores` and print
+  each material level's paper proof; a test checks the paper line is
+  refused (or paper can't win). Decisions: OPEN-QUESTIONS "Chapter 5
+  details". Changelog 2.10.0.

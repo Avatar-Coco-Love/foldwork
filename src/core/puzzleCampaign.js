@@ -26,6 +26,12 @@
 // only lifts a Moth, soaking a Mite while the Moth flies over the ink,
 // timing plain paper (not a hole) over a Moth, a tacked Mite left behind
 // while the Moth is pinned, and a finale that rolls the bank over twice.
+// Chapter 5, Card and Foil (2.10, X2; core/materials.js): folding your own
+// bank because only it is scored, a scored diagonal (no diagonal creases
+// needed), LIFT THE FLAP on foil (roll instead of lifting), a scored bank
+// whose far row pins a Mite, KEY KEEPER on foil (drop the Lockjaw, as
+// there's no folding back), and a finale with a straight and a diagonal
+// score. Level code version 3 (the material and scores).
 
 export const CAMPAIGN = Object.freeze([
   { id: 'c1-1', chapter: 1, code: 'FL-25A8-5191-2J9S-0MWB-1J40-0884-4221-10GG-0202-0N90-AB' }, // FIRST FOLD: 1f 2t
@@ -52,4 +58,10 @@ export const CAMPAIGN = Object.freeze([
   { id: 'c4-4', chapter: 4, code: 'FL-45Y4-5KSC-086S-1W0F-24E8-1G0C-0300-R060-1G0C-0300-R260-1G0C-0300-R060-1G0C-0300-R060-1108-8220-GG44-1108-8220-GG44-1108-8220-GG22-0881-100G-083M-JNB0-16M' }, // PLAIN PAPER: 1f 7t
   { id: 'c4-5', chapter: 4, code: 'FL-45Y4-5JRG-AKJ0-8GE8-6GRH-00V0-1614-0GGG-4411-0882-20GG-4411-0882-20GG-4411-0882-20GG-4411-0882-20GG-000G-08N4-N9GR-N' }, // LEFT BEHIND: 1f 5t
   { id: 'c4-6', chapter: 4, code: 'FL-45C8-6KJM-8HJ0-1M74-758H-3GGC-4340-R840-HGGC-4330-R830-0R03-0088-220G-G441-1042-0G40-8420-14GJ-6NEN-403F-8' }, // OVER AND OVER: 2f 9t
+  { id: 'c5-1', chapter: 5, code: 'FL-65C4-5GSS-6K20-WGP8-6H41-A240-0441-1088-220G-G441-1088-220G-G010-0G7A-J0TC' }, // DOTTED LINE: 1f 3t
+  { id: 'c5-2', chapter: 5, code: 'FL-65J4-5KHP-8K3H-4G28-04M1-TRG0-GG44-1102-20GG-4411-0882-20GG-4411-0882-20GG-4411-0220-GG44-0804-5EPG-EG' }, // ON THE BIAS: 1f 2t
+  { id: 'c5-3', chapter: 5, code: 'FL-65AC-6K9T-8K02-GJA1-00H9-4J20-8G0G-G110-8822-0880-GG10-0M41-1010-A1A2-601R-D0' }, // NO TAKE-BACKS: 2f 8t
+  { id: 'c5-4', chapter: 5, code: 'FL-65E4-3H81-348K-JT0N-4210-G8G2-10G8-4210-G421-0G80-8441-1088-220G-G441-1088-220G-G008-048J-N92H-R' }, // FAR ROW: 1f 4t
+  { id: 'c5-5', chapter: 5, code: 'FL-65A8-5K9T-8P06-4G20-12KG-GA42-H0GG-441G-GA42-H0GG-441J-0AC2-G0GG-40DG-GA01-1040-2880-7C78-G28T-C' }, // NO WAY BACK: 1f 7t
+  { id: 'c5-6', chapter: 5, code: 'FL-65M8-64G8-WH20-WH6P-40GJ-1MJK-H208-C110-4110-G841-1008-80GG-4411-0882-20GG-4210-G440-1104-0292-MG2D-WA90-6G' }, // SCORED TWICE: 2f 9t
 ].map(Object.freeze));
