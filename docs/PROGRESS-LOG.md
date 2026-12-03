@@ -4,6 +4,16 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 87: H3 Health check (2.8.1)
+- Tests: full suite 903 in 67 s on 4 cores (no speed work); fast 651 in
+  8 s. Solver: a start-of-floor Hint on every template variant is under
+  0.9 s (worst f7-pocket, 12012 of 40000 states). Layout audit: 1012/1012 clean on all 15 devices (run a device or a few at a time: one full run crashed the headless browser).
+- Code: dead `tableCovers` (twistCheck.js) and two unused imports gone;
+  the campaign test reads `CHAPTER_SIZE`; a stale Lucky Scrap comment.
+- Docs: 03/04/05 and OPEN-QUESTIONS caught up with 2.x (a docs-vs-code
+  audit's 24 findings); CLAUDE.md's version scheme and build-plan line.
+  Decisions: OPEN-QUESTIONS "H3 health check". Changelog 2.8.1.
+
 ### PR 86: F2 Second Moth template (2.8.0)
 - Template `f8-roll` (floor 8, 42 templates): two Moths come down the
   thin outside columns to a thick exit block across a one-row void; a

@@ -13,12 +13,14 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-2.x content (D1) is done with 2.6.0; D2 (PR 84) planned what follows
-(docs/08-roadmap.md "After 2.x (D2)"). Releases are `2.<m>.<p>`
+2.x content is done; materials shipped as level data (2.9-2.10), and D3
+(PR 90) planned acts (docs/08-roadmap.md "Acts (D3)"). Releases are `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **D3 Design round: acts** (where materials enter runs; act length,
-   floors and bosses per act, the long mode beside Short Run),
-   docs/08-roadmap.md "After 2.x (D2)".
+1. **A1 Acts engine** (2.11.0): `core/acts.js` (pure `actPlan(seed,
+   act)`), `run.act` (optional: older saves are Short Runs), save code
+   fields, the screen between acts, behind `?mode=long`. Spec:
+   docs/08-roadmap.md "Acts (D3)" (build order there).
+2. **A2 Template materials**, then A3, A4, B0/B1, 3.0.0.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -63,26 +65,23 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
     Ink, twist and par tables re-run (2.4.0) (PR 81)
   - [x] P1 Puzzle of the Day streak and the last 7 days (2.5.0) (PR 82)
   - [x] M1 Paper Moth, level code version with 4-bit creatures (2.6.0) (PR 83)
-- [ ] **After 2.x** (D2; docs/08-roadmap.md "After 2.x (D2)")
+- [x] **After 2.x** (D2; docs/08-roadmap.md "After 2.x (D2)")
   - [x] D2 Design round (PR 84)
   - [x] C4 Campaign chapter 4: c4-2 to c4-6 (2.7.0) (PR 85)
   - [x] F2 Second Moth template, floor 8 (2.8.0) (PR 86)
   - [x] H3 Health check (2.8.1) (PR 87)
   - [x] X1 Materials engine: Paper, Foil, Card; level code v3; editor (2.9.0) (PR 88)
   - [x] X2 Campaign chapter 5 "Card and Foil" (2.10.0) (PR 89)
-  - [ ] D3 Design round: acts
+  - [x] D3 Design round: acts (PR 90)
+- [ ] **Acts** (D3; docs/08-roadmap.md "Acts (D3)")
+  - [ ] A1 Acts engine (behind `?mode=long`)
+  - [ ] A2 Template materials
+  - [ ] A3 Foil act
+  - [ ] A4 Card act
+  - [ ] B0 Design round: the act 3 boss; B1 builds it
+  - [ ] 3.0.0 Long Fold
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 87: H3 Health check (2.8.1)
-- Tests: full suite 903 in 67 s on 4 cores (no speed work); fast 651 in
-  8 s. Solver: a start-of-floor Hint on every template variant is under
-  0.9 s (worst f7-pocket, 12012 of 40000 states). Layout audit: 1012/1012 clean on all 15 devices (run a device or a few at a time: one full run crashed the headless browser).
-- Code: dead `tableCovers` (twistCheck.js) and two unused imports gone;
-  the campaign test reads `CHAPTER_SIZE`; a stale Lucky Scrap comment.
-- Docs: 03/04/05 and OPEN-QUESTIONS caught up with 2.x (a docs-vs-code
-  audit's 24 findings); CLAUDE.md's version scheme and build-plan line.
-  Decisions: OPEN-QUESTIONS "H3 health check". Changelog 2.8.1.
 
 ### PR 88: X1 Materials engine (2.9.0)
 - `core/materials.js`: Paper, Foil (`noLifts`), Card (`rules.scores`:
@@ -107,3 +106,12 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   each material level's paper proof; a test checks the paper line is
   refused (or paper can't win). Decisions: OPEN-QUESTIONS "Chapter 5
   details". Changelog 2.10.0.
+
+### PR 90: D3 Design round: acts (2.10.1)
+- docs/08-roadmap.md "Acts (D3)": a Long Fold mode beside Short Run;
+  three acts (Paper, Foil, Card) of 6 floors and a boss (21 floors,
+  35-45 min); floors by tier per act; foil reuses the foil-proven
+  templates, card templates are tool-scored; the Crane for acts 1-2, a
+  new boss for act 3; 3.0.0 ships Long Fold. Build order A1-A4, B0-B1.
+- Decisions: OPEN-QUESTIONS "Acts (D3)" (the "Act length" question is
+  settled). Changelog 2.10.1.

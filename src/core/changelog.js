@@ -21,6 +21,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.10.1', date: '2026-12-03', pr: 90,
+    title: 'Planning acts',
+    notes: [
+      'No change to play. Coming next: Long Fold, a longer mode beside Short Run, with three acts on Paper, Foil and Card and a new final boss.',
+    ],
+  },
+  {
     version: '2.10.0', date: '2026-12-03', pr: 89,
     title: 'Card and Foil chapter',
     notes: [

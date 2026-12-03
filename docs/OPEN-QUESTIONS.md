@@ -29,9 +29,5 @@ Decisions the roadmap still needs; each is settled in that stage's own
 design round. The post-1.0 round (PR 64) settled the order, endless, the
 2.0 headline, editor levels, the backend, `LOGIC_VERSION` and storage
 (OPEN-QUESTIONS-RESOLVED "Post-1.0 direction" and the entries after it).
-- **Act length** (Stage 3, decided in D3 after X2): how long the long
-  mode runs and which bosses its acts get. The materials list was
-  settled in D2 (Paper, Foil, Card; OPEN-QUESTIONS-RESOLVED "After 2.x
-  direction (D2)").
 - **Fold verbs as unlocks** (Stage 4): which verbs, and whether they're
   per spirit or global.
