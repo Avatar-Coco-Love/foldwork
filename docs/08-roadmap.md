@@ -41,9 +41,11 @@ direction", Claude's choice as creative lead). PR chunks in `PROGRESS.md`.
 5. **After 2.x** (designed in D2, PR 84: "After 2.x (D2)"): finish
    chapter 4 and a second Moth floor, a health check, then Stage 3's
    materials (Paper, Foil, Card) as level data, puzzle-first.
-6. **Later, each with its own design round:** acts (Stage 3, D3), fold
-   verbs (Stage 4). **Parked:** fair competition
-   (Stage 5) and a second boss.
+6. **Acts** (Stage 3, designed in D3, PR 90: "Acts (D3)"): the Long
+   Fold mode, three acts (Paper, Foil, Card) of 6 floors and a boss,
+   with a new final boss; 3.0.0.
+7. **Later, with its own design round:** fold verbs (Stage 4).
+   **Parked:** fair competition (Stage 5).
 
 ## Stage 0 — Finish Phase 9 and ship 1.0
 Work that doesn't wait on playtest data, in order (PR chunks in
@@ -512,10 +514,65 @@ with acts; materials come first as 2.9 and on):
   OPEN-QUESTIONS "Chapter 5 details"): six levels, four card and two
   foil; each needs its material (as paper it can't be won, or wins by a
   line the material refuses).
-- **D3 Design round: acts** after X2: act length, which floors and
-  bosses each act gets (a second boss was parked in PR 64), and whether
-  the long mode is a new mode beside Short Run (it is planned to be;
-  Short Run stays the 10-15 minute run).
+- **D3 Design round: acts** after X2 (done in PR 90: "Acts (D3)" below):
+  act length, which floors and bosses each act gets, and the long mode
+  beside Short Run.
+
+## Acts (D3)
+Designed in D3 (PR 90, 2026-12-03, OPEN-QUESTIONS "Acts (D3)", Claude's
+choice as creative lead). Settles the roadmap's act-length question.
+
+**The mode.** A new mode, **Long Fold**, beside Short Run (a title row;
+Short Run, the daily seed and endless stay exactly as they are). It
+unlocks after the first Great Crane win, like endless's Keep folding.
+Spirits, relics, scraps and save codes work as in a Short Run.
+
+**Three acts, one material each, in this order:** Paper, Foil, Card.
+Paper first (the rules every player knows), Card last (it removes the
+most choices, so it reads as the hardest).
+
+**Act length: 6 floors and a boss (21 floors in all), about 35-45
+minutes.** A Short Run's 9 floors take 10-15 minutes; three full Short
+Runs back to back would be 45+ minutes and repeat the whole pool. Each
+act's offers have a rest option after floors 3 and 6 (as 4 and 7 now).
+Between acts: +2 HP (not a full heal) and a relic offer.
+
+**Floors.** Act k, floor j draws a template of tier
+`min(8, j + 2(k - 1))` (act 1: F1-F6; acts 2 and 3: F3-F8), never one
+used earlier in the run where another is left, from the act's own
+stream (`act-<k>`), as endless picks loops. A template carries
+`material` and, for card, `scores` (absent: paper):
+- **Paper act:** today's templates.
+- **Foil act:** today's templates already proven on foil (the twist
+  table's Foil column: 38 of 42 win without lifts), plus new foil
+  templates where foil changes the answer (chapter 5's bar: as paper they
+  win by a lift). A template the act uses is proven with foil rules
+  (needs, fair opening, tip line).
+- **Card act:** card versions of today's templates: `scores` chosen by a
+  tool (`tools/score-template.js`) from the template's proven lines (the
+  creases a solution uses, plus decoys), then proven like any template.
+  Template flips map scores (flipH: v i → w-i, d ↔ a; flipV: h i → h-i,
+  d ↔ a).
+
+**Bosses.** Act 1: the Great Crane, as today. Act 2: the Great Crane in
+new foil arenas (no current arena wins without lifts; the Crane's own
+folds obey foil too). Act 3: **a new boss** (the parked second boss),
+designed in its own round (B0). Long Fold ships only with it.
+
+**Build order (PR chunks in PROGRESS.md):**
+1. **A1 Acts engine:** `core/acts.js` (pure: `actPlan(seed, act)`,
+   floors and bosses per act), `run.act` (optional: older saves are Short
+   Runs), save code fields, the act screen between acts; behind a dev
+   param (`?mode=long`) until 3.0.0.
+2. **A2 Template materials:** `material` / `scores` on `FLOOR_TEMPLATES`,
+   flips map scores, `checkFloor` / NEEDS / FAIR_OPENINGS / TIP_LINES
+   and the twist and par tables read the material.
+3. **A3 Foil act:** foil Crane arenas, new foil templates.
+4. **A4 Card act:** the score tool and card templates.
+5. **B0 Design round: the act 3 boss**, then **B1** builds it.
+6. **3.0.0 Long Fold:** the title row, unlock, stats (best act reached),
+   telemetry (`run.start` / `run.end` carry the mode; dv bump; Privacy
+   page), How to Play lines.
 
 ## Stage 3 — Materials and acts
 A run becomes three acts, each on a material that changes the fold

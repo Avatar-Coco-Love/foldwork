@@ -4,6 +4,24 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Acts (D3, PR 90, 2026-12-03, Claude's choice (creative lead)): settles
+  the roadmap's "Act length" question. Spec: docs/08-roadmap.md "Acts (D3)".
+  - **A new mode, Long Fold, beside Short Run:** the 10-15 minute run is
+    the game's core and the daily seed's; acts don't change it.
+  - **6 floors and a boss per act, 21 floors:** about 35-45 minutes.
+    Three 9-floor acts would be 27 floors and use up the pool; 4-floor
+    acts leave no room for a ramp. Act 1 draws F1-F6, acts 2-3 F3-F8.
+  - **Paper, Foil, Card in that order:** card removes the most choices.
+  - **Foil reuses proven templates:** the twist table already shows 38 of
+    42 win on foil; new foil templates add the ones where foil matters.
+  - **Card templates are tool-scored:** scores come from proven lines
+    plus decoys, then proven; flips map score keys.
+  - **Between acts +2 HP, not a full heal:** HP stays a run-long
+    resource, as rests are.
+  - **Bosses:** the Crane for acts 1-2 (foil arenas for act 2), a new
+    boss for act 3; Long Fold ships as 3.0.0 only with it (the second
+    boss, parked since PR 64, is unparked here).
+  - **Endless stays Short Run's:** Long Fold ends at its act 3 boss.
 - Chapter 5 details (X2, PR 89, 2026-12-03, Claude's choice (creative
   lead)): settled while building it.
   - **Four card levels, two foil:** card has more to teach (a score on
