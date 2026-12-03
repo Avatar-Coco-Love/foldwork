@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.10.0', date: '2026-12-03', pr: 89,
+    title: 'Card and Foil chapter',
+    notes: [
+      'A new Puzzles chapter, Card and Foil: six levels on the new materials, from Dotted Line to Scored Twice.',
+      'Card folds only on its dashed lines, so you may have to fold your own side, or use a scored diagonal. Foil won\'t lift back, so two old puzzles come back with new answers.',
+    ],
+  },
+  {
     version: '2.9.0', date: '2026-12-01', pr: 88,
     title: 'Foil and Card',
     notes: [

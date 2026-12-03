@@ -113,8 +113,8 @@ test('level codes v3: foil and card round-trip; paper keeps its older code', () 
     assert.deepEqual(back.level.scores, sortScores(lv.scores, lv.w, lv.h));
     assert.equal(encodeLevel(lv, { version: 2 }), null, 'a version 2 code has no material');
   }
-  // Every campaign level still decodes as paper.
-  for (const e of CAMPAIGN) assert.equal(decodeLevel(e.code).level.material, 'paper', e.id);
+  // Every campaign level before chapter 5 (Card and Foil) still decodes as paper.
+  for (const e of CAMPAIGN.filter((x) => x.chapter < 5)) assert.equal(decodeLevel(e.code).level.material, 'paper', e.id);
 });
 
 test('prove: a card level is proven with its scores, and the line survives the code', () => {

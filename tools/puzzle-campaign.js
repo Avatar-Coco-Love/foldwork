@@ -1,4 +1,4 @@
-// Builds the Puzzle-mode campaign (2.0, L4; chapter 3 in 2.3, chapter 4 from 2.6): the hand-made levels as
+// Builds the Puzzle-mode campaign (2.0, L4; chapter 3 in 2.3, chapter 4 from 2.6, chapter 5 in 2.10): the hand-made levels as
 // core/level.js levels, each proven by the editor's solver (PROVE_CAPS),
 // printed as level codes with their par. Paste the output into
 // src/core/puzzleCampaign.js. Design notes per level are below; the
@@ -13,6 +13,8 @@
 // `heights` gives each cell's paper thickness (1-3; omitted: all 1).
 // `on` gives the tile under a creature or key (`_`: floor), e.g. a Mite
 // standing on a tack.
+// `material` ('foil', 'card'; absent: paper) and, for card, `scores`: the
+// scored lines as score keys (core/materials.js: 'h2', 'v3', 'd5').
 // A 3-high cell can't take a landing or move onto anything: it pins a
 // piece of the puzzle in place (docs/02 "Max stack height").
 
@@ -30,7 +32,7 @@ const CREATURES = {
 };
 
 /** A level from map rows (spaces ignored) and optional height rows. */
-export function buildLevel({ rows, heights = null, on = null, charges, title }) {
+export function buildLevel({ rows, heights = null, on = null, charges, title, material = null, scores = null }) {
   const grid = rows.map((r) => r.replace(/\s/g, ''));
   const tall = heights && heights.map((r) => r.replace(/\s/g, ''));
   const under = on && on.map((r) => r.replace(/\s/g, ''));
@@ -49,7 +51,10 @@ export function buildLevel({ rows, heights = null, on = null, charges, title }) 
       });
     }
   }
-  return { ...level, charges, title };
+  const out = { ...level, charges, title };
+  if (material) out.material = material;
+  if (scores) out.scores = [...scores];
+  return out;
 }
 
 // Each level: one idea. `idea` is for this file only (the game shows the
@@ -199,9 +204,46 @@ export const CAMPAIGN_SOURCE = [
     rows: ['# # E # M', '# # L # .', '. . . . .', 'o o o o o', '. # . k .', '. . . # @'],
     heights: ['3 3 3 3 1', '3 3 3 3 1', '3 3 1 3 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
   },
+  // Chapter 5: Card and Foil (2.10, X2). Card folds only on its dashed
+  // scored lines; foil won't lift a flap back.
+  {
+    id: 'c5-1', chapter: 5, title: 'DOTTED LINE', charges: 1, material: 'card', scores: ['h4'],
+    idea: 'Card folds only on its scored line, and that is on your side: fold your bank up instead of theirs down.',
+    rows: ['. . E . .', '. . . . .', 'o o o o o', 'o o o o o', '. . . . .', '. . @ . .'],
+  },
+  {
+    id: 'c5-2', chapter: 5, title: 'ON THE BIAS', charges: 1, material: 'card', scores: ['a5'],
+    idea: 'A scored diagonal folds without diagonal creases: your corner rides over to the exit\'s.',
+    rows: ['E . . o o o', '. . o o o o', 'o o o o o o', 'o o o o . .', 'o o o . . @'],
+  },
+  {
+    id: 'c5-3', chapter: 5, title: 'NO TAKE-BACKS', charges: 3, material: 'foil',
+    idea: 'LIFT THE FLAP on foil: no lifting back. One fold drops your hole on the bridge; roll your column over twice so it ends up in the void.',
+    rows: ['. . o . E', '. . o . .', 'o o o . o', '. . o . .', '@ . o o .'],
+  },
+  {
+    id: 'c5-4', chapter: 5, title: 'FAR ROW', charges: 1, material: 'card', scores: ['h4'],
+    idea: 'Only your bank is scored: fold it up and its far row lands on the Mite\'s row, wherever the Mite stands.',
+    rows: ['# # E # #', '# # . # #', 'm . . . .', 'o o o o o', 'o o o o o', '. . . . .', '. . . . @'],
+  },
+  {
+    id: 'c5-5', chapter: 5, title: 'NO WAY BACK', charges: 2, material: 'foil',
+    idea: 'KEY KEEPER on foil: you can\'t fold back home, so drop the Lockjaw down the void instead; its key lands on the nearest floor.',
+    rows: ['# # # o o', '# # # o o', 'E L . o J', '# . . o .', '@ . . o .'],
+    heights: ['3 2 2 1 1', '3 2 2 1 1', '3 2 2 1 1', '3 2 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c5-6', chapter: 5, title: 'SCORED TWICE', charges: 2, material: 'card', scores: ['h2', 'h4', 'a8'],
+    idea: 'Fold their bank down on its score, fetch the key, then fold your corner over on the diagonal score: it bridges the void to the lock.',
+    rows: ['E L . o . k', '# # . o . .', '. . . o . .', 'o o o o o o', '# # . o . .', '. . . o . @'],
+  },
 ];
 
-/** Prove one source entry: { id, status, code, par, line, noFolds }. */
+/**
+ * Prove one source entry: { id, status, code, par, line, noFolds, paper }.
+ * `paper` (foil and card levels only) is the same board proven as paper:
+ * its par and line, so a material level can show the material matters.
+ */
 export function proveEntry(entry) {
   const level = buildLevel(entry);
   const proof = proveLevel(level);
@@ -214,7 +256,14 @@ export function proveEntry(entry) {
     par: proof.par,
     line: proof.level.line.join(' '),
     noFolds: flat.solvable ? 'WINS' : flat.capped ? 'capped' : 'no',
+    paper: entry.material ? paperProof(level) : null,
   };
+}
+
+function paperProof(level) {
+  const proof = proveLevel({ ...level, material: 'paper', scores: [] });
+  if (proof.status !== 'won') return proof.status;
+  return `${proof.par.folds}f ${proof.par.turns}t, ${proof.level.line.join(' ')}`;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -227,7 +276,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       process.exitCode = 1;
       continue;
     }
-    console.log(`${entry.id} ${entry.title}: par ${r.par.folds} folds, ${r.par.turns} turns; line ${r.line}; without folds: ${r.noFolds}`);
+    console.log(`${entry.id} ${entry.title}: par ${r.par.folds} folds, ${r.par.turns} turns; line ${r.line}; without folds: ${r.noFolds}${r.paper ? `; as paper: ${r.paper}` : ''}`);
     out.push(`  { id: '${entry.id}', chapter: ${entry.chapter}, code: '${r.code}' }, // ${entry.title}: ${r.par.folds}f ${r.par.turns}t`);
   }
   console.log(`\n${out.join('\n')}`);

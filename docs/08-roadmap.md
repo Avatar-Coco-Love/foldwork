@@ -508,7 +508,10 @@ with acts; materials come first as 2.9 and on):
   scores; older codes keep reading, `codeVersionFor` keeps paper levels
   on their code), editor tools (material picker, score a crease), the
   solver and hint search only try legal creases, How to Play lines.
-- **X2 Campaign chapter 5 "Card and Foil"** (2.10.0): six levels.
+- **X2 Campaign chapter 5 "Card and Foil"** (2.10.0; built in PR 89,
+  OPEN-QUESTIONS "Chapter 5 details"): six levels, four card and two
+  foil; each needs its material (as paper it can't be won, or wins by a
+  line the material refuses).
 - **D3 Design round: acts** after X2: act length, which floors and
   bosses each act gets (a second boss was parked in PR 64), and whether
   the long mode is a new mode beside Short Run (it is planned to be;
