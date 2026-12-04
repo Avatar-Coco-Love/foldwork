@@ -12,7 +12,7 @@
 // spirit added: re-run the tool).
 
 import { createRng, pick } from './rng.js';
-import { FLOOR_TEMPLATES, allVariants, buildFloor, templateById } from './floors.js';
+import { FLOOR_TEMPLATES, allVariants, buildFloor, templateById, floorMaterial } from './floors.js';
 import { levelFromBuilt } from './level.js';
 import { variantKey } from './twistCheck.js';
 import { PAR_TABLE } from './parTable.js';
@@ -28,11 +28,12 @@ export function potdTemplates(templates = FLOOR_TEMPLATES) {
 
 /**
  * The level for one template variant with `spirit`, or null when a level
- * can't hold it. Its title is empty: the screens name it by date.
+ * can't hold it. Its title is empty: the screens name it by date. A
+ * template's material (A2) comes along: the level is made of it too.
  */
 export function variantLevel(template, variant, spirit) {
   const level = levelFromBuilt(buildFloor(template, variant));
-  return level ? { ...level, spirit } : null;
+  return level ? { ...level, spirit, ...floorMaterial(template, variant) } : null;
 }
 
 /** Every pool entry, in table order: [{ templateId, key, spirit, par }]. */

@@ -15,10 +15,13 @@
 // codes need nothing more than `act`. Behind the dev param ?mode=long
 // until 3.0.0 (OPEN-QUESTIONS "Acts engine (A1)").
 //
-// Materials: the plan records each act's material; templates don't carry
-// one yet (A2), so every act plays paper rules for now.
+// Materials (A2): an act draws the templates made of its material
+// (core/floors.js `material`; their rules come with the floor). A tier
+// with none of them falls back to its paper templates, played as paper:
+// the plan lists those floors in `paper`. Until the foil (A3) and card
+// (A4) templates exist, acts 2 and 3 are all fallback.
 
-import { FLOOR_TEMPLATES, templatesFor, templateById, generateFloor } from './floors.js';
+import { FLOOR_TEMPLATES, templatesFor, templateById, templateMaterial, generateFloor } from './floors.js';
 import { createRng, fork, pickWeighted } from './rng.js';
 
 /** The acts, in order: their material (core/materials.js id) and name. */
@@ -84,12 +87,26 @@ export function clearedBefore(act, floor) {
 }
 
 /**
+ * The templates act `act`'s floor of tier `tier` draws from: those made of
+ * the act's material, else (none yet: A3, A4) the tier's paper ones.
+ * { options, fallback } (fallback: true when paper stands in).
+ */
+export function actOptions(act, tier, templates = FLOOR_TEMPLATES) {
+  const { material } = actDef(act);
+  const own = templatesFor(tier, templates, material);
+  if (own.length || material === 'paper') return { options: own, fallback: false };
+  return { options: templatesFor(tier, templates), fallback: true };
+}
+
+/**
  * The plan of act `act` (1..ACT_COUNT): { act, material, floors: { 1: id,
- * ..., ACT_LENGTH: id } }, the last being a boss arena. Act k floor j draws
- * a template of tier actTier(k, j), weight 1, from the run seed's own
- * stream for the act (`act-<k>`), never one used earlier in the run (this
- * act or an earlier one) where another of its tier is left; the boss is a
- * Crane arena by its weight, likewise fresh where one is left.
+ * ..., ACT_LENGTH: id }, paper: [j, ...] }, the last floor being a boss
+ * arena. Act k floor j draws a template of tier actTier(k, j) made of the
+ * act's material (actOptions; `paper` lists the floors where paper stood
+ * in), weight 1, from the run seed's own stream for the act (`act-<k>`),
+ * never one used earlier in the run (this act or an earlier one) where
+ * another is left; the boss is a Crane arena by its weight, likewise
+ * fresh where one is left.
  */
 export function actPlan(seed, act, templates = FLOOR_TEMPLATES) {
   if (!actDef(act)) throw new Error(`Not an act: ${act}`);
@@ -98,16 +115,18 @@ export function actPlan(seed, act, templates = FLOOR_TEMPLATES) {
   for (let k = 1; k <= act; k++) {
     const rng = fork(createRng(seed), `act-${k}`);
     const floors = {};
+    const paper = [];
     for (let j = 1; j <= ACT_LENGTH; j++) {
-      const options = templatesFor(actTier(k, j), templates);
+      const { options, fallback } = actOptions(k, actTier(k, j), templates);
       if (!options.length) throw new Error(`No templates for act ${k} floor ${j}`);
+      if (fallback) paper.push(j);
       const fresh = options.filter((t) => !used.has(t.id));
       const weight = j === ACT_LENGTH ? (t) => t.weight ?? 1 : () => 1;
       const pick = pickWeighted(rng, fresh.length ? fresh : options, weight);
       used.add(pick.id);
       floors[j] = pick.id;
     }
-    plan = { act: k, material: actDef(k).material, floors };
+    plan = { act: k, material: actDef(k).material, floors, paper };
   }
   return plan;
 }
@@ -115,8 +134,9 @@ export function actPlan(seed, act, templates = FLOOR_TEMPLATES) {
 /**
  * The seeded floor `floor` (1..ACT_LENGTH) of act `act`: generateFloor's
  * { setup, info }, built from the planned template on its own stream
- * (`act-<k>-floor-<j>`); info gains `act` and `material` (the act's, not
- * yet applied: A2).
+ * (`act-<k>-floor-<j>`); info gains `act` and `material`: what the floor
+ * is made of (the template's, so 'paper' where the plan fell back), whose
+ * rules the setup already carries (core/floors.js buildFloor).
  */
 export function actFloor(floor, seed, act, opts = {}) {
   const plan = actPlan(seed, act, opts.templates);
@@ -124,7 +144,7 @@ export function actFloor(floor, seed, act, opts = {}) {
   if (!id) throw new Error(`No floor ${floor} in an act`);
   const template = (opts.templates || FLOOR_TEMPLATES).find((t) => t.id === id) || templateById(id);
   const out = generateFloor(floor, seed, { ...opts, template, stream: `act-${act}-floor-${floor}` });
-  return { setup: out.setup, info: { ...out.info, act, material: plan.material } };
+  return { setup: out.setup, info: { ...out.info, act, material: templateMaterial(template) } };
 }
 
 /** The seed stream of the relic offer after clearing `floor` of act `act`. */

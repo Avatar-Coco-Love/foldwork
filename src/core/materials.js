@@ -12,7 +12,9 @@
 //          the paper saying where it bends.
 //
 // A level or template carries `material` (absent: paper) and, for card,
-// `scores`. materialRules() turns them into createFloorState() rules.
+// `scores`. materialRules() turns them into createFloorState() rules. A
+// template's scores are written for its rows as drawn; a variant's map
+// transform maps them (transformScores, A2).
 // New materials are appended to MATERIAL_DEFS and to LEVEL_MATERIALS
 // (core/level.js, the code order).
 
@@ -91,4 +93,36 @@ export function scoreAllows(rules, fold) {
 /** Whether a scored line lets this diagonal fold without rules.diagonal. */
 export function scoredDiagonal(rules, fold) {
   return !!(rules && rules.scores) && rules.scores.includes(scoreKey(fold));
+}
+
+/**
+ * Where score `key` lands when a w x h board is mirrored by a map
+ * transform (core/maps.js MAP_TRANSFORMS): flipH sends v i to v (w-i) and
+ * swaps the diagonals (d i <-> a (w+h-2-i)); flipV sends h i to h (h-i)
+ * and swaps them in place (d i <-> a i); rot180 is both. Null for a key
+ * that isn't a score.
+ */
+export function transformScore(key, transform, w, h) {
+  const s = parseScore(key);
+  if (!s) return null;
+  const { axis, index } = s;
+  const flipH = transform === 'flipH' || transform === 'rot180';
+  const flipV = transform === 'flipV' || transform === 'rot180';
+  if (!flipH && !flipV && transform !== 'id') throw new Error(`Unknown map transform: ${transform}`);
+  const turn = w + h - 2; // d i and a (turn - i) are mirror images across the middle column
+  let out = { axis, index };
+  if (flipV) {
+    if (out.axis === 'h') out = { axis: 'h', index: h - out.index };
+    else if (out.axis === 'd' || out.axis === 'a') out = { axis: out.axis === 'd' ? 'a' : 'd', index: out.index };
+  }
+  if (flipH) {
+    if (out.axis === 'v') out = { axis: 'v', index: w - out.index };
+    else if (out.axis === 'd' || out.axis === 'a') out = { axis: out.axis === 'd' ? 'a' : 'd', index: turn - out.index };
+  }
+  return `${out.axis}${out.index}`;
+}
+
+/** A score list under a map transform, sorted (sortScores). */
+export function transformScores(scores, transform, w, h) {
+  return sortScores((scores || []).map((k) => transformScore(k, transform, w, h)), w, h);
 }

@@ -163,6 +163,19 @@ working. Read this at the start of every conversation (after
   (`actScreen`, screens.js) comes after the between-acts offer. Code that
   shows or counts floors for a whole run reads `runFloors(run)`. Behind
   `?mode=long` until 3.0.0.
+- Template materials (A2) → a `FLOOR_TEMPLATES` entry's `material` /
+  `scores` (scores as the rows are drawn; `floorMaterial(template,
+  variant)` maps them by the transform: `transformScores`,
+  core/materials.js). `buildFloor` adds the material's `rules`, so every
+  proof (checkFloor, NEEDS, FAIR_OPENINGS, TIP_LINES, twist and par
+  tables) plays by it; paper floors keep no `rules`. `floorSetupFor`
+  keeps setup rules over relics. `templatesFor(tier, templates,
+  material)` defaults to paper (Short Run, endless, act 1); an act draws
+  its material via `actOptions` and falls back to paper per tier (plan
+  `paper` lists those floors). A foil or card template is its own entry
+  with its own id (a foil copy of a paper layout too); per-tier tests
+  that call `templatesFor(n)` see paper only, so material ones are proven
+  by the per-template loops.
 
 ## Codes, levels and puzzles (2.0)
 
@@ -249,8 +262,8 @@ working. Read this at the start of every conversation (after
   `scene.scores` (dashed score marks). Levels carry `material` and
   `scores` (absent: paper, none; level code version 3, `LEVEL_MATERIALS`
   2 bits, append only); a new material is a def, a `LEVEL_MATERIALS`
-  entry, and a `MATERIAL_HINTS` hint. Templates don't carry one yet
-  (acts, D3).
+  entry, and a `MATERIAL_HINTS` hint. Templates carry one too (A2, see
+  "Acts").
 - Tile hints → `TILE_HINTS` (`core/hints.js`): a level (any source) shows
   the hint for each listed tile on its board (`boardHints`). A new tile
   with a How to Play card goes there too.

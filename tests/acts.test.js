@@ -84,7 +84,8 @@ test('acts: actFloor builds the planned template on its own stream', () => {
   const plan = actPlan('777', 2);
   const out = actFloor(3, '777', 2);
   assert.equal(out.info.templateId, plan.floors[3]);
-  assert.deepEqual([out.info.floor, out.info.act, out.info.material], [3, 2, 'foil']);
+  // No foil templates yet (A3): act 2 falls back to paper (templateMaterials.test.js).
+  assert.deepEqual([out.info.floor, out.info.act, out.info.material], [3, 2, 'paper']);
   assert.deepEqual(out, actFloor(3, '777', 2), 'pure');
   const own = generateFloor(3, '777', { template: templateById(plan.floors[3]), stream: 'act-2-floor-3' });
   assert.deepEqual(out.setup, own.setup);
