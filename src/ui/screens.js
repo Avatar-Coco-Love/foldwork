@@ -815,12 +815,16 @@ export const actScreen = {
       ctx.router.go('floor', { floor: next.floor });
     };
     // A2: an act's floors are made of its material where templates of it
-    // exist (core/acts.js actPlan `paper` lists the stand-ins); the foil
-    // (A3) and card (A4) templates come later.
+    // exist (core/acts.js actPlan `paper` lists the stand-ins): act 2 is
+    // all foil (A3); act 3's floors are card (A4), its boss arena still
+    // paper until its own boss (B1).
     const { paper } = actPlan(run.seed, act);
+    const stillPaper = !paper.length ? ''
+      : paper.length === 1 && paper[0] === ACT_LENGTH ? ' The boss arena is still plain paper.'
+        : ' A few floors are still plain paper.';
     const material = def.material === 'paper' ? 'Plain paper, the rules you know.'
       : paper.length >= ACT_LENGTH ? `${def.name} rules come in a later update: for now this act folds like paper.`
-        : `${materialDef(def.material).short}${paper.length ? ' A few floors are still plain paper.' : ''}`;
+        : `${materialDef(def.material).short}${stillPaper}`;
     root.append(el('div', { class: 'menu loop-gate' },
       el('h2', { class: 'outcome-title', text: `Act ${act} of ${ACT_COUNT}: ${def.name}` }),
       el('p', { class: 'subtitle', text: `${ACT_FLOORS} floors and a boss on floor ${ACT_LENGTH}. ${material}` }),

@@ -574,7 +574,10 @@ designed in its own round (B0). Long Fold ships only with it.
    Crane's folds bound by foil, foil arenas from f9-crane and f9-roost
    (both win without lifts after all: the twist table's search had hit
    its cap). New foil-only layouts moved to A3b, before or after A4.
-4. **A4 Card act:** the score tool and card templates.
+4. **A4 Card act** (done in PR 94, 2.14.0; OPEN-QUESTIONS "Card act
+   (A4)"): `tools/score-template.js` and 18 card copies of F5-F8 layouts
+   (act 3 draws F5-F8: `actTier`; every tier has card floors); the boss
+   stays a paper Crane arena until B1.
 5. **B0 Design round: the act 3 boss**, then **B1** builds it.
 6. **3.0.0 Long Fold:** the title row, unlock, stats (best act reached),
    telemetry (`run.start` / `run.end` carry the mode; dv bump; Privacy

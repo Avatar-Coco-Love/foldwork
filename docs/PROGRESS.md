@@ -14,22 +14,19 @@ first; search it, don't read it whole).
 
 ## Next up
 2.x content is done; materials shipped as level data (2.9-2.10), D3
-(PR 90) planned acts, A1 (PR 91) built their engine, A2 (PR 92) template materials and A3 (PR 93) the Foil act (docs/08-roadmap.md "Acts (D3)"). Releases are `2.<m>.<p>`
-(header of `src/core/changelog.js`).
-1. **A4 Card act** (2.14.0): `tools/score-template.js` picks `scores`
-   for a template from its proven lines (the creases a solution uses,
-   plus decoys); card copies of today's templates as their own entries
-   (`<id>-card`, `layout`, `material: 'card'`, `scores`), as A3's foil
-   copies (`foilCopy` in core/floors.js), proven by the same per-template
-   tests (fair opening and tip line included: `COPIES` in
-   tests/floors.test.js); act 3 tiers F5-F8. The act 3 boss stays a paper
-   Crane arena until B1. Spec: docs/08-roadmap.md "Acts (D3)";
-   conventions "Acts". Try it: `?mode=long&screen=act&act=3`.
-2. **A3b Foil-only templates** (left from A3): new foil layouts where foil
-   changes the answer (chapter 5's bar). A3's attempts (scaled-up NO
-   TAKE-BACKS, single-cell edits of f5-sink) either failed or were won by
-   a plain one-fold bridge; see OPEN-QUESTIONS "Foil act (A3)".
-3. Then B0/B1, 3.0.0.
+(PR 90) planned acts, A1 (PR 91) built their engine, A2 (PR 92) template
+materials, A3 (PR 93) the Foil act and A4 (PR 94) the Card act
+(docs/08-roadmap.md "Acts (D3)"). Releases are `2.<m>.<p>` (header of
+`src/core/changelog.js`). Try acts: `?mode=long&screen=act&act=3`.
+1. **B0 Design round: the act 3 boss** (a docs PR, 2.14.1): design the
+   parked second boss for act 3 (card), in docs/08-roadmap.md under
+   "Acts (D3)": its rules on card (it must obey `rules.scores`, as the
+   Crane obeys foil's `noLifts`), arenas, stored lines, hints, telemetry
+   and stats (A1 counts act bosses as Crane wins until then), and B1's
+   PR chunks. Today act 3's boss is a paper Crane arena (OPEN-QUESTIONS
+   "Card act (A4)").
+2. **B1** builds it; then **A3b Foil-only templates** (foil changes the
+   answer; A3's attempts: OPEN-QUESTIONS "Foil act (A3)"), then 3.0.0.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -87,24 +84,11 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] A2 Template materials (2.12.0) (PR 92)
   - [x] A3 Foil act (2.13.0) (PR 93)
   - [ ] A3b Foil-only templates (foil changes the answer)
-  - [ ] A4 Card act
+  - [x] A4 Card act (2.14.0) (PR 94)
   - [ ] B0 Design round: the act 3 boss; B1 builds it
   - [ ] 3.0.0 Long Fold
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 91: A1 Acts engine (2.11.0)
-- `core/acts.js` (pure): `actPlan(seed, act)` (act k floor j draws tier
-  min(8, j + 2(k-1)), stream `act-<k>`, no template twice in the run
-  while its tier has another; the boss a Crane arena, fresh too),
-  `actFloor`, `nextAct`, `beginAct`, `atActGate`, `runFloors`.
-- `run.act = { act, gate? }` (absent: Short Run); floors count within
-  the act (7, boss last); rest after act floors 3 and 6; a boss win
-  heals +2 and offers a relic, then the act screen (`actScreen`). Save
-  code version 8 (act bit). Scraps, summary and stats count act bosses
-  and 21 floors. All behind `?mode=long`; acts 2-3 play paper for now.
-- Tests `acts.test.js`. Decisions: OPEN-QUESTIONS "Acts engine (A1)".
-  Changelog 2.11.0.
 
 ### PR 92: A2 Template materials (2.12.0)
 - `FLOOR_TEMPLATES` entries take `material` / `scores`; `buildFloor`
@@ -134,3 +118,16 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - A copy counts as its layout (Layouts found) and stays out of the
   Puzzle of the Day (par table unchanged); twist table re-run for the
   foil ids. Decisions: OPEN-QUESTIONS "Foil act (A3)". Changelog 2.13.0.
+
+### PR 94: A4 Card act (2.14.0)
+- Act 3 is card: 18 card copies (`<id>-card`, `CARD_COPIES` paper id →
+  scores, `materialCopy` in core/floors.js) of the F5-F8 layouts with a
+  fair opening and a tip line (act 3 draws F5-F8: `actTier`), each proven
+  under card (needs, no-damage, fair opening, tip line). f5-sink and
+  f7-garden are in (card allows lifts on scored lines).
+- `tools/score-template.js` (`pickScores`): the tip line's creases, any a
+  variant's 1 HP line needs, and up to two decoys that shorten no
+  variant's line. Tests `scoreTemplate.test.js`.
+- Act 3's boss stays a paper Crane arena (the Crane ignores scores) until
+  B1; the act screen says so. Twist table re-run for the card ids.
+  Decisions: OPEN-QUESTIONS "Card act (A4)". Changelog 2.14.0.

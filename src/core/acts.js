@@ -19,8 +19,9 @@
 // (core/floors.js `material`; their rules come with the floor). A tier
 // with none of them falls back to its paper templates, played as paper:
 // the plan lists those floors in `paper`. Act 2 has foil templates on
-// every tier it draws, its boss arenas included (A3); act 3 is all
-// fallback until the card templates (A4).
+// every tier it draws, its boss arenas included (A3); act 3 has card
+// templates on every tier it draws (F5-F8, A4), and its boss is a paper
+// Crane arena until the act 3 boss (B1).
 
 import { FLOOR_TEMPLATES, templatesFor, templateById, templateMaterial, generateFloor } from './floors.js';
 import { createRng, fork, pickWeighted } from './rng.js';
@@ -89,7 +90,7 @@ export function clearedBefore(act, floor) {
 
 /**
  * The templates act `act`'s floor of tier `tier` draws from: those made of
- * the act's material, else (none yet: A3, A4) the tier's paper ones.
+ * the act's material, else (act 3's boss until B1) the tier's paper ones.
  * { options, fallback } (fallback: true when paper stands in).
  */
 export function actOptions(act, tier, templates = FLOOR_TEMPLATES) {

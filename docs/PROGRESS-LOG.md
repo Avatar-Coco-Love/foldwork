@@ -4,6 +4,19 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 91: A1 Acts engine (2.11.0)
+- `core/acts.js` (pure): `actPlan(seed, act)` (act k floor j draws tier
+  min(8, j + 2(k-1)), stream `act-<k>`, no template twice in the run
+  while its tier has another; the boss a Crane arena, fresh too),
+  `actFloor`, `nextAct`, `beginAct`, `atActGate`, `runFloors`.
+- `run.act = { act, gate? }` (absent: Short Run); floors count within
+  the act (7, boss last); rest after act floors 3 and 6; a boss win
+  heals +2 and offers a relic, then the act screen (`actScreen`). Save
+  code version 8 (act bit). Scraps, summary and stats count act bosses
+  and 21 floors. All behind `?mode=long`; acts 2-3 play paper for now.
+- Tests `acts.test.js`. Decisions: OPEN-QUESTIONS "Acts engine (A1)".
+  Changelog 2.11.0.
+
 ### PR 90: D3 Design round: acts (2.10.1)
 - docs/08-roadmap.md "Acts (D3)": a Long Fold mode beside Short Run;
   three acts (Paper, Foil, Card) of 6 floors and a boss (21 floors,

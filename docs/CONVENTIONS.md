@@ -188,6 +188,15 @@ working. Read this at the start of every conversation (after
   Crane: the enemy ctx's `noLifts` (turn.js `runEnemies`) reaches
   `chooseCrease`, and `bossFold` fizzles a lift; crease marks drop ↺
   tags under `rules.noLifts` (`buildCreaseMarks(board, folds, rules)`).
+- Card act (A4) → card copies are `CARD_COPIES` (core/floors.js: paper id
+  → `scores`, built by `materialCopy(id, 'card', { scores })`), the same
+  seams as foil copies (`layout`, `COPIES` in tests/floors.test.js; a copy
+  of a layout older than TIP_LINES lists its tip line there by hand).
+  Scores come from `node tools/score-template.js <id> "<tip line>"`
+  (`pickScores`: the tip line's creases, what every variant's 1 HP line
+  needs, decoys that shorten nothing); re-run it when a copied layout
+  changes. Act 3 draws tiers F5-F8; its boss stays a paper arena (the
+  Crane ignores `rules.scores`) until B1.
 
 ## Codes, levels and puzzles (2.0)
 

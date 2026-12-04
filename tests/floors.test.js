@@ -75,8 +75,8 @@ const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-ga
   'f7-moat',
   // 2.8 (F2)
   'f8-roll']);
-// A3: a foil copy is held to everything its paper layout is (no-damage
-// line, fair opening, tip line), proven again under foil rules.
+// A3, A4: a foil or card copy is held to everything its paper layout is
+// (no-damage line, fair opening, tip line), proven again under its rules.
 const COPIES = FLOOR_TEMPLATES.filter((t) => t.layout);
 for (const t of COPIES) if (NO_DAMAGE.has(t.layout)) NO_DAMAGE.add(t.id);
 
@@ -430,7 +430,7 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f9-crane', 'f9-rift', 'f9-screen', 'f9-roost',
   'f5-blot', 'f6-tacked', 'f7-inkwell', 'f8-raft',
   'f7-moat', 'f8-roll'];
-// A3: foil copies, of every layout (a copy is a new template, so the 9h
+// A3, A4: foil and card copies, of every layout (a copy is a new template, so the 9h
 // rule holds it to a fair opening even where its paper one predates it).
 FAIR_OPENINGS.push(...COPIES.map((t) => t.id));
 const FAIR_TURNS = 3;
@@ -539,8 +539,9 @@ const TIP_LINES = [
   { id: 'f8-roll', line: 'u l l l d fh6a fh5a u u u u', events: ['pickup', 'pin', 'pin', 'unlock'], never: ['damage', 'rise'] },
 ];
 
-// A3: a foil copy's tip is its paper layout's, so the same line must win
-// with no lift (an arena copy has its own tip: its stored line, below).
+// A3, A4: a foil or card copy's tip is its paper layout's, so the same
+// line must win with no lift (foil) or on scored lines alone (card); an
+// arena copy has its own tip: its stored line, below.
 for (const t of COPIES.filter((c) => !c.line)) {
   const paper = TIP_LINES.find((x) => x.id === t.layout);
   if (paper) TIP_LINES.push({ ...paper, id: t.id });
@@ -553,6 +554,11 @@ TIP_LINES.push(
   { id: 'f6-drop-foil', line: 'l l l fh5a u u r r u u', events: ['fall', 'drop', 'pickup', 'unlock'] },
   { id: 'f6-twin-foil', line: 'fh5a l u r r u l u u r', events: ['fall', 'fall', 'drop', 'drop', 'pickup', 'pickup', 'unlock', 'unlock'] },
   { id: 'f7-pocket-foil', line: 'l l l fh6a fh4a u u l l l', events: ['fold', 'fold', 'pin'] },
+  // A4: card copies of the same layouts (their scores hold these lines'
+  // creases: tools/score-template.js).
+  { id: 'f6-drop-card', line: 'l l l fh5a u u r r u u', events: ['fall', 'drop', 'pickup', 'unlock'] },
+  { id: 'f6-twin-card', line: 'fh5a l u r r u l u u r', events: ['fall', 'fall', 'drop', 'drop', 'pickup', 'pickup', 'unlock', 'unlock'] },
+  { id: 'f7-pocket-card', line: 'l l l fh6a fh4a u u l l l', events: ['fold', 'fold', 'pin'] },
   // The hall folds up and the top rows down: it rides them to you; the
   // bump sends it into the corner, where the opened void drops on it.
   { id: 'f9-crane-foil', line: 'fh2a fh6a fh4b d d fh5b fh5b fh5b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
@@ -679,10 +685,10 @@ test('template f9-screen: the Crane rides the far rows to your side and back, th
   assert.equal(topLayer(s.board, 5, 4).tile, TILE.VOID);
 });
 
-// A3: every foil template is held to the 9h bar (a fair opening and a tip
-// line).
-test('foil templates: each has a fair opening and a tip line', () => {
-  for (const t of FLOOR_TEMPLATES.filter((x) => x.material === 'foil')) {
+// A3, A4: every foil and card template is held to the 9h bar (a fair
+// opening and a tip line).
+test('foil and card templates: each has a fair opening and a tip line', () => {
+  for (const t of FLOOR_TEMPLATES.filter((x) => x.material)) {
     assert.ok(FAIR_OPENINGS.includes(t.id), `${t.id}: fair opening`);
     assert.ok(TIP_LINES.some((x) => x.id === t.id), `${t.id}: tip line`);
   }
