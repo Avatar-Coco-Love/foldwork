@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.14.0', date: '2026-12-04', pr: 94,
+    title: 'The Card act',
+    notes: [
+      'Long Fold\'s third act (Long Fold isn\'t on the title screen yet) is now card: 18 floors you know, rebuilt in card, where only the dashed scored lines fold. Each card floor scores the lines its answer needs, often with a line or two that lead nowhere, and is proven to win without taking a hit.',
+      'Act 3\'s boss is still the Great Crane on paper until the act gets its own boss. Short Run, the daily run, endless and acts 1 and 2 are unchanged.',
+    ],
+  },
+  {
     version: '2.13.0', date: '2026-12-04', pr: 93,
     title: 'The Foil act',
     notes: [

@@ -1397,11 +1397,19 @@ const FOIL_COPIES = [
   'f8-twofold', 'f8-paperweight', 'f8-raft', 'f8-roll',
 ];
 
-/** A foil copy of paper template `id` (`over`: fields of its own). */
-function foilCopy(id, over = {}) {
+/**
+ * A `material` copy of paper template `id` (id `<id>-<material>`, `layout`
+ * the paper id; `over`: fields of its own, card's `scores` among them).
+ */
+function materialCopy(id, material, over = {}) {
   const paper = PAPER_TEMPLATES.find((t) => t.id === id);
   if (!paper) throw new Error(`No paper template ${id}`);
-  return { ...paper, id: `${id}-foil`, layout: id, material: 'foil', ...over };
+  return { ...paper, id: `${id}-${material}`, layout: id, material, ...over };
+}
+
+/** A foil copy of paper template `id` (`over`: fields of its own). */
+function foilCopy(id, over = {}) {
+  return materialCopy(id, 'foil', over);
 }
 
 // The Crane's hints on foil: no lift tag (nothing lifts).
@@ -1437,7 +1445,43 @@ const FOIL_TEMPLATES = [
   }),
 ];
 
-export const FLOOR_TEMPLATES = Object.freeze([...PAPER_TEMPLATES, ...FOIL_TEMPLATES]);
+// Card (A4, OPEN-QUESTIONS "Card act (A4)"): the Card act's floors. Act 3
+// draws tiers F5-F8 (core/acts.js actTier), so every paper layout of those
+// tiers with a fair opening and a tip line comes back as a card copy
+// (`<id>-card`, `layout` the paper id, as the foil copies). Its `scores`
+// are picked by tools/score-template.js from the tip's line (so the tip
+// still reads true): the creases it folds, those any variant's 1 HP line
+// needs as well, and up to two decoys (lines that fold somewhere on the
+// way but shorten no variant's line). Card only narrows paper, so every
+// lesson holds; the tests prove each copy again under card rules (needs,
+// no-damage, fair opening, tip line). Left out: f5-sweep, f5-press,
+// f8-crossing and f8-jaws (openings that aren't fair). Lifts are fine on
+// card (a scored line folds from either side), so f5-sink and f7-garden,
+// which foil leaves out, are here.
+const CARD_COPIES = {
+  'f5-sink': ['v5', 'h5'],
+  'f5-crossfire': ['h4', 'h5'],
+  'f5-blot': ['v1', 'h1', 'h2'],
+  'f6-drop': ['h5', 'h6'],
+  'f6-twin': ['h5', 'h6'],
+  'f6-keyhole': ['v5', 'v6'],
+  'f6-gauntlet': ['h5', 'h6'],
+  'f6-tacked': ['h3', 'h5', 'h6'],
+  'f7-pocket': ['v5', 'h4', 'h5', 'h6'],
+  'f7-garden': ['v5', 'v6', 'h5'],
+  'f7-sink': ['v5', 'v6', 'h5', 'h6'],
+  'f7-orchard': ['v5', 'h5', 'h6'],
+  'f7-inkwell': ['v5', 'h5', 'h6'],
+  'f7-moat': ['h5', 'h6'],
+  'f8-twofold': ['h5', 'h6'],
+  'f8-paperweight': ['h4', 'h5', 'h6'],
+  'f8-raft': ['h3', 'h5', 'h6'],
+  'f8-roll': ['h5', 'h6'],
+};
+
+const CARD_TEMPLATES = Object.entries(CARD_COPIES).map(([id, scores]) => materialCopy(id, 'card', { scores }));
+
+export const FLOOR_TEMPLATES = Object.freeze([...PAPER_TEMPLATES, ...FOIL_TEMPLATES, ...CARD_TEMPLATES]);
 
 /**
  * `under` grids from one mask: each `X` cell gets THICK floor layers

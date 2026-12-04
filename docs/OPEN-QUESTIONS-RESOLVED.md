@@ -4,6 +4,46 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Card act (A4, PR 94, 2026-12-04, Claude's choice (creative lead)):
+  settled while building it.
+  - **Act 3 draws F5-F8, not F3-F8:** D3's "acts 2 and 3: F3-F8" was a
+    loose summary; its own formula `min(8, j + 2(k-1))` (core/acts.js
+    `actTier`) gives act 3 tiers 5, 6, 7, 8, 8, 8. So card copies are made
+    for F5-F8 only; F3-F4 card copies would never be drawn.
+  - **Card copies:** `<id>-card` entries made by `materialCopy` (core/
+    floors.js; `foilCopy` is now its foil case) from `CARD_COPIES` (paper
+    id → scores), `layout` the paper id, as A3's foil copies (Layouts
+    found counts the layout once; the Puzzle of the Day skips them).
+  - **Which layouts:** every F5-F8 layout with a fair opening and a tip
+    line: 18 copies (F5 3, F6 5, F7 6, F8 4), so act 3's floors never fall
+    back to paper. Left out: f5-sweep, f5-press, f8-crossing, f8-jaws
+    (unfair openings, as for foil). f5-sink and f7-garden, which foil
+    leaves out, are in: a scored line folds from either side, so their
+    lifts still work.
+  - **How scores are picked** (`tools/score-template.js`, `pickScores`):
+    the creases of the tip's line (so every tip stays true on card), then
+    any creases a variant's 1 HP paper line needs where the scored ones
+    can't win it (mapped back to the rows as drawn), then up to two decoys:
+    unscored straight lines that fold somewhere on the way (the opening or
+    a board along the shortest card line), nearest a scored line first,
+    kept only if no variant's shortest card line gets shorter. Diagonals
+    are never scored (no paper line uses one). Scores only narrow paper,
+    so every lesson (`needs`) still holds; the tests re-prove all of it.
+  - **Thin scores are fine:** thick card already pins most of these
+    layouts to a few lines, so several copies score just 2 lines, and four
+    have no decoy (no other line folds on the way, or each one shortcuts:
+    f5-sink, f6-gauntlet, f8-roll; f5-crossfire has one). Card reads as
+    the act where the answer's lines are given and the order is the
+    puzzle. Card-only layouts (card changes the answer) can come later,
+    as A3b does for foil.
+  - **Act 3's boss stays a paper Crane arena until B1:** the Crane's folds
+    don't read `rules.scores` (`chooseCrease` tries every crease), so a
+    card arena would need the Crane bound to scores and new stored lines,
+    work B1's new boss replaces. The plan's `paper` is `[7]` for act 3;
+    the act screen says "The boss arena is still plain paper."
+  - **Twist table:** re-run for the card ids (endless never draws them;
+    the table must cover every template). Par table unchanged (copies are
+    out of the Puzzle of the Day).
 - Foil act (A3, PR 93, 2026-12-04, Claude's choice (creative lead)):
   settled while building it.
   - **Foil copies:** `<id>-foil` entries made by `foilCopy` (core/floors.js)
