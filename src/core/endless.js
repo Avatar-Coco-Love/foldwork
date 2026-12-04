@@ -82,7 +82,7 @@ export function loopFloor(floor, seed, loop = 1, opts = {}) {
 
 /** Whether the run summary may offer Keep folding for `run`. */
 export function canKeepFolding(run) {
-  return !!run && run.status === 'won' && run.lastFloor === BOSS_FLOOR && !run.daily && !run.endless;
+  return !!run && run.status === 'won' && run.lastFloor === BOSS_FLOOR && !run.daily && !run.endless && !run.act;
 }
 
 /** The won run reopened as loop 2, waiting on the loop screen. */

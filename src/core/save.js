@@ -106,6 +106,8 @@ export function saveSummary(save) {
     practice: !!run.practice,
     loop: (run.endless && run.endless.loop) || 1, // endless (core/endless.js)
     gate: !!(run.endless && run.endless.gate),
+    act: (run.act && run.act.act) || 0, // Long Fold (core/acts.js): 0 for a Short Run
+    actGate: !!(run.act && run.act.gate),
     at: save.at,
   };
 }

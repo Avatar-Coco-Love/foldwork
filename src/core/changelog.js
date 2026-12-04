@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.11.0', date: '2026-12-04', pr: 91,
+    title: 'Acts, under the hood',
+    notes: [
+      'The groundwork for Long Fold: three acts of six floors and a boss, a rest choice after floors 3 and 6, and +2 HP and a relic between acts. It isn\'t on the title screen yet; Short Run, the daily run and endless play exactly as before.',
+      'Save codes have a new version that can carry a Long Fold run; older codes still load.',
+    ],
+  },
+  {
     version: '2.10.1', date: '2026-12-03', pr: 90,
     title: 'Planning acts',
     notes: [

@@ -25,6 +25,9 @@ import { parseMap, DEV_MAPS } from '../core/maps.js';
 import { templateFloors } from '../core/floors.js';
 import { atGate, beginLoop, loopFloor, loopOf, loopTwists } from '../core/endless.js';
 import { twistsOf, twistDef } from '../core/twists.js';
+import {
+  atActGate, beginAct, actFloor, actOf, actLabel, ACT_LENGTH,
+} from '../core/acts.js';
 import { applyCheckedTwists, CHECKED_TWISTS } from '../core/twistCheck.js';
 import { SCRAP_RATES } from '../core/scraps.js';
 import { floorSetupFor, finishFloor, addHints } from '../core/run.js';
@@ -81,10 +84,14 @@ export const floorScreen = {
     // (Only reached off the usual path: the loop screen begins loops. It
     // takes the first twist offered, so the run can't stay on the gate.)
     if (!testLevel && atGate(ctx.run)) ctx.run = beginLoop(ctx.run, loopTwists(ctx.run)[0] ?? null);
+    // Likewise a Long Fold run between acts (core/acts.js): the act begins
+    // (an untaken between-acts offer is passed up).
+    if (!testLevel && atActGate(ctx.run)) ctx.run = beginAct({ ...ctx.run, offer: null });
     // A test play's stand-in run: the level's spirit (shown in the tray), no relics.
     const run = testLevel ? { spirit: testLevel.spirit, relics: [], lastFloor: null, seed: null } : ctx.run;
     const loop = loopOf(run);
-    const { setup: base, info } = floorSetup(floorNo, params, ctx.seed, loop);
+    const actNo = actOf(run); // Long Fold (core/acts.js), else 0
+    const { setup: base, info } = floorSetup(floorNo, params, ctx.seed, loop, actNo);
     // A template floor at the run's floor is part of the run: its result
     // moves the run on. Dev floors get the run's relics and HP but leave
     // the run alone.
@@ -124,6 +131,7 @@ export const floorScreen = {
       templateId: info.templateId || null,
       variant: info.variant || null,
       ...(info.loop ? { loop: info.loop } : {}), // endless loops (replays need only template and variant)
+      ...(info.act ? { act: info.act } : {}), // Long Fold acts (likewise)
       // What the floor started with, so replays rebuild it exactly.
       loadout: {
         spirit: run.spirit, relics: run.relics.slice(), hp: setup.hp, maxHp: setup.maxHp, landings: setup.landings,
@@ -224,7 +232,8 @@ export const floorScreen = {
     const hud = createHud(root, {
       floor: floorNo,
       // A shared level shows its title (else "Shared level").
-      label: testLevel ? levelLabel() : null,
+      // A Long Fold floor reads "Act 2 · Floor 3" (core/acts.js).
+      label: testLevel ? levelLabel() : inRun && actNo ? actLabel(actNo, floorNo) : null,
       lastFloor: inRun ? run.lastFloor : null,
       loop: inRun ? loop : 1,
       onMenu: () => openPause(),
@@ -545,7 +554,7 @@ export const floorScreen = {
       hud.showOutcome({
         title: 'Paused',
         text: testLevel ? `${campaign ? levelLabel() : `${shared ? 'Shared level' : 'Test play'}${testLevel.title ? `: ${testLevel.title}` : ''}`}${puzzleMode && puzzlePar() ? ` · Par: ${parText(puzzlePar())}` : ''}`
-          : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
+          : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}${actNo ? `Act ${actNo} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
         actions: [
           { label: 'Resume', primary: true, onclick: resumePlay },
           { label: 'Restart Floor', onclick: confirmRestart },
@@ -1076,12 +1085,13 @@ function hasChecked(run) {
 
 /**
  * The floor to play: a seeded template floor (core/floors.js; an endless
- * loop's pick from core/endless.js past loop 1), unless a dev
+ * loop's pick from core/endless.js past loop 1; a Long Fold act's from
+ * core/acts.js when `act` is set), unless a dev
  * param (`?map=`, `?size=`, `?demo=1`) asks for a dev floor. Returns
  * { setup, info }: createFloorState() options and a plain description
  * (info.source is 'template' or 'dev').
  */
-function floorSetup(floorNo, params, seed, loop = 1) {
+function floorSetup(floorNo, params, seed, loop = 1, act = 0) {
   if (params.level) {
     const setup = levelSetup(params.level);
     return { setup, info: { source: 'level', hints: [...materialHints(materialOf(params.level)), ...boardHints(setup.board, setup.enemies)] } };
@@ -1089,7 +1099,7 @@ function floorSetup(floorNo, params, seed, loop = 1) {
   if (params.map || params.size || params.demo || !templateFloors().includes(floorNo)) {
     return { setup: devFloor(params, seed), info: { source: 'dev', map: params.map || (params.size || params.demo ? 'open' : 'sandbox'), hints: [] } };
   }
-  const { setup, info } = loopFloor(floorNo, seed, loop);
+  const { setup, info } = act && floorNo <= ACT_LENGTH ? actFloor(floorNo, seed, act) : loopFloor(floorNo, seed, loop);
   // Dev overrides change the floor, so telemetry flags them (replays skip).
   const overrides = {};
   if (Number.isInteger(params.charges)) overrides.charges = params.charges;

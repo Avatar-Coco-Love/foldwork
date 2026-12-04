@@ -9,6 +9,9 @@ import {
   atGate, beginLoop, canEndHere, canKeepFolding, endHere, loopTwists, FIRST_LOOP,
 } from '../core/endless.js';
 import { twistsOf, twistDef, TWIST_SCRAPS } from '../core/twists.js';
+import {
+  atActGate, beginAct, actDef, ACT_COUNT, ACT_FLOORS, ACT_HEAL, ACT_LENGTH,
+} from '../core/acts.js';
 import { SCRAP_RATES, runScraps } from '../core/scraps.js';
 import { takeOffer, runTag, REST_HEAL, CLEAN_HEAL } from '../core/run.js';
 import { saveSummary } from '../core/save.js';
@@ -192,7 +195,9 @@ export function scrapsText(n) {
 /** One line about a saved run, for the title screen. */
 function saveText(save) {
   const sum = saveSummary(save);
-  const parts = [sum.gate ? `Loop ${sum.loop}: about to begin` : `${sum.loop > 1 ? `Loop ${sum.loop} · ` : ''}Floor ${sum.floor} of ${sum.lastFloor}`];
+  const parts = [sum.gate ? `Loop ${sum.loop}: about to begin`
+    : sum.actGate ? `Act ${sum.act}: about to begin`
+      : `${sum.loop > 1 ? `Loop ${sum.loop} · ` : ''}${sum.act ? `Act ${sum.act} · ` : ''}Floor ${sum.floor} of ${sum.lastFloor}`];
   if (sum.daily) parts.unshift(`${dailyName(sum.daily)}${sum.practice ? ' (practice)' : ''}`);
   if (sum.spirit) parts.push(spiritDef(sum.spirit).name);
   parts.push(`${sum.hp}/${sum.maxHp} HP`);
@@ -703,7 +708,11 @@ export const offerScreen = {
       ctx.telemetry.track('relic.pick', { ...runTag(next), cleared: offer.floor, pick: choice, index, offered: offer.relics.slice() });
       ctx.run = next;
       if (choice) ctx.audio.play('relic'); // a relic or rest card
-      ctx.router.go('floor', { ...params, floor: next.floor });
+      // Between acts (Long Fold, core/acts.js) the act screen comes next.
+      if (atActGate(next)) {
+        ctx.saveRun();
+        ctx.router.go('act');
+      } else ctx.router.go('floor', { ...params, floor: next.floor });
     };
 
     const choices = offer.relics.map((id) => {
@@ -740,16 +749,20 @@ export const offerScreen = {
     }, el('span', { class: 'offer-key', 'aria-hidden': 'true', text: String(i + 1) }), ...c.body));
 
     const empty = !choices.length;
+    // Between acts (Long Fold): the act's boss is down, +ACT_HEAL HP.
+    const between = atActGate(run);
+    const onward = between ? `into act ${run.act.act}` : `to floor ${run.floor}`;
     root.append(
       el('div', { class: 'menu offer' },
-        el('h2', { class: 'outcome-title', text: `Floor ${offer.floor} cleared` }),
+        el('h2', { class: 'outcome-title', text: between ? `Act ${run.act.act - 1} cleared` : `Floor ${offer.floor} cleared` }),
         run.clean ? el('p', { class: 'subtitle', text: cleanText() }) : null,
+        between ? el('p', { class: 'subtitle', text: `The boss is down. You catch your breath: +${ACT_HEAL} HP.` }) : null,
         el('p', { class: 'subtitle', text: empty
           ? `No relics left to offer. HP ${run.hp}/${run.maxHp}.`
-          : `Choose ${choices.length > 1 ? 'one' : 'it'} to take to floor ${run.floor}. HP ${run.hp}/${run.maxHp}.` }),
+          : `Choose ${choices.length > 1 ? 'one' : 'it'} to take ${onward}. HP ${run.hp}/${run.maxHp}.` }),
         el('div', { class: 'offer-cards', role: 'group', 'aria-label': 'Relic choices' }, cards),
         el('div', { class: 'menu-buttons' },
-          empty ? el('button', { class: 'btn btn-primary', type: 'button', onclick: () => choose(null, -1) }, 'Next floor') : null,
+          empty ? el('button', { class: 'btn btn-primary', type: 'button', onclick: () => choose(null, -1) }, between ? 'Go on' : 'Next floor') : null,
           el('button', {
             class: 'btn btn-secondary',
             type: 'button',
@@ -770,6 +783,48 @@ export const offerScreen = {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  },
+};
+
+/**
+ * The act screen (Long Fold, core/acts.js): between acts, once the
+ * between-acts relic offer is taken. Begin the act or Menu (the run stays
+ * saved here). Esc is Menu.
+ */
+export const actScreen = {
+  mount(root, ctx) {
+    ctx.renderer.setScene(null);
+    const toMenu = () => ctx.router.go('title');
+    const run = ctx.run;
+    const button = (label, onclick, primary = false) =>
+      el('button', { class: `btn ${primary ? 'btn-primary' : 'btn-secondary'}`, type: 'button', onclick }, label);
+    if (!atActGate(run)) {
+      root.append(el('div', { class: 'menu' },
+        el('p', { class: 'subtitle', text: 'No act is waiting.' }),
+        button('Menu', toMenu, true)));
+      return escapeTo(toMenu);
+    }
+    const act = run.act.act;
+    const def = actDef(act);
+    const begin = () => {
+      const next = beginAct(ctx.run);
+      if (next === ctx.run) return;
+      ctx.run = next;
+      ctx.saveRun();
+      ctx.router.go('floor', { floor: next.floor });
+    };
+    // Materials reach templates in A2-A4: until then every act folds as paper.
+    const material = def.material === 'paper' ? 'Plain paper, the rules you know.'
+      : `${def.name} rules come in a later update: for now this act folds like paper.`;
+    root.append(el('div', { class: 'menu loop-gate' },
+      el('h2', { class: 'outcome-title', text: `Act ${act} of ${ACT_COUNT}: ${def.name}` }),
+      el('p', { class: 'subtitle', text: `${ACT_FLOORS} floors and a boss on floor ${ACT_LENGTH}. ${material}` }),
+      el('p', { class: 'subtitle', text: `HP ${run.hp}/${run.maxHp} · Relics ${run.relics.length}` }),
+      el('div', { class: 'menu-buttons' },
+        run.offer ? button('Choose a relic', () => ctx.router.go('offer'), true) : button(`Begin act ${act}`, begin, true),
+        button('Menu', toMenu))));
+    root.querySelector('.btn-primary')?.focus({ preventScroll: true });
+    return escapeTo(toMenu);
   },
 };
 

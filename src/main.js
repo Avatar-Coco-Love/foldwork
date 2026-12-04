@@ -18,6 +18,11 @@
 //   ?screen=summary&won=1     a won run's summary (Keep folding, endless)
 //   ?screen=loop&loop=3       an endless loop screen (?screen=floor&loop=3
 //                   plays that loop's ?floor=)
+//   ?mode=long      new runs are Long Fold runs (core/acts.js; until
+//                   3.0.0 adds the title row). Not a dev run: they save
+//   ?screen=act&act=2         the screen between acts 1 and 2, its relic
+//                   offer waiting (?screen=floor&act=2 plays that act's
+//                   ?floor=)
 //   ?relics=extra-crease,spring-crease   start runs with these relics
 //                   (core/relics.js ids, or 'all')
 //   ?spirit=frog    spirit for runs started without the select screen
@@ -45,7 +50,7 @@ import { createRouter } from './ui/router.js';
 import { createBackButton } from './ui/backButton.js';
 import {
   titleScreen, howToScreen, offerScreen, spiritScreen,
-  summaryScreen, settingsScreen, saveCodeScreen, loopScreen,
+  summaryScreen, settingsScreen, saveCodeScreen, loopScreen, actScreen,
 } from './ui/screens.js';
 import { floorScreen } from './ui/floorScreen.js';
 import { unlocksScreen } from './ui/unlocks.js';
@@ -87,6 +92,9 @@ import {
   atGate, canKeepFolding, enterEndless, loopOf, endlessReach, FIRST_LOOP,
 } from './core/endless.js';
 import { twistsOf, TWIST_DEFS } from './core/twists.js';
+import {
+  atActGate, actDef, clearedBefore, ACT_LENGTH,
+} from './core/acts.js';
 import { claimDaily, finishDaily } from './core/daily.js';
 import { createAudio } from './audio/sfx.js';
 import { createMusic } from './audio/music.js';
@@ -150,7 +158,9 @@ const devRelics = params.relics === 'all'
 const devSpirit = isSpirit(params.spirit) ? params.spirit : null;
 // Dev params that change how runs start or play. Such runs are never
 // saved, so testing with them can't overwrite the player's run.
-const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks'];
+const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks', 'act'];
+// Long Fold (core/acts.js) is reached only through ?mode=long until 3.0.0.
+const longMode = params.mode === 'long';
 const devRun = DEV_RUN_PARAMS.some((k) => k in params);
 // core/unlocks.js options: dev ?unlocks=all owns everything.
 const unlockOpts = { all: params.unlocks === 'all' };
@@ -300,6 +310,7 @@ const ctx = {
    * a retry of one), so everyone on that seed draws from the same pool.
    * `daily` (a date) starts that day's daily run instead (core/daily.js):
    * the scored run if the day hasn't been played, else practice.
+   * Under ?mode=long, any other run is a Long Fold run (core/acts.js).
    */
   startRun({
     floor = 1, spirit = devSpirit, seed = null, retry = false, openPool = false, daily = null,
@@ -307,7 +318,7 @@ const ctx = {
     ctx.seed = daily || seed || newSeed();
     const pool = openPool ? RELIC_POOL_ALL : ctx.relicPool();
     ctx.run = createRun({
-      seed: ctx.seed, relics: devRelics, floor, spirit, pool, daily,
+      seed: ctx.seed, relics: devRelics, floor, spirit, pool, daily, long: longMode,
     });
     ctx.claimDaily();
     ctx.runId = newRunId();
@@ -352,6 +363,7 @@ const ctx = {
     });
     ctx.saveRun();
     if (run.offer) ctx.router.go('offer', { floor: run.floor });
+    else if (atActGate(run)) ctx.router.go('act');
     else ctx.router.go('floor', { floor: run.floor });
   },
   /**
@@ -399,6 +411,7 @@ const ctx = {
       ...runTag(ctx.run), cleared: ctx.run.cleared, lastFloor: ctx.run.lastFloor, offer: !!ctx.run.offer, savedMs: Date.now() - save.at,
     });
     if (atGate(ctx.run)) ctx.router.go('loop');
+    else if (atActGate(ctx.run) && !ctx.run.offer) ctx.router.go('act');
     else if (ctx.run.offer) ctx.router.go('offer', { floor: ctx.run.floor });
     else ctx.router.go('floor', { floor: ctx.run.floor, resume: save });
     return true;
@@ -616,6 +629,7 @@ ctx.router
   .register('settings', settingsScreen)
   .register('summary', summaryScreen)
   .register('loop', loopScreen)
+  .register('act', actScreen)
   .register('unlocks', unlocksScreen)
   .register('stats', statsScreen)
   .register('whatsnew', whatsNewScreen)
@@ -724,6 +738,18 @@ if ((params.screen === 'loop' || params.screen === 'floor') && Number(params.loo
       won: { cleared: BOSS_FLOOR, foldKills: 0 },
     },
   };
+}
+// Dev: a Long Fold act (?screen=act&act=2: the screen between acts, its
+// relic offer waiting; ?screen=floor&act=2 plays that act's ?floor=).
+if (params.screen === 'act' && longMode) ctx.startRun();
+if ((params.screen === 'act' || params.screen === 'floor') && actDef(Math.floor(Number(params.act))) && ctx.run && ctx.run.act) {
+  const act = Math.floor(Number(params.act));
+  const gate = params.screen === 'act' && act > 1;
+  const floor = gate ? 1 : Math.min(ACT_LENGTH, Math.max(1, Number(params.floor) || 1));
+  ctx.run = {
+    ...ctx.run, floor, cleared: clearedBefore(act, floor), act: { act, ...(gate ? { gate: true } : {}) },
+  };
+  if (gate) ctx.run = { ...ctx.run, offer: rollOffer(ctx.run, ACT_LENGTH) };
 }
 const startScreen = ctx.router.has(params.screen) ? params.screen : 'title';
 // A shared level's link opens the level (or says why it can't) instead of

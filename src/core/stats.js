@@ -41,6 +41,7 @@
 
 import { potdStreak } from './potdStreak.js';
 import { BOSS_FLOOR } from './run.js';
+import { isLongRun, bossesBeaten, runFloors } from './acts.js';
 import { spiritDef, SPIRIT_DEFS } from './spirits.js';
 import { dailyDate, dailyLabel, dailyResultText, dayNumber } from './daily.js';
 import { layoutsFound } from './layouts.js';
@@ -140,7 +141,7 @@ export function runRecord(run, outcome, scraps = 0, at = 0) {
     outcome,
     floor: run.floor,
     cleared: run.cleared,
-    lastFloor: run.lastFloor,
+    lastFloor: runFloors(run), // a Long Fold run's floors in all acts (core/acts.js)
     scraps: count(scraps),
     daily: run.daily || null,
     practice: !!run.practice,
@@ -166,7 +167,8 @@ export function recordRun(meta, run, outcome, scraps = 0, at = 0) {
     abandoned: s.abandoned + (outcome === 'abandoned' ? 1 : 0),
     cleared: s.cleared + rec.cleared,
     foldKills: s.foldKills + count(run.foldKills),
-    crane: s.crane + (won && run.lastFloor === BOSS_FLOOR ? 1 : 0),
+    // Long Fold (core/acts.js): every act boss is the Crane until B1.
+    crane: s.crane + (isLongRun(run) ? bossesBeaten(run) : won && run.lastFloor === BOSS_FLOOR ? 1 : 0),
     best: !s.best || rec.cleared > s.best.cleared ? rec : s.best,
     spirits: {
       ...s.spirits,
