@@ -1417,6 +1417,76 @@ const FOIL_CRANE_HINTS = ['crane-telegraph', 'crane-swat', 'crane-minions', 'cra
 
 const FOIL_TEMPLATES = [
   ...FOIL_COPIES.map((id) => foilCopy(id)),
+  // Foil-only layouts (A3b, OPEN-QUESTIONS "Foil-only layouts (A3b)"):
+  // made for foil, where foil changes the answer: as paper the shortest
+  // line lifts a flap back; on foil another idea wins.
+  //
+  // Floor 4: the perch. The exit is thick card in a corner, walled in by
+  // voids and a thick wall, and thick card only folds onto an empty cell.
+  // On paper you ride your bank up, climb to the top row, lift the flap
+  // back and fold your column over beside the exit. On foil no flap lifts:
+  // bridge the void row, step up, and fold the middle rows down onto your
+  // side (you ride them); the rows they leave are empty, so the top rows
+  // fold down after them and the exit lands at your feet.
+  {
+    id: 'f4-perch',
+    floor: 4,
+    charges: 3,
+    material: 'foil',
+    rows: [
+      'o E o . . .',
+      '# # . o . .',
+      '. . . . . .',
+      '. . . . . .',
+      'o o o o o o',
+      '. . . . @ .',
+    ],
+    under: thick([
+      '_ X _ _ _ _',
+      'X _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold'],
+    tip: 'Foil won\'t lift a flap back, and the thick exit can only fold onto an empty cell. Bridge the void row under the exit, step up, and fold the rows above you down onto your side. That leaves empty rows, so fold the top rows down too: the exit lands right in front of you.',
+    hints: ['thick-stack'],
+  },
+  // Floor 5: the hem. The key lies one row past the void row, and your
+  // bank is two rows deep: fold it up as it is and its bottom row lands on
+  // the key. On paper you ride over, step off and lift the flap back. On
+  // foil, hem it first: fold the bottom row up onto the next, then fold
+  // the doubled row up. It lands on the void row alone, a bridge that
+  // leaves the key uncovered. `needs` is just 'fold': with diagonal
+  // creases three folds can carry the thick lock and exit to you.
+  {
+    id: 'f5-hem',
+    floor: 5,
+    charges: 3,
+    material: 'foil',
+    rows: [
+      'E # . . # .',
+      'L . . . . .',
+      '. k . . . #',
+      'o o o o o o',
+      '. . o . . .',
+      '. . . o . @',
+    ],
+    under: thick([
+      'X _ _ _ _ _',
+      'X _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+      '_ _ _ _ _ _',
+    ]),
+    transforms: ['id', 'flipH'],
+    needs: ['fold'],
+    tip: 'Fold your bank up as it is and its bottom row lands on the key, and foil never lifts it back. Hem it first: fold the bottom row up onto the next, then fold the doubled row up. It bridges the void and leaves the key clear.',
+    hints: ['key-lock', 'thick-stack'],
+  },
   // Floor 9 on foil (A3): the Great Crane's first arena wins without a
   // lift (its paper line lifts one), with the Crane's own folds bound by
   // foil too (core/boss.js). The stored line (breadth-first search, no

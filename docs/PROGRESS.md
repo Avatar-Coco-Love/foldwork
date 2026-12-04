@@ -17,17 +17,16 @@ first; search it, don't read it whole).
 (PR 90) planned acts, A1 (PR 91) built their engine, A2 (PR 92) template
 materials, A3 (PR 93) the Foil act, A4 (PR 94) the Card act, B0 (PR 95)
 designed act 3's boss and B1 (PR 96) built it: the Grand Mantis
-(docs/08-roadmap.md "Acts (D3)" and "Act 3 boss (B0)"). Releases are
+(docs/08-roadmap.md "Acts (D3)" and "Act 3 boss (B0)"); A3b (PR 97)
+added two foil-only layouts, `f4-perch` and `f5-hem`. Releases are
 `2.<m>.<p>` (header of `src/core/changelog.js`). Try acts:
 `?mode=long&screen=act&act=3` (`&screen=floor&act=3&floor=7` for the
 Mantis).
-1. **A3b Foil-only templates** (2.16.0): new foil layouts where foil
-   changes the answer (as paper they win by a lift; chapter 5's bar).
-   A3's attempts and what failed: OPEN-QUESTIONS "Foil act (A3)". Each
-   needs its twist table row and a par table re-run.
-2. Then **3.0.0 Long Fold**: the title row, unlock (first Crane win),
+1. **3.0.0 Long Fold**: the title row, unlock (first Crane win),
    stats (best act reached), telemetry (`run.start` / `run.end` carry
    the mode; dv bump; Privacy page), How to Play lines.
+2. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
+   layouts (A3b)" says how they were found), and card-only ones.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -84,26 +83,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] A1 Acts engine (behind `?mode=long`) (2.11.0) (PR 91)
   - [x] A2 Template materials (2.12.0) (PR 92)
   - [x] A3 Foil act (2.13.0) (PR 93)
-  - [ ] A3b Foil-only templates (foil changes the answer)
+  - [x] A3b Foil-only templates: f4-perch, f5-hem (2.16.0) (PR 97)
   - [x] A4 Card act (2.14.0) (PR 94)
   - [x] B0 Design round: the act 3 boss (2.14.1) (PR 95)
   - [x] B1 The Grand Mantis (act 3's boss) (2.15.0) (PR 96)
   - [ ] 3.0.0 Long Fold
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 94: A4 Card act (2.14.0)
-- Act 3 is card: 18 card copies (`<id>-card`, `CARD_COPIES` paper id →
-  scores, `materialCopy` in core/floors.js) of the F5-F8 layouts with a
-  fair opening and a tip line (act 3 draws F5-F8: `actTier`), each proven
-  under card (needs, no-damage, fair opening, tip line). f5-sink and
-  f7-garden are in (card allows lifts on scored lines).
-- `tools/score-template.js` (`pickScores`): the tip line's creases, any a
-  variant's 1 HP line needs, and up to two decoys that shorten no
-  variant's line. Tests `scoreTemplate.test.js`.
-- Act 3's boss stays a paper Crane arena (the Crane ignores scores) until
-  B1; the act screen says so. Twist table re-run for the card ids.
-  Decisions: OPEN-QUESTIONS "Card act (A4)". Changelog 2.14.0.
 
 ### PR 95: B0 Design round: the act 3 boss (2.14.1)
 - docs/08-roadmap.md "Act 3 boss (B0)": the Grand Mantis, a card mantis
@@ -130,3 +116,15 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   smooth waves, slash stroke), preview cues and status, sounds `whet`
   `slit` `parry` `smooth`, six hints, stats `mantis`. Twist table re-run
   for the arenas. Decisions: OPEN-QUESTIONS "Grand Mantis (B1)".
+
+### PR 97: A3b Foil-only layouts (2.16.0)
+- Two foil templates made for foil (no `layout`): `f4-perch` (make room:
+  fold the middle rows down onto your side, then the top rows, and the
+  thick exit lands at your feet) and `f5-hem` (fold the bottom row up
+  onto the next before bridging, so the bridge leaves the key clear). As
+  paper each one's shortest line lifts a flap; a new test holds every
+  foil-only template to that. Found with a scratch mutation/random search
+  over layouts (paper line lifts, foil line differs, no fold-free win).
+- Fair openings and tip lines; twist table rows; par table re-run (they
+  join the Puzzle of the Day pool). Decisions: OPEN-QUESTIONS "Foil-only
+  layouts (A3b)". Changelog 2.16.0.

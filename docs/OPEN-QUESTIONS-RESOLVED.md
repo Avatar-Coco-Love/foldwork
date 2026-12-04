@@ -4,6 +4,38 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Foil-only layouts (A3b, PR 97, 2026-12-04, Claude's choice (creative
+  lead)): the foil layouts A3 deferred.
+  - **The bar:** as paper, the shortest 1 HP line lifts a flap back (a
+    test replays it on foil and wants it refused); on foil another line
+    wins (checkFloor); no win without a fold. Not required: that paper
+    can't also play the foil line (it always can: foil only takes moves
+    away), so "foil changes the answer" means the shortest answer moves.
+  - **How they were found:** hand edits of the lift layouts went nowhere
+    again (f5-sink has no foil win even with 4 charges; f7-garden with 3
+    wins without a lift as paper too; every foil win among ~2,300 random
+    1-3 cell f4-lift edits also won with no fold). A scratch random generator (6x6, a void row, a thick
+    exit, key and lock, walls and voids, 2-3 charges) kept boards whose
+    paper line lifts and whose foil line is different; a few dozen in
+    tens of thousands passed, most of them a ride-and-lift-back shortcut
+    with the same idea on foil. Two of them carry an idea worth a floor; trimmed of
+    decoys (a key and lock in the perch did nothing) and proven.
+  - **f4-perch (floor 4):** the thick exit sits in a corner behind voids
+    and a thick wall. Its lesson is the thick-stack rule (thick card folds
+    only onto an empty cell): emptying two rows lets the exit fold down
+    to you. Paper rides up, lifts back, then folds a column over.
+  - **f5-hem (floor 5):** folding the two-row bank up lays its bottom row
+    over the key; hemming the bottom row first makes a bridge that stops
+    at the void row. Paper rides over and lifts the flap off the key.
+    `needs` is only 'fold': with diagonal creases, three folds carry the
+    thick lock and exit to you (a Frog or diagonal-relic answer, fine).
+  - **Enemy-free:** a Mite on the perch's far bank made paper's lift line
+    unsafe, so paper took the foil line too; both stay puzzles of folding.
+  - **Pools:** they are foil templates of their own (no `layout`), so they
+    count toward Layouts found and join the Puzzle of the Day (as foil
+    levels; par table re-run). Act 2 draws them at tiers 4 and 5.
+  - **Not now:** more of them (the generator script was scratch; the
+    method is above), and card-only layouts.
 - Grand Mantis (B1, PR 96, 2026-12-04, Claude's choice (creative lead)):
   settled while building B0's spec (docs/08-roadmap.md "Act 3 boss (B0)").
   The spec held up everywhere; these are the details it left open.

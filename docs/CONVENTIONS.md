@@ -201,6 +201,10 @@ working. Read this at the start of every conversation (after
   Crane: the enemy ctx's `noLifts` (turn.js `runEnemies`) reaches
   `chooseCrease`, and `bossFold` fizzles a lift; crease marks drop ↺
   tags under `rules.noLifts` (`buildCreaseMarks(board, folds, rules)`).
+- Foil-only layouts (A3b) → foil templates with no `layout` (after
+  the copies in `FOIL_TEMPLATES`): the shortest paper line must lift a
+  flap (test 'foil-only templates'); they join Layouts found and the
+  Puzzle of the Day like any template (par table re-run).
 - Card act (A4) → card copies are `CARD_COPIES` (core/floors.js: paper id
   → `scores`, built by `materialCopy(id, 'card', { scores })`), the same
   seams as foil copies (`layout`, `COPIES` in tests/floors.test.js; a copy
