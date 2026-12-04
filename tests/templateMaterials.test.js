@@ -167,12 +167,12 @@ function materialRulesFor(variant) {
 test('acts: an act draws its material\'s templates, else falls back to paper (explicitly)', () => {
   // A3: act 2 is all foil (every tier F3-F8 and the boss has foil
   // templates); A4: act 3's floors are all card (every tier F5-F8 has card
-  // templates), its boss a paper Crane arena until B1.
+  // templates); B1: its boss is a card Grand Mantis arena.
   for (let k = 1; k <= ACT_COUNT; k++) {
     const plan = actPlan('12345', k);
-    assert.deepEqual(plan.paper, k === 3 ? [ACT_LENGTH] : [], `act ${k}`);
+    assert.deepEqual(plan.paper, [], `act ${k}`);
     for (let j = 1; j <= ACT_LENGTH; j++) {
-      const material = k === 2 || (k === 3 && j < ACT_LENGTH) ? ACT_DEFS[k - 1].material : 'paper';
+      const material = k >= 2 ? ACT_DEFS[k - 1].material : 'paper';
       const out = actFloor(j, '12345', k);
       assert.equal(out.info.material, material, `act ${k} floor ${j}`);
       if (material === 'foil') assert.deepEqual(out.setup.rules, { noLifts: true });
@@ -182,7 +182,8 @@ test('acts: an act draws its material\'s templates, else falls back to paper (ex
   }
   assert.deepEqual(actOptions(2, 3).fallback, false);
   for (let tier = 5; tier <= 8; tier++) assert.deepEqual(actOptions(3, tier).fallback, false, `tier ${tier}`);
-  assert.deepEqual(actOptions(3, BOSS_TIER).fallback, true);
+  assert.deepEqual(actOptions(3, BOSS_TIER).fallback, false);
+  assert.deepEqual(actOptions(3, BOSS_TIER).options.map((t) => t.id).sort(), ['f9-mantis', 'f9-thicket']);
   assert.deepEqual(actOptions(1, 3).fallback, false);
   // With tier 5's card templates swapped for a test one, act 3 floor 1 is
   // that one; with tier 3's foil templates taken out, act 2 floor 1 falls
@@ -200,7 +201,8 @@ test('acts: an act draws its material\'s templates, else falls back to paper (ex
     assert.deepEqual(a2.setup.rules, { noLifts: true });
     const three = actPlan(seed, 3, pool);
     assert.equal(three.floors[1], card.id);
-    assert.deepEqual(three.paper, [ACT_LENGTH]);
+    assert.deepEqual(three.paper, []);
+    assert.ok(['f9-mantis', 'f9-thicket'].includes(three.floors[ACT_LENGTH]), 'the Grand Mantis ends act 3');
     const a3 = actFloor(1, seed, 3, { templates: pool });
     assert.equal(a3.info.material, 'card');
     assert.deepEqual(a3.setup.rules.scores, floorMaterial(card, a3.info.variant).scores);

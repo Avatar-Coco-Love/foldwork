@@ -5,7 +5,10 @@ import { topLayer, stackHeight, findCreature } from '../src/core/board.js';
 import { TILE, ITEM } from '../src/core/tiles.js';
 import { createFloorState, act, playerOf } from '../src/core/turn.js';
 import { validateFold } from '../src/core/fold.js';
-import { solve, isPinEvent, candidateActions, stateKey } from '../src/core/solver.js';
+import { solve, isPinEvent, candidateActions, stateKey, searchScores } from '../src/core/solver.js';
+import { bossIds, isCutter, cutsOf } from '../src/core/boss.js';
+import { creatureDef } from '../src/core/creatures.js';
+import { scoreKey } from '../src/core/materials.js';
 import { replay, decodeAction } from '../src/core/replay.js';
 import { HINTS } from '../src/core/hints.js';
 import {
@@ -74,7 +77,9 @@ const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-ga
   // 2.6 (M1)
   'f7-moat',
   // 2.8 (F2)
-  'f8-roll']);
+  'f8-roll',
+  // B1: the Grand Mantis's arenas
+  'f9-mantis', 'f9-thicket']);
 // A3, A4: a foil or card copy is held to everything its paper layout is
 // (no-damage line, fair opening, tip line), proven again under its rules.
 const COPIES = FLOOR_TEMPLATES.filter((t) => t.layout);
@@ -138,26 +143,46 @@ test('templates: every boss arena\'s stored line still wins as each new spirit',
 });
 
 // The boss arenas (6a; 9h4 added three): each stored line wins by killing
-// the Crane, with no hit taken, so at any HP; every hit is a fold (no-fold
+// the boss, with no hit taken, so at any HP; every hit is a fold (no-fold
 // search can't win, checked by its `fold` need above); a broken line is
 // caught. A full search is too slow on a boss arena, so each carries one.
-// ARENAS: every material's (A3: foil arenas too; templatesFor lists paper
-// alone by default).
+// ARENAS: every material's (A3: foil arenas too; B1: the Grand Mantis's
+// card ones; templatesFor lists paper alone by default). The tests below
+// are boss-generic: the boss is found by bossIds.
 const ARENAS = templatesFor(9, FLOOR_TEMPLATES, null);
+/** Each material's boss (B1: act 3's card arenas hold the Grand Mantis). */
+const ARENA_BOSS = { paper: 'crane', foil: 'crane', card: 'mantis' };
 
-test('templates: floor 9 holds the boss arenas, each with one Crane, no exit and a stored line', () => {
+test('templates: floor 9 holds the boss arenas, each with one boss, no exit and a stored line', () => {
   assert.ok(templatesFor(9).length >= 1);
   assert.ok(templatesFor(9, FLOOR_TEMPLATES, 'foil').length >= 1, 'foil arenas for act 2');
+  assert.deepEqual(templatesFor(9, FLOOR_TEMPLATES, 'card').map((t) => t.id), ['f9-mantis', 'f9-thicket'], 'card arenas for act 3');
   for (const t of ARENAS) {
     const built = buildFloor(t);
     assert.ok(t.line, `${t.id}: a stored line`);
-    assert.deepEqual(built.enemies.map((e) => e.kind), ['crane'], `${t.id}: one Crane, nothing else`);
+    const kind = ARENA_BOSS[t.material || 'paper'];
+    assert.deepEqual(built.enemies.map((e) => e.kind), [kind], `${t.id}: one ${kind}, nothing else`);
     assert.ok(!built.board.cells.some((c) => c.layers.some((l) => l.tile === TILE.EXIT)), `${t.id}: no exit`);
+    if (kind === 'mantis') {
+      // B0: its arenas have no voids, so the Crane's void drop never comes
+      // up; 7x7, 7 charges; none of the arena's scores reaches its start.
+      assert.ok(!built.board.cells.some((c) => c.layers.some((l) => l.tile === TILE.VOID)), `${t.id}: no voids`);
+      assert.deepEqual([built.board.w, built.board.h, built.charges], [7, 7, 7], t.id);
+      assert.ok(t.scores.length >= 2 && t.scores.length <= 4, `${t.id}: 2-4 scores`);
+      const start = createFloorState(built);
+      const me = findCreature(start.board, bossIds(start.board)[0]);
+      for (const key of start.rules.scores) {
+        for (const side of ['before', 'after']) {
+          const v = validateFold(start.board, { axis: key[0], index: Number(key.slice(1)), side });
+          assert.ok(!v.ok || !v.moves.some((m) => m.count && m.to.col === me.col && m.to.row === me.row), `${t.id}: ${key} ${side} reaches its start`);
+        }
+      }
+    }
   }
 });
 
 for (const t of ARENAS) {
-  test(`template ${t.id}: the stored line beats the Crane at 1 HP, and a broken line fails`, () => {
+  test(`template ${t.id}: the stored line beats the boss at 1 HP, and a broken line fails`, () => {
     const built = buildFloor(t);
     const r = replay(createFloorState({ ...built, hp: 1 }), t.line);
     assert.deepEqual(r.refused, []);
@@ -183,36 +208,43 @@ const DIAGONAL_TURNS = { 'f9-rift': 4 };
 const STRAIGHT_TURNS = 6;
 
 /**
- * A clean win against the Crane within `turns`, or null. Breadth-first
- * over act() at 1 HP, cut down by one fact: a turn deals the Crane at
- * most one void drop (2 HP; a drop makes it flee, clearing its marks),
- * so a state where it has more HP than 2 x the turns left is dropped,
- * and on a turn that must drop one while no crease of its own is due,
- * only folds of yours that land on its tile are tried. `start` is a
- * floor state at 1 HP (so any hit loses).
+ * A clean win against the boss within `turns`, or null. Breadth-first
+ * over act() at 1 HP, cut down by one fact: a turn deals the boss at
+ * most one hit (its def's `hit`, or the Crane's void `drop`: 2 HP; a hit
+ * makes it flee, clearing its marks), so a state where it has more HP
+ * than that x the turns left is dropped, and on a turn that must land a
+ * hit, only folds of yours that land on its tile are tried: while no
+ * crease of its own is due (the Crane's fold may drop a void on itself),
+ * and for the Mantis (B1), whose own moves never hurt it, only folds
+ * along one of its cuts. `start` is a floor state at 1 HP (any hit loses).
  */
 function quickBossWin(start, turns) {
-  const actions = candidateActions(start.board, { diagonal: !!start.rules.diagonal, scores: start.rules.scores });
+  const actions = candidateActions(start.board, { diagonal: !!start.rules.diagonal, scores: searchScores(start) });
+  const id = bossIds(start.board)[0];
+  const def = creatureDef(findCreature(start.board, id).creature.kind).boss;
+  const hit = def.hit ?? def.drop;
   const seen = new Set([stateKey(start)]);
   let layer = [{ state: start, line: [] }];
   for (let d = 0; d < turns; d++) {
     const left = turns - d - 1;
     const next = [];
     for (const { state, line } of layer) {
-      const crane = findCreature(state.board, 'crane-0');
-      const must = crane && crane.top && !crane.creature.mark && crane.creature.hp > 2 * left;
+      const boss = findCreature(state.board, id);
+      const cutter = boss && isCutter(boss.creature);
+      const must = boss && boss.top && (cutter || !boss.creature.mark) && boss.creature.hp > hit * left;
       for (const a of actions) {
         if (a.type === 'fold' && state.charges <= 0) continue;
         if (must) {
           if (a.type !== 'fold') continue;
+          if (cutter && !cutsOf(boss.creature).includes(scoreKey(a.fold))) continue;
           const v = validateFold(state.board, a.fold);
-          if (!v.ok || !v.moves.some((m) => m.count && m.to.col === crane.col && m.to.row === crane.row)) continue;
+          if (!v.ok || !v.moves.some((m) => m.count && m.to.col === boss.col && m.to.row === boss.row)) continue;
         }
         const r = act(state, a);
         if (!r.ok || r.state.status === 'lost' || !playerOf(r.state)) continue;
         if (r.state.status === 'won') return [...line, a];
-        const boss = findCreature(r.state.board, 'crane-0');
-        if (!left || (boss && boss.creature.hp > 2 * left)) continue;
+        const after = findCreature(r.state.board, id);
+        if (!left || (after && after.creature.hp > hit * left)) continue;
         const key = stateKey(r.state);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -429,7 +461,9 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f8-twofold', 'f8-paperweight',
   'f9-crane', 'f9-rift', 'f9-screen', 'f9-roost',
   'f5-blot', 'f6-tacked', 'f7-inkwell', 'f8-raft',
-  'f7-moat', 'f8-roll'];
+  'f7-moat', 'f8-roll',
+  // B1: the Grand Mantis wakes for 2 enemy phases, so its first cut comes on turn 4.
+  'f9-mantis', 'f9-thicket'];
 // A3, A4: foil and card copies, of every layout (a copy is a new template, so the 9h
 // rule holds it to a fair opening even where its paper one predates it).
 FAIR_OPENINGS.push(...COPIES.map((t) => t.id));
@@ -565,6 +599,14 @@ TIP_LINES.push(
   // Two folds pile paper over the pen wall; walk in, bump it to the far
   // corner, and fold the voids down onto it.
   { id: 'f9-roost-foil', line: 'fh1b fh2b u r r d fh6b fh6b fh4b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // B1, the Grand Mantis's arenas (each tip's line is its stored line; a
+  // win at 1 HP is a line where its slash never hit you): step back off
+  // its marked line, then fold along the cut onto it (tear); each hit
+  // lays a fresh sheet; scored edges bring it back within reach.
+  { id: 'f9-mantis', line: 'l u u d u fh4a l fv6a fv3b r fv4b fv1b fv4a', events: ['mark', 'cut', 'tear', 'damage', 'flee', 'sheet', 'sheet', 'death'], never: ['swat', 'parry'] },
+  // Its cuts carry you over the wall row and back; after the first sheet
+  // it hides in your old nook, and the hall folds down over the wall onto it.
+  { id: 'f9-thicket', line: 'l l u d r fh5a r fh5b fh5a fh3a u u fh3b d u u fh6b u fh4b', events: ['cut', 'bump', 'parry', 'tear', 'damage', 'flee', 'sheet', 'sheet', 'death'], never: ['swat'] },
 );
 
 for (const { id, line, events, never = [] } of TIP_LINES) {

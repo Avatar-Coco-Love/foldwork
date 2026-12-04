@@ -74,6 +74,22 @@ export const CREATURE_DEFS = Object.freeze({
     kind: 'crane', name: 'Great Crane', team: 'enemy', hp: 6, ai: 'crane', fixed: true,
     boss: { phases: 3, drop: 2, bump: 0, spawn: { phase: 2, kind: 'mite', cap: 2 }, double: 3, sheet: true },
   },
+  // Boss (act 3 of Long Fold, B1; docs/08-roadmap.md "Act 3 boss (B0)"):
+  // a card mantis that never folds. It marks the line between you and it,
+  // and cuts it next beat (`cut.damage` to everything touching it); a cut
+  // is a scored line, and only a fold along one of its own cuts that
+  // lands on it hurts it (`hit`). `startle: false`: a bump is parried (no
+  // flight). `cut`: { damage, cap (cuts kept; a new one heals the
+  // oldest), wake (enemy phases before its first mark), smooth (the phase
+  // it starts smoothing a cut that threatens it), quick (the phase it
+  // cuts every turn) }. Instances keep `mark` (a score key), `smooth`,
+  // `cuts` (score keys joined by '+') and `wake` (core/boss.js).
+  mantis: {
+    kind: 'mantis', name: 'Grand Mantis', team: 'enemy', hp: 6, ai: 'mantis', fixed: true,
+    boss: {
+      phases: 3, hit: 2, bump: 0, startle: false, sheet: true, cut: { damage: 1, cap: 3, wake: 2, smooth: 2, quick: 3 },
+    },
+  },
 });
 
 export function creatureDef(kind) {
@@ -96,6 +112,11 @@ export function createCreature(kind, { id = kind, hp, maxHp } = {}) {
   if (def.spawn) creature.sprout = def.spawn.every;
   if (def.warn) creature.jaws = false;
   if (def.boss) creature.mark = null;
+  if (def.boss && def.boss.cut) {
+    creature.smooth = null;
+    creature.cuts = null;
+    creature.wake = def.boss.cut.wake;
+  }
   return creature;
 }
 

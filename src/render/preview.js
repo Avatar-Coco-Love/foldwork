@@ -6,7 +6,9 @@ import { validateFold, applyFold, AXES } from '../core/fold.js';
 import { cellIndex, topLayer, findCreature, DIRS } from '../core/board.js';
 import { coverEffect, soakCount, PLAYER_ID, act } from '../core/turn.js';
 import { keyMeetsLock } from '../core/environment.js';
-import { bossMarks, bossIds, bossFlaps } from '../core/boss.js';
+import {
+  bossMarks, bossIds, bossFlaps, boardCuts, isCutter, slashCells,
+} from '../core/boss.js';
 
 export const CELL = Object.freeze({
   NONE: 0,
@@ -23,7 +25,8 @@ export const EFFECT = Object.freeze({
   NONE: 0,
   PIN: 1, // covered: can't act, can't be attacked
   DROP: 2, // a void sheet lands on it: it falls
-  RISE: 3, // a void sheet lands on a flyer (Paper Moth): it rises onto it, unharmed
+  RISE: 3, // a void sheet lands on a flyer (Paper Moth): it rises onto it, unharmed;
+  // also the Grand Mantis slicing through a fold not along its cut (B1)
 });
 
 /**
@@ -74,10 +77,12 @@ export function buildFoldPreview(board, fold) {
       unlocks += 1;
     }
     if (soakCount(board, m.from, m.to, m.count) === m.count) soak[to] = 1;
-    const fx = coverEffect(board, m.from, m.to);
+    const fx = coverEffect(board, m.from, m.to, fold);
     if (!fx) continue;
     if (fx === 'heavy') continue; // the fold is refused (reason 'heavy')
-    effect[to] = fx === 'drop' ? EFFECT.DROP : fx === 'rise' ? EFFECT.RISE : EFFECT.PIN;
+    // B1: a fold along the Mantis's cut hits it (the drop cue); any other
+    // landing on it slices through (the Moth's rise cue).
+    effect[to] = fx === 'drop' || fx === 'cut' ? EFFECT.DROP : fx === 'rise' || fx === 'slice' ? EFFECT.RISE : EFFECT.PIN;
     if (topLayer(board, m.to.col, m.to.row).creature.id === PLAYER_ID) player = fx;
   }
   for (const r of check.reasons) {
@@ -162,7 +167,10 @@ export function buildTelegraph(board) {
  * boss), 'pinned' (it pins the boss: no fold), 'swat' (its fold lands on
  * the player), 'fizzle' (invalid when due), 'miss' (it folds, missing the
  * player), or null (no boss fold due this turn, or the action is refused).
- * The name is the boss's def name.
+ * The Grand Mantis (B1): 'tear' (a fold along its cut hits it), 'held'
+ * (pinned: no slash), 'slash' (its slash this turn hits you), 'slice'
+ * (the fold lands on it and it slices through), 'dodge' (its slash
+ * misses you).
  */
 export function bossForecast(state, action) {
   const ids = bossIds(state.board);
@@ -170,12 +178,59 @@ export function bossForecast(state, action) {
   const result = act(state, action);
   if (!result.ok) return null;
   const ofBoss = (type, key = 'id') => result.events.some((ev) => ev.type === type && ids.includes(ev[key]));
+  if (ids.some((id) => isCutter(findCreature(state.board, id).creature))) {
+    if (ofBoss('tear')) return 'tear';
+    if (ofBoss('pin')) return 'held';
+    const hurt = result.events.some((ev) => (ev.type === 'damage' || ev.type === 'block') && ev.id === PLAYER_ID);
+    if (ofBoss('cut') && hurt) return 'slash';
+    if (result.events.some((ev) => ev.type === 'rise' && ev.slice && ids.includes(ev.id))) return 'slice';
+    return ofBoss('cut') ? 'dodge' : null;
+  }
   if (ofBoss('fall')) return 'dropped';
   if (ofBoss('pin')) return 'pinned';
   if (ofBoss('swat', 'by')) return 'swat';
   if (ofBoss('fizzle')) return 'fizzle';
   if (ofBoss('fold', 'by')) return 'miss';
   return null;
+}
+
+/**
+ * The Grand Mantis's lines for the renderer (B1, drawSlashMarks), built
+ * once per board: `cuts` [{ key, seg, smooth }] (its cuts: solid lines;
+ * smooth: tagged to be smoothed away next beat) and `marks` [{ id, key,
+ * seg, teeth, hits }] (a marked line: a sawtooth; `teeth` [{ col, row,
+ * nx, ny }] are the cells the slash touches, each with the unit direction
+ * from that cell toward the line; `hits`: the player stands on one).
+ */
+export function buildSlashMarks(board) {
+  const out = { cuts: [], marks: [] };
+  for (const c of boardCuts(board)) {
+    const seg = creaseSegment(board, scoreFold(c.key));
+    if (seg) out.cuts.push({ key: c.key, seg, smooth: c.smooth });
+  }
+  for (let i = 0; i < board.cells.length; i++) {
+    const top = board.cells[i].layers.at(-1);
+    const c = top && top.creature;
+    if (!c || !c.mark || !isCutter(c)) continue;
+    const fold = scoreFold(c.mark);
+    const seg = fold && creaseSegment(board, fold);
+    if (!seg) continue;
+    const me = findCreature(board, PLAYER_ID);
+    const teeth = slashCells(board, c.mark).map(({ col, row }) => {
+      const before = fold.axis === 'h' ? row < fold.index : col < fold.index;
+      const sign = before ? 1 : -1;
+      return { col, row, nx: seg.nx * sign, ny: seg.ny * sign };
+    });
+    const hits = !!me && me.top && teeth.some((t) => t.col === me.col && t.row === me.row);
+    out.marks.push({ id: c.id, key: c.mark, seg, teeth, hits });
+  }
+  return out;
+}
+
+/** The crease a straight score key names ({ axis, index }), or null. */
+function scoreFold(key) {
+  const m = /^([vh])(\d+)$/.exec(key || '');
+  return m ? { axis: m[1], index: Number(m[2]) } : null;
 }
 
 /** The tag on a boss flap's crease: fold it from the other side to lift it. */

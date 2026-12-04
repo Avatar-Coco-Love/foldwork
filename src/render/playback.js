@@ -12,7 +12,9 @@
 //   fold    buildFoldAnim() result (fold / unfold events)
 //   actor   { kind, id, creature, from, to, fromLevel, toLevel, skip }
 //           kind: 'move' | 'slide' | 'bump' | 'shoot' | 'hit' | 'death'
-//           | 'fall' | 'spawn' | 'drop' | 'flee' | 'jaws' (drop: `item` instead of a creature)
+//           | 'fall' | 'spawn' | 'drop' | 'flee' | 'jaws' | 'slash' (drop:
+//           `item` instead of a creature; slash: `line`, a score key, the
+//           Grand Mantis's cut stroke)
 //           from/to are cells (equal for in-place clips); levels are the
 //           stack level the creature stands on (0 = one layer).
 //           skip: the board pass leaves this creature out, because the actor
@@ -125,6 +127,20 @@ function clipFor(ev, before, after, motion) {
       // A hit boss flies off (it may already be off the board after a fall).
       return actorClip(before, 'flee', ev.id, ev.creature, ev.from, ev.to,
         level(before, ev.from), level(after, ev.to), true, motion);
+    case 'cut': {
+      // The Grand Mantis's slash (B1): a fast stroke along the line (none
+      // with reduced motion: the cut line just appears).
+      const at = ev.cells[0] || { col: 0, row: 0 };
+      return {
+        board: before,
+        duration: clipDurationMs(ACTOR_MS.slash, motion),
+        actor: { kind: 'slash', id: ev.id, line: ev.line, creature: null, from: { ...at }, to: { ...at }, fromLevel: 0, toLevel: 0, skip: false },
+      };
+    }
+    case 'parry':
+      // The Mantis parries a bump: a quick pulse, as a Lockjaw's jaws.
+      return actorClip(before, 'jaws', ev.id, creatureIn(before, ev.id), ev.at, ev.at,
+        level(before, ev.at), level(before, ev.at), true, motion);
     case 'jaws':
       // A Lockjaw opens (or shuts) its jaws: a quick pulse in its new pose.
       return actorClip(before, 'jaws', ev.id, creatureIn(after, ev.id), ev.at, ev.at,

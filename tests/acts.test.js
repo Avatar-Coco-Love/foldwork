@@ -11,7 +11,7 @@ import { templateById, templatesFor, generateFloor } from '../src/core/floors.js
 import { canKeepFolding } from '../src/core/endless.js';
 import { runScraps, SCRAP_RATES } from '../src/core/scraps.js';
 import { runSummary } from '../src/core/summary.js';
-import { recordRun } from '../src/core/stats.js';
+import { recordRun, statsView } from '../src/core/stats.js';
 import { createMeta } from '../src/core/meta.js';
 import { encodeSaveCode, decodeSaveCode } from '../src/core/saveCode.js';
 import { createSave, parseSave, saveSummary } from '../src/core/save.js';
@@ -46,7 +46,7 @@ test('acts: the boss tier is run.js BOSS_FLOOR; three acts, Paper, Foil, Card', 
   assert.equal(LONG_FLOORS, 21);
 });
 
-test('acts: act k floor j draws tier min(8, j + 2(k-1)); the boss a Crane arena', () => {
+test('acts: act k floor j draws tier min(8, j + 2(k-1)); the boss a Crane arena, act 3\'s a Grand Mantis one', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((j) => actTier(1, j)), [1, 2, 3, 4, 5, 6, 9]);
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((j) => actTier(2, j)), [3, 4, 5, 6, 7, 8, 9]);
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((j) => actTier(3, j)), [5, 6, 7, 8, 8, 8, 9]);
@@ -56,6 +56,8 @@ test('acts: act k floor j draws tier min(8, j + 2(k-1)); the boss a Crane arena'
       assert.deepEqual(plan, actPlan(seed, k), 'pure');
       assert.equal(plan.material, actDef(k).material);
       for (let j = 1; j <= ACT_LENGTH; j++) assert.equal(templateById(plan.floors[j]).floor, actTier(k, j), `${seed} act ${k} floor ${j}`);
+      const boss = templateById(plan.floors[ACT_LENGTH]).rows.join('');
+      assert.ok(boss.includes(k === 3 ? 'N' : 'G'), `${seed} act ${k}: its boss`);
     }
   }
 });
@@ -154,7 +156,11 @@ test('acts: the run is won after act 3\'s boss; scraps, summary and stats count 
   assert.equal(sum.rows.find((r) => r.id === 'floors').value, '21 / 21');
   assert.match(sum.text, /three acts/);
   const meta = recordRun(createMeta(), run, 'won', 0, 1);
-  assert.equal(meta.stats.crane, 3);
+  // B1: acts 1-2 end with the Crane, act 3 with the Grand Mantis.
+  assert.deepEqual([meta.stats.crane, meta.stats.mantis], [2, 1]);
+  assert.ok(statsView(meta).sections[0].rows.some((r) => r.label === 'Grand Mantis beaten' && r.value === '1'));
+  const torn = recordRun(createMeta(), finishFloor(playTo(longRun('777'), 3, ACT_LENGTH), LOST), 'lost', 0, 1);
+  assert.deepEqual([torn.stats.crane, torn.stats.mantis], [2, 0], 'torn at the Mantis: two Cranes beaten');
   assert.equal(meta.stats.recent[0].lastFloor, 21);
 });
 

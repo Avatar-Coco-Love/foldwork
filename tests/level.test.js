@@ -25,7 +25,8 @@ function snapshot(state) {
 
 /** Base variants of every template a level can hold (not the Crane's arenas). */
 function templateLevels() {
-  return FLOOR_TEMPLATES.filter((t) => !(t.enemies || []).some((g) => g.kind === 'crane') && !t.rows.join('').includes('G'))
+  // Boss arenas aren't levels: no Great Crane (G) or Grand Mantis (N, B1).
+  return FLOOR_TEMPLATES.filter((t) => !(t.enemies || []).some((g) => g.kind === 'crane') && !/[GN]/.test(t.rows.join('')))
     .map((t) => ({ t, built: buildFloor(t, baseVariant(t)) }));
 }
 
@@ -46,9 +47,10 @@ function courier() {
 
 test('level: every creature and spirit has a code slot; tiles cover the map legend', () => {
   for (const kind of Object.keys(CREATURE_DEFS)) {
-    if (kind !== 'crane') assert.ok(LEVEL_CREATURES.includes(kind), kind);
+    if (!CREATURE_DEFS[kind].boss) assert.ok(LEVEL_CREATURES.includes(kind), kind);
   }
-  assert.ok(!LEVEL_CREATURES.includes('crane'));
+  // Bosses are arena-only: no level can hold one (B1: the Mantis too).
+  for (const kind of ['crane', 'mantis']) assert.ok(!LEVEL_CREATURES.includes(kind), kind);
   assert.ok(LEVEL_CREATURES.length <= 16, '4 bits (code version 2)');
   assert.deepEqual(LEVEL_CREATURES.slice(0, 8), [null, 'player', 'mite', 'wasp', 'brute', 'creaseling', 'lockjaw', 'bloom'], 'version 1 codes hold the first 8');
   assert.ok(LEVEL_TILES.length <= 16, '4 bits');

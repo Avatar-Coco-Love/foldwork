@@ -21,6 +21,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.15.0', date: '2026-12-04', pr: 96,
+    title: 'The Grand Mantis',
+    notes: [
+      'Long Fold\'s third act (Long Fold isn\'t on the title screen yet) now ends with its own boss: the Grand Mantis, a card mantis that never folds. It marks the line between you and it, then cuts it next turn, hitting anything touching the line.',
+      'Every cut you dodge becomes a scored line, and only a fold along one of its own cuts, landing on it, can hurt it. Hurt, it smooths away cuts that could reach it; badly torn, it cuts every turn. Two new card arenas, the hall and the thicket.',
+      'Stats count Grand Mantis wins. Short Run, the daily run, endless and acts 1 and 2 are unchanged.',
+    ],
+  },
+  {
     version: '2.14.1', date: '2026-12-04', pr: 95,
     title: 'Planning the last boss',
     notes: [

@@ -581,7 +581,8 @@ designed in its own round (B0). Long Fold ships only with it.
    stays a paper Crane arena until B1.
 5. **B0 Design round: the act 3 boss** (done in PR 95, 2.14.1;
    OPEN-QUESTIONS "Act 3 boss (B0)"): the Grand Mantis, spec in "Act 3
-   boss (B0)" below; then **B1** builds it.
+   boss (B0)" below; then **B1** builds it (done in PR 96, 2.15.0;
+   OPEN-QUESTIONS "Grand Mantis (B1)").
 6. **3.0.0 Long Fold:** the title row, unlock, stats (best act reached),
    telemetry (`run.start` / `run.end` carry the mode; dv bump; Privacy
    page), How to Play lines.
@@ -758,7 +759,7 @@ slash comes sooner; stand far and you can't fold far enough.
 - A `?mode=long` dev save sitting at act 3's boss before B1 gets the new
   arena on Continue (the plan changed, so the floor restarts), as A3.
 
-### B1 build checklist (one PR, 2.15.0)
+### B1 build checklist (one PR, 2.15.0; done in PR 96, OPEN-QUESTIONS "Grand Mantis (B1)")
 1. `CREATURE_DEFS.mantis` (+ `createCreature` sets `mark`, `smooth`,
    `cuts`, `wake`); `ENEMY_AI.mantis` → `planMantis` in core/boss.js
    (plans `wait` / `mark` / `cut`, never mutates); `mantisLine(me,

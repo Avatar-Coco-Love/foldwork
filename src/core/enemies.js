@@ -13,6 +13,11 @@
 //                                    warning, def `warn`)
 //        | { type: 'mark', fold }   mark a crease to fold next turn (Crane)
 //        | { type: 'crease', fold } fold the marked crease (Crane)
+//        | { type: 'rest' }       wake: count `wake` down (Grand Mantis, B1)
+//        | { type: 'mark', line, smooth }  mark a straight line to cut next
+//                                    beat (Grand Mantis; core/boss.js)
+//        | { type: 'cut', line, again }    cut the marked line (and, again:
+//                                    mark the next at once, phase 3)
 //
 // Pathing works on a reach field: BFS distance from the player over cells
 // whose top layer is footing (walkable, not a hole). Creatures don't block
@@ -31,7 +36,7 @@ import { creatureDef, isEnemy, isFlyer } from './creatures.js';
 import { tileDef } from './tiles.js';
 import { AXES } from './fold.js';
 import { shuffle } from './rng.js';
-import { planCrane } from './boss.js';
+import { planCrane, planMantis } from './boss.js';
 
 const WAIT = Object.freeze({ type: 'wait' });
 
@@ -42,6 +47,7 @@ export const ENEMY_AI = {
   guard: planGuard,
   spore: planSpore,
   crane: planCrane,
+  mantis: planMantis,
 };
 
 /**

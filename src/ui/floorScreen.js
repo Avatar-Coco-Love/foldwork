@@ -11,7 +11,7 @@ import {
 import { createFxPlayer } from '../render/fx.js';
 import { createPlayback, buildClips } from '../render/playback.js';
 import {
-  createFloorState, defaultStart, act, canUndo, canTakeBack, foldCheck, playerOf, PLAYER_ID, DEFAULT_FOLD_CHARGES,
+  createFloorState, defaultStart, act, canUndo, canTakeBack, foldCheck, liveScores, playerOf, PLAYER_ID, DEFAULT_FOLD_CHARGES,
 } from '../core/turn.js';
 import { scatterEnemies } from '../core/enemies.js';
 import { CREATURE_DEFS } from '../core/creatures.js';
@@ -878,7 +878,8 @@ export const floorScreen = {
       canvas,
       getLayout: () => ctx.renderer.layout,
       getBoard: () => state.board,
-      foldOptions: () => ({ diagonal: !!state.rules.diagonal, pocket: pocketMode, scores: state.rules.scores }),
+      // Live scores (B1): the Grand Mantis's cuts snap and step like scores.
+      foldOptions: () => ({ diagonal: !!state.rules.diagonal, pocket: pocketMode, scores: liveScores(state) }),
       confirmFolds: () => ctx.settings.confirmFolds === 'on',
       isValid: (crease) => !!foldPreview(state, crease)?.ok,
       onPending: (on) => hud.setFoldPending(on),
@@ -1017,7 +1018,11 @@ const NOTICES = {
   catch: () => 'Soft Landing: you catch yourself at the edge.',
   swat: () => 'The Crane\'s fold swats you aside.',
   fizzle: () => 'The Crane\'s fold fizzles.',
-  flee: () => 'The Crane takes flight.',
+  flee: (ev) => (ev.creature && ev.creature.kind === 'mantis' ? 'The Mantis cuts itself free and leaps away.' : 'The Crane takes flight.'),
+  // The Grand Mantis (B1).
+  tear: () => 'The cut tears through the Mantis.',
+  parry: () => 'The Mantis parries your bump.',
+  smooth: (ev) => (ev.cap ? 'Its oldest cut heals.' : 'The Mantis smooths a cut away.'),
 };
 
 const BLOCK_NOTES = {
@@ -1037,13 +1042,19 @@ function foldPreview(state, crease) {
   return { ...pv, ok: check.ok, reasons: check.ok === pv.ok ? pv.reasons : check.reasons, slides, scout, boss };
 }
 
-/** What the Crane's fold will then do (bossForecast), for the fold status. */
+/** What the boss will then do (bossForecast), for the fold status. */
 const BOSS_FORECAST = {
   dropped: 'drops the Crane through a void',
   pinned: 'pins the Crane, cancelling its fold',
   swat: 'the Crane\'s fold will swat you',
   fizzle: 'the Crane\'s fold will fizzle',
   miss: 'the Crane\'s fold will miss you',
+  // The Grand Mantis (B1).
+  tear: 'cuts the Mantis',
+  held: 'pins the Mantis, cancelling its slash',
+  slice: 'the Mantis slices through',
+  slash: 'its slash will hit you',
+  dodge: 'its slash will miss you',
 };
 
 function foldStatusText(pv) {
@@ -1054,7 +1065,7 @@ function foldStatusText(pv) {
 
 /** Whether the fold status reads as a warning. */
 function foldStatusWarns(pv) {
-  return !pv.ok || pv.player === 'drop' || pv.boss === 'swat';
+  return !pv.ok || pv.player === 'drop' || pv.boss === 'swat' || pv.boss === 'slash';
 }
 
 function baseFoldStatus(pv) {

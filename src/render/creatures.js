@@ -29,6 +29,21 @@ export const SIZE_CLASSES = Object.freeze({
   large: [0.85, 0.9],
 });
 
+// The Grand Mantis's body without its blades (both poses share it): back
+// legs, abdomen with two score dashes, thorax, triangle head, round eyes.
+const MANTIS_BODY = [
+  { fill: 'ink', points: [[0.52, 0.66], [0.56, 0.66], [0.5, 0.9], [0.46, 0.9]] },
+  { fill: 'ink', points: [[0.6, 0.68], [0.64, 0.68], [0.72, 0.9], [0.68, 0.9]] },
+  { fill: 'danger', stroke: 'ink', points: [[0.52, 0.56], [0.78, 0.6], [0.9, 0.74], [0.62, 0.72]] },
+  { fill: 'tileFace', points: [[0.64, 0.6], [0.67, 0.6], [0.7, 0.71], [0.67, 0.71]] },
+  { fill: 'tileFace', points: [[0.74, 0.62], [0.77, 0.62], [0.8, 0.72], [0.77, 0.72]] },
+  { fill: 'danger', stroke: 'ink', points: [[0.46, 0.26], [0.54, 0.26], [0.58, 0.68], [0.5, 0.68]] },
+  { fill: 'shadow', points: [[0.5, 0.26], [0.54, 0.26], [0.58, 0.68], [0.54, 0.68]] },
+  { fill: 'tileFace', stroke: 'ink', points: [[0.36, 0.05], [0.62, 0.05], [0.49, 0.27]] },
+  { fill: 'ink', points: polygon(6, 0.43, 0.1, 0.03) },
+  { fill: 'ink', points: polygon(6, 0.55, 0.1, 0.03) },
+];
+
 export const CREATURE_SHAPES = Object.freeze({
   // A folded-paper figure: a tall rhombus body with one shaded facet and a
   // small diamond head.
@@ -181,6 +196,23 @@ export const CREATURE_SHAPES = Object.freeze({
       { fill: 'shadow', points: [[0.5, 0.46], [0.76, 0.6], [0.5, 0.74]] },
     ],
   },
+  // Grand Mantis (boss, B1): a card mantis upright in profile, facing
+  // left. A triangle head with two round eyes, a long thorax, a long
+  // abdomen trailing right with score dashes across it, two stilt legs,
+  // and the forelegs folded into a zigzag (the blades). Large, like the
+  // Crane, but told from it by shape: zigzag blades and a triangle head,
+  // no wings. Pose `raised` (blades up) while it has a mark.
+  mantis: {
+    size: 'large',
+    parts: MANTIS_BODY.concat([
+      { fill: 'danger', stroke: 'ink', points: [[0.47, 0.36], [0.24, 0.44], [0.34, 0.52], [0.12, 0.62], [0.16, 0.66], [0.42, 0.54], [0.32, 0.47], [0.5, 0.42]] },
+    ]),
+    poses: {
+      raised: MANTIS_BODY.concat([
+        { fill: 'danger', stroke: 'ink', points: [[0.47, 0.36], [0.26, 0.3], [0.32, 0.2], [0.1, 0.1], [0.14, 0.06], [0.4, 0.17], [0.34, 0.27], [0.5, 0.31]] },
+      ]),
+    },
+  },
 });
 
 // Unknown kinds: a plain token with the kind's initial, so tests and new
@@ -202,6 +234,7 @@ function polygon(n, cx, cy, r) {
 /** The parts to paint for `creature`'s current state (Shape `poses`). */
 export function partsFor(shape, creature) {
   if (shape.poses && creature.jaws && shape.poses.open) return shape.poses.open;
+  if (shape.poses && creature.mark && shape.poses.raised) return shape.poses.raised; // the Mantis's blades up
   return shape.parts;
 }
 

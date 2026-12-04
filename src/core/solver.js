@@ -78,9 +78,26 @@ export function candidateActions(board, {
 }
 
 /**
+ * The score lines a search over `state` may ever fold (rules.scores), for
+ * candidateActions; the list is built once per search, so with a cutting
+ * boss (the Grand Mantis, B1: its cuts become scores as it plays) it is
+ * every straight line too, and act()'s check (core/turn.js liveScores)
+ * refuses the ones not scored at the time. Null on paper.
+ */
+export function searchScores(state) {
+  const scores = (state.rules && state.rules.scores) || null;
+  if (!scores || !state.cutter) return scores;
+  const straight = [];
+  for (const axis of axesFor({ diagonal: false })) {
+    for (let index = 1; index <= AXES[axis].lineCount(state.board); index++) straight.push(`${axis}${index}`);
+  }
+  return [...new Set([...scores, ...straight])];
+}
+
+/**
  * Identity of a floor state for the search: the board (tiles, items,
  * links, plate holds, creatures by kind with their HP, rest, held item,
- * spawn count and marked crease) plus keys, charges, limited uses left
+ * spawn count, marked crease, and a Mantis's wake, smooth tag and cuts) plus keys, charges, limited uses left
  * (wards, free locks, landings, echo folds, rewinds, this turn's guard) and
  * live Crease Traps (cells, turns left, who they already spiked). Turn
  * number, the undo snapshot and creature ids (spawns are named by turn)
@@ -108,7 +125,7 @@ export function stateKey(state, { playerHp = true } = {}) {
 
 function creatureKey(c, withHp) {
   const hp = withHp || c.id !== PLAYER_ID ? c.hp : '';
-  return `${code(c.kind)}${hp}${c.rest != null ? `r${c.rest}` : ''}${c.item ? code(c.item) : ''}${c.sprout != null ? `s${c.sprout}` : ''}${c.mark ? `m${c.mark}` : ''}${c.jaws ? 'j' : ''}`;
+  return `${code(c.kind)}${hp}${c.rest != null ? `r${c.rest}` : ''}${c.item ? code(c.item) : ''}${c.sprout != null ? `s${c.sprout}` : ''}${c.mark ? `m${c.mark}` : ''}${c.jaws ? 'j' : ''}${c.wake ? `w${c.wake}` : ''}${c.smooth ? `~${c.smooth}` : ''}${c.cuts ? `x${c.cuts}` : ''}`;
 }
 
 // Short codes for ids, handed out on first use (letters, so they never
@@ -136,7 +153,7 @@ export function solve(start, options = {}) {
   } = { ...SOLVER_DEFAULTS, ...options };
   const diagonal = !noDiagonal && !!(start.rules && start.rules.diagonal);
   const pocket = !noPocket && !!(start.rules && start.rules.pocket);
-  const scores = (start.rules && start.rules.scores) || null;
+  const scores = searchScores(start);
   const actions = candidateActions(start.board, { noFolds, diagonal, pocket, scores, noDiagonal });
   const fail = (explored, capped) => ({ solvable: false, actions: null, turns: null, folds: null, explored, capped });
   if (start.status === 'won') return { solvable: true, actions: [], turns: 0, folds: 0, explored: 0, capped: false };

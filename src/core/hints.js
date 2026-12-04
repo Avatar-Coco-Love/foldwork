@@ -135,6 +135,40 @@ export const HINTS = Object.freeze({
     on: 'event:mark',
     match: { n: 2 },
   },
+  // The Grand Mantis (B1, act 3's boss; core/boss.js).
+  'mantis-telegraph': {
+    title: 'The Grand Mantis',
+    text: 'The Grand Mantis never folds. Its blades cut the card: it marks the line between you and it (the sawtooth line; the teeth show the tiles it hits), and cuts it next turn, hitting anything touching the line. Step away from the line.',
+    on: 'start',
+  },
+  'mantis-cut': {
+    title: 'Its cut is your weapon',
+    text: 'Its cut is a scored line now (solid, notched at both ends), and only a fold along its own cut can hurt it: fold your side over the cut onto it.',
+    on: 'event:cut',
+  },
+  'mantis-slice': {
+    title: 'It slices through',
+    text: 'Folds along other lines don\'t hurt the Mantis: it slices through the paper and stands on top.',
+    on: 'event:rise',
+    match: { slice: true },
+  },
+  'mantis-smooth': {
+    title: 'Smoothed away',
+    text: 'Hurt, the Mantis smooths away a cut that could reach it, one turn after it marks it with a wave (~). Use it now.',
+    on: 'event:mark',
+    match: { tagged: true },
+  },
+  'mantis-quick': {
+    title: 'Quick blades',
+    text: 'Badly torn, the Mantis cuts every turn: it marks the next line as soon as it cuts. You still get one move between a mark and its cut.',
+    on: 'event:mark',
+    match: { quick: true },
+  },
+  'mantis-sheet': {
+    title: 'A fresh sheet',
+    text: 'Each hit that tears the Mantis into a new phase lays the card flat again, as it was when the fight began, and every cut heals. Everyone stays on their tile, or the nearest open one.',
+    on: 'event:sheet',
+  },
   'lift-flap': {
     title: 'Lift a flap',
     text: 'Fold a crease again from the other side and only the flap you folded lifts back off; the paper underneath stays put. Step off the flap first, or you ride back with it.',

@@ -4,6 +4,42 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Grand Mantis (B1, PR 96, 2026-12-04, Claude's choice (creative lead)):
+  settled while building B0's spec (docs/08-roadmap.md "Act 3 boss (B0)").
+  The spec held up everywhere; these are the details it left open.
+  - **Plans and events:** its wake is a plan of its own (`rest`, turn.js
+    counts `wake` down), so ENEMY_AI stays plan-only. Events: `mark` with
+    `line` / `smooth` (`tagged`, `quick` flags for the hints), `cut` (with
+    the touched `cells`), `smooth` (`cap: true` when a fourth cut heals the
+    oldest), `tear` (a fold along its cut landed on it: the cut is spent,
+    the `tear` sound), `parry`, and `rise` with `slice: true`.
+  - **What threatens it** (phase 2's smooth): a whole fold along the cut,
+    either side, valid now (pocket folds and charges aside), that moves
+    paper onto its cell. The line it marks in the same beat is never the
+    one it smooths. In phase 3 the tag comes with the re-mark right after a
+    cut, so a fresh cut that reaches it lasts exactly one action.
+  - **The slash** is a hit on the top layer only, so a player pinned under
+    paper is safe (the general rule; the hall's stored line uses it), and
+    the Sharp Teeth twist's extra damage applies, as to the Crane's swat.
+  - **Slicing onto a wall:** a landing whose top is a wall still lifts it on
+    top (it never walks, so nothing else changes).
+  - **Live scores** (`liveScores`, core/turn.js): a floor state records
+    `cutter` at setup, so floors without a cutting boss never scan the
+    board (the solver's hot path). The renderer keeps `scene.scores` for
+    the arena's dashed lines and draws cuts and the mark in a pass of its
+    own (`drawSlashMarks`); the fold gesture reads the live scores.
+  - **Arenas:** `f9-mantis` (open hall, scores v1 v6 h6) and `f9-thicket`
+    (wall pillars and a wall row over your nook, scores v1 v6 h1). Stored
+    lines are the solver's shortest 1 HP lines (breadth-first, ~35 s each,
+    about 120-160k states): 13 turns / 6 charges and 19 turns / all 7. Map
+    letter `N`. The twist table has rows for them (endless never draws
+    them).
+  - **Act screen:** act 3 says "At the end: the Grand Mantis."; acts 1-2
+    keep their text. ACT_DEFS name each act's boss.
+  - **Stats:** "Grand Mantis beaten" shows once it is at least 1; a Long
+    Fold run counts at most two Crane wins (acts 1-2).
+  - **No LOGIC_VERSION bump:** for every floor without the Mantis the
+    rules are unchanged (bossDrop became bossHit with the same steps).
 - Act 3 boss (B0, PR 95, 2026-12-04, Claude's choice (creative lead)):
   the parked second boss, for act 3 (card) of Long Fold. Spec:
   docs/08-roadmap.md "Act 3 boss (B0)".

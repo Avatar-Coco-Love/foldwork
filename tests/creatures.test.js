@@ -59,4 +59,8 @@ test('creature art: every kind paints, with its rest, carried key and spawn mark
   assert.ok(open.calls.some(([k, text]) => k === 'fillText' && text === '!'));
   assert.equal(partsFor(CREATURE_SHAPES.lockjaw, { jaws: true }), CREATURE_SHAPES.lockjaw.poses.open);
   assert.equal(partsFor(CREATURE_SHAPES.lockjaw, { jaws: false }), CREATURE_SHAPES.lockjaw.parts);
+  // B1: the Grand Mantis raises its blades while it has a mark.
+  assert.equal(partsFor(CREATURE_SHAPES.mantis, { mark: 'h4' }), CREATURE_SHAPES.mantis.poses.raised);
+  assert.equal(partsFor(CREATURE_SHAPES.mantis, { mark: null }), CREATURE_SHAPES.mantis.parts);
+  assert.equal(partsFor(CREATURE_SHAPES.crane, { mark: 'h3a' }), CREATURE_SHAPES.crane.parts, 'the Crane has no poses');
 });

@@ -4,6 +4,20 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 93: A3 Foil act (2.13.0)
+- Act 2 is foil: 21 foil copies (`<id>-foil`, `layout` = the paper id)
+  of the F3-F8 layouts the twist table proves on foil, each proven again
+  under foil (needs, no-damage, fair opening, tip line); six older
+  layouts with unfair openings and the three that need a lift are left
+  out. Every act-2 tier has foil floors, so act 2 never falls back.
+- The Crane obeys foil (`noLifts` in the enemy ctx: it never marks a
+  lift; a marked crease that became one fizzles; no ↺ tags). Foil arenas
+  `f9-crane-foil` and `f9-roost-foil` (lift-free stored lines, found by
+  breadth-first search; held to the arena tests).
+- A copy counts as its layout (Layouts found) and stays out of the
+  Puzzle of the Day (par table unchanged); twist table re-run for the
+  foil ids. Decisions: OPEN-QUESTIONS "Foil act (A3)". Changelog 2.13.0.
+
 ### PR 92: A2 Template materials (2.12.0)
 - `FLOOR_TEMPLATES` entries take `material` / `scores`; `buildFloor`
   adds the material's rules (paper floors none), so checkFloor, NEEDS,

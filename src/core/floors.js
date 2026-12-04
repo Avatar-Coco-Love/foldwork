@@ -1481,7 +1481,75 @@ const CARD_COPIES = {
 
 const CARD_TEMPLATES = Object.entries(CARD_COPIES).map(([id, scores]) => materialCopy(id, 'card', { scores }));
 
-export const FLOOR_TEMPLATES = Object.freeze([...PAPER_TEMPLATES, ...FOIL_TEMPLATES, ...CARD_TEMPLATES]);
+// Floor 9 on card (B1, docs/08-roadmap.md "Act 3 boss (B0)", OPEN-QUESTIONS
+// "Grand Mantis (B1)"): the Grand Mantis's two arenas, act 3's boss
+// floors. New layouts (no paper one to copy), 7x7, 7 charges, no voids
+// (tests/floors.test.js asserts it), no exit: the floor is won when the
+// Mantis dies. It never folds: it marks the line between you and it and
+// cuts it next beat, and only a fold along one of its own cuts that lands
+// on it hurts it (core/boss.js, core/turn.js). The arena's own scores are
+// for getting about: none of them lands paper on its start. You start in
+// a nook, a wall on its side. Each carries a stored line (breadth-first
+// search at 1 HP: the shortest), held to the boss-arena tests.
+const MANTIS_HINTS = ['mantis-telegraph', 'mantis-cut', 'mantis-slice', 'mantis-smooth', 'mantis-quick', 'mantis-sheet'];
+
+const MANTIS_TEMPLATES = [
+  // The hall: open card, the Mantis near the top. Walk up within reach,
+  // and when it marks the line in front of you, step back: the cut lies
+  // there, and folding your side up over it lands on the Mantis (the
+  // hall's far rows reach its start row). After each fresh sheet it flies
+  // to a far corner: fold the edge column in (a scored line) to bring it
+  // within reach of the next cut. The stored line: 13 turns, 6 of its 7
+  // charges, no hit.
+  {
+    id: 'f9-mantis',
+    floor: 9,
+    charges: 7,
+    material: 'card',
+    scores: ['v1', 'v6', 'h6'],
+    rows: [
+      '. . . . . . .',
+      '. . . N . . .',
+      '. . . . . . .',
+      '. . . . . . .',
+      '. . . . . . .',
+      '. . . # . . .',
+      '. . . @ . . .',
+    ],
+    line: ['l', 'u', 'u', 'd', 'u', 'fh4a', 'l', 'fv6a', 'fv3b', 'r', 'fv4b', 'fv1b', 'fv4a'],
+    needs: ['fold'],
+    tip: 'The Mantis never folds, and only a fold along one of its own cuts can hurt it. Walk up close; when it marks the line in front of you, step back, and once it is cut, fold your side over it onto the Mantis. When it flies to a far edge, fold that edge in along a scored line to bring it within reach.',
+    hints: MANTIS_HINTS,
+  },
+  // The thicket: wall pillars round the Mantis and a wall row over your
+  // nook, so a dodge has few ways out. Its first cuts lie across your
+  // way: fold along them to climb over the wall row and back. After its
+  // first sheet it flies into your old nook behind the wall row; fold
+  // the hall down over the wall row onto it. The stored line: 19 turns,
+  // all 7 charges, no hit.
+  {
+    id: 'f9-thicket',
+    floor: 9,
+    charges: 7,
+    material: 'card',
+    scores: ['v1', 'v6', 'h1'],
+    rows: [
+      '. . . . . . .',
+      '. # . . . # .',
+      '. . . N . . .',
+      '. # . . . # .',
+      '. . . . . . .',
+      '. . # # # . .',
+      '. . . @ . . .',
+    ],
+    line: ['l', 'l', 'u', 'd', 'r', 'fh5a', 'r', 'fh5b', 'fh5a', 'fh3a', 'u', 'u', 'fh3b', 'd', 'u', 'u', 'fh6b', 'u', 'fh4b'],
+    needs: ['fold'],
+    tip: 'Only a fold along the Mantis\'s own cut, landing on it, hurts it. Each cut you dodge is a scored line: fold along its cuts to climb over the wall row and back, then fold your side over a fresh cut onto it. When it hides behind the wall row, fold the hall down over the wall onto it.',
+    hints: MANTIS_HINTS,
+  },
+];
+
+export const FLOOR_TEMPLATES = Object.freeze([...PAPER_TEMPLATES, ...FOIL_TEMPLATES, ...CARD_TEMPLATES, ...MANTIS_TEMPLATES]);
 
 /**
  * `under` grids from one mask: each `X` cell gets THICK floor layers
