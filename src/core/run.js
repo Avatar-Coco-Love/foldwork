@@ -152,7 +152,9 @@ export function addRelic(run, id) {
 /**
  * createFloorState() options for this run's current floor, from the
  * floor's own setup (core/floors.js generateFloor): spirit and relic hooks,
- * rules and the carried HP. `run` may also be a telemetry loadout
+ * rules and the carried HP. The setup's own rules (a template's material,
+ * A2: foil's noLifts, card's scores) are part of the paper, so relics
+ * can't drop them. `run` may also be a telemetry loadout
  * ({ spirit, relics, hp, maxHp, landings, rewinds, twists? }), which is how replays rebuild
  * a floor.
  */
@@ -162,7 +164,7 @@ export function floorSetupFor(run, setup) {
   return {
     ...out,
     // Endless twists (core/twists.js) last: a burden on top of the perks.
-    rules: twistHooks(twistsOf(run), 'rules', spiritHook(spirit, 'rules', out.rules)),
+    rules: twistHooks(twistsOf(run), 'rules', spiritHook(spirit, 'rules', { ...out.rules, ...(setup.rules || {}) })),
     hp: run.hp,
     maxHp: run.maxHp,
     landings: run.landings || 0,

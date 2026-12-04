@@ -4,6 +4,35 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Template materials (A2, PR 92, 2026-12-04, Claude's choice (creative lead)):
+  settled while building it.
+  - **A material template is its own entry:** `material` / `scores` on a
+    `FLOOR_TEMPLATES` entry make that template foil or card everywhere
+    (no per-template list of "also proven as" materials). A3 / A4 add
+    foil and card entries (copies of foil-proven paper layouts included,
+    under their own ids), so each is proven once, under its material,
+    by the existing per-template tests.
+  - **Rules ride on the built floor:** `buildFloor` adds the material's
+    `rules` (paper floors still have none, so nothing paper changes:
+    the twist and par tables come out the same), so `checkFloor`, NEEDS,
+    FAIR_OPENINGS, TIP_LINES, the twist table and `quickBossWin` read it
+    with no list of their own. `floorSetupFor` keeps a setup's own rules
+    over relics (`applyRelics` used to drop them); spirits and twists
+    still apply on top.
+  - **Score keys map by the board's geometry:** flipH v i → v (w-i),
+    d i ↔ a (w+h-2-i); flipV h i → h (h-i), d i ↔ a i (same index);
+    rot180 both. The roadmap's "d ↔ a" only names the axes; the test
+    checks every key folds the mirrored cells.
+  - **Pools:** Short Runs, endless and act 1 draw only paper templates
+    (`templatesFor` defaults to paper; `null` lists all). An act draws
+    its material's templates per tier; a tier with none falls back to
+    its paper ones, played as paper, and the plan lists those floors in
+    `paper`. The act screen says "for now this act folds like paper"
+    only while the whole act is fallback, else the material's line (and
+    "A few floors are still plain paper." when mixed).
+  - **Puzzle of the Day:** a material template's variants become levels
+    of that material (`variantLevel`), so a foil or card template can be
+    a day's puzzle once the par table proves it.
 - Acts engine (A1, PR 91, 2026-12-04, Claude's choice (creative lead)):
   settled while building it.
   - **Floors count within the act:** `run.floor` 1-7, `run.lastFloor` 7

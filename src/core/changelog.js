@@ -21,6 +21,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.12.0', date: '2026-12-04', pr: 92,
+    title: 'Floors made of foil and card',
+    notes: [
+      'Floors can now be made of foil or card, as Puzzles levels already can, for Long Fold\'s Foil and Card acts. Those floors arrive in the next updates; until then those acts still fold like paper, and Short Run, the daily run and endless are unchanged.',
+    ],
+  },
+  {
     version: '2.11.0', date: '2026-12-04', pr: 91,
     title: 'Acts, under the hood',
     notes: [

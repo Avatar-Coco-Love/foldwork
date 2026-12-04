@@ -565,7 +565,8 @@ designed in its own round (B0). Long Fold ships only with it.
    floors and bosses per act), `run.act` (optional: older saves are Short
    Runs), save code fields, the act screen between acts; behind a dev
    param (`?mode=long`) until 3.0.0.
-2. **A2 Template materials:** `material` / `scores` on `FLOOR_TEMPLATES`,
+2. **A2 Template materials** (done in PR 92, 2.12.0; OPEN-QUESTIONS
+   "Template materials (A2)"): `material` / `scores` on `FLOOR_TEMPLATES`,
    flips map scores, `checkFloor` / NEEDS / FAIR_OPENINGS / TIP_LINES
    and the twist and par tables read the material.
 3. **A3 Foil act:** foil Crane arenas, new foil templates.

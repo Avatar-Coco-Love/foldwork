@@ -24,6 +24,13 @@
 //     hints,          tutorial hint ids (core/hints.js) shown on this floor
 //     tip,            the Hint button's first level: a written nudge for
 //                     this floor (core/hintLine.js)
+//     material,       optional (absent: 'paper'): a MATERIAL_DEFS id
+//                     (core/materials.js; A2). Its rules are part of the
+//                     floor (buildFloor), so every proof plays by them.
+//                     Only Long Fold acts of that material draw it (actPlan,
+//                     core/acts.js): Short Runs, endless and act 1 stay paper
+//     scores,         card's scored lines, score keys for `rows` as drawn;
+//                     each variant's transform maps them (transformScores)
 //   }
 //
 // Validation (docs/05: every floor is proven solvable before it is shown).
@@ -43,6 +50,8 @@ import { solve } from './solver.js';
 import { replay, decodeAction } from './replay.js';
 import { TILE, ITEM } from './tiles.js';
 import { createRng, fork, pick, pickWeighted, nextInt, shuffle } from './rng.js';
+import { DEFAULT_MATERIAL, materialDef, materialRules, transformScores } from './materials.js';
+import { materialHints } from './hints.js';
 
 export const MAX_ATTEMPTS = 6;
 
@@ -1485,8 +1494,28 @@ export function templateFloors() {
   return [...new Set(FLOOR_TEMPLATES.map((t) => t.floor))].sort((a, b) => a - b);
 }
 
-export function templatesFor(floor, templates = FLOOR_TEMPLATES) {
-  return templates.filter((t) => t.floor === floor);
+/** A template's material id ('paper' when it has none). */
+export function templateMaterial(template) {
+  return template.material ?? DEFAULT_MATERIAL;
+}
+
+/**
+ * The templates of tier `floor` made of `material` (default paper: what a
+ * Short Run, endless and act 1 draw from); `material` null: every one.
+ */
+export function templatesFor(floor, templates = FLOOR_TEMPLATES, material = DEFAULT_MATERIAL) {
+  return templates.filter((t) => t.floor === floor && (material === null || templateMaterial(t) === material));
+}
+
+/**
+ * What a variant of `template` is made of: { material, scores } (scores:
+ * card's, mapped by the variant's transform and sorted; [] otherwise).
+ */
+export function floorMaterial(template, variant = baseVariant(template)) {
+  const material = templateMaterial(template);
+  if (!materialDef(material).scored) return { material, scores: [] };
+  const grid = toGrid(template.rows);
+  return { material, scores: transformScores(template.scores, variant.transform, grid[0].length, grid.length) };
 }
 
 export function templateById(id) {
@@ -1497,7 +1526,8 @@ export function templateById(id) {
  * Build one variant of a template. `variant` = { transform, picks, anchors }
  * fully describes it, so telemetry and tests can rebuild it; without one,
  * the base layout is built (no transform, first choices, first anchors).
- * Returns createFloorState() options plus { template, variant }.
+ * Returns createFloorState() options plus { template, variant }; a
+ * template with a material (A2) adds its `rules` (materialRules).
  */
 export function buildFloor(template, variant = baseVariant(template)) {
   const parsed = parseVariant(template, variant);
@@ -1509,7 +1539,11 @@ export function buildFloor(template, variant = baseVariant(template)) {
       if (spot) enemies.push({ kind: group.kind, ...spot });
     }
   }
-  return { board: parsed.board, player: parsed.player, enemies, charges: template.charges, template, variant };
+  const built = { board: parsed.board, player: parsed.player, enemies, charges: template.charges, template, variant };
+  // A2: a non-paper template's material rules come with the floor (paper
+  // floors keep no `rules`, as before).
+  const { material, scores } = floorMaterial(template, variant);
+  return material === DEFAULT_MATERIAL ? built : { ...built, rules: materialRules(material, scores) };
 }
 
 /** parseMap() of a variant's layout (transform and `vary` picks applied). */
@@ -1649,6 +1683,7 @@ export function generateFloor(floor, seed, {
 
 function finish(floor, built, attempt, rejected, checked) {
   const { template, variant, ...setup } = built;
+  const material = templateMaterial(template);
   return {
     setup,
     info: {
@@ -1658,7 +1693,8 @@ function finish(floor, built, attempt, rejected, checked) {
       attempt, // -1: every roll failed and the base layout was used
       rejected,
       checked, // 'tested' (proven by the test suite), 'runtime' or 'fallback'
-      hints: template.hints || [],
+      hints: [...new Set([...materialHints(material), ...(template.hints || [])])],
+      ...(material === DEFAULT_MATERIAL ? {} : { material }), // A2: what the floor is made of
       tip: template.tip || null,
       search: !template.line, // the Hint button can search for a next step
     },

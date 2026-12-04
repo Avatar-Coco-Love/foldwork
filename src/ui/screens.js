@@ -10,8 +10,9 @@ import {
 } from '../core/endless.js';
 import { twistsOf, twistDef, TWIST_SCRAPS } from '../core/twists.js';
 import {
-  atActGate, beginAct, actDef, ACT_COUNT, ACT_FLOORS, ACT_HEAL, ACT_LENGTH,
+  atActGate, beginAct, actDef, actPlan, ACT_COUNT, ACT_FLOORS, ACT_HEAL, ACT_LENGTH,
 } from '../core/acts.js';
+import { materialDef } from '../core/materials.js';
 import { SCRAP_RATES, runScraps } from '../core/scraps.js';
 import { takeOffer, runTag, REST_HEAL, CLEAN_HEAL } from '../core/run.js';
 import { saveSummary } from '../core/save.js';
@@ -813,9 +814,13 @@ export const actScreen = {
       ctx.saveRun();
       ctx.router.go('floor', { floor: next.floor });
     };
-    // Materials reach templates in A2-A4: until then every act folds as paper.
+    // A2: an act's floors are made of its material where templates of it
+    // exist (core/acts.js actPlan `paper` lists the stand-ins); the foil
+    // (A3) and card (A4) templates come later.
+    const { paper } = actPlan(run.seed, act);
     const material = def.material === 'paper' ? 'Plain paper, the rules you know.'
-      : `${def.name} rules come in a later update: for now this act folds like paper.`;
+      : paper.length >= ACT_LENGTH ? `${def.name} rules come in a later update: for now this act folds like paper.`
+        : `${materialDef(def.material).short}${paper.length ? ' A few floors are still plain paper.' : ''}`;
     root.append(el('div', { class: 'menu loop-gate' },
       el('h2', { class: 'outcome-title', text: `Act ${act} of ${ACT_COUNT}: ${def.name}` }),
       el('p', { class: 'subtitle', text: `${ACT_FLOORS} floors and a boss on floor ${ACT_LENGTH}. ${material}` }),

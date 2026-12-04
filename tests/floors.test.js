@@ -183,7 +183,7 @@ const STRAIGHT_TURNS = 6;
  * floor state at 1 HP (so any hit loses).
  */
 function quickBossWin(start, turns) {
-  const actions = candidateActions(start.board, { diagonal: !!start.rules.diagonal });
+  const actions = candidateActions(start.board, { diagonal: !!start.rules.diagonal, scores: start.rules.scores });
   const seen = new Set([stateKey(start)]);
   let layer = [{ state: start, line: [] }];
   for (let d = 0; d < turns; d++) {

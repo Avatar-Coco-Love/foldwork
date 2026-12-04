@@ -4,6 +4,18 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 89: X2 Campaign chapter 5 "Card and Foil" (2.10.0)
+- Six levels, level code version 3: DOTTED LINE (card: only your bank is
+  scored), ON THE BIAS (a scored diagonal, no diagonal unlock), NO
+  TAKE-BACKS (LIFT THE FLAP on foil: roll instead of lifting), FAR ROW
+  (card: the scored bank's far row pins a Mite), NO WAY BACK (KEY KEEPER
+  on foil: drop the Lockjaw for its key), SCORED TWICE (straight and
+  diagonal scores, key and lock). 30 campaign levels.
+- `tools/puzzle-campaign.js` rows take `material` and `scores` and print
+  each material level's paper proof; a test checks the paper line is
+  refused (or paper can't win). Decisions: OPEN-QUESTIONS "Chapter 5
+  details". Changelog 2.10.0.
+
 ### PR 88: X1 Materials engine (2.9.0)
 - `core/materials.js`: Paper, Foil (`noLifts`), Card (`rules.scores`:
   only scored lines fold, `foldCheck` 'not-scored'; a scored diagonal

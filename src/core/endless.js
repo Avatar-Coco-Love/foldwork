@@ -18,7 +18,8 @@
 // normal run, untouched: its floors (generateFloor) and offers (rollOffer)
 // use the same streams as before endless existed.
 
-import { FLOOR_TEMPLATES, templatesFor, templateById, generateFloor } from './floors.js';
+import { FLOOR_TEMPLATES, templatesFor, templateById, generateFloor, templateMaterial } from './floors.js';
+import { DEFAULT_MATERIAL } from './materials.js';
 import { BOSS_FLOOR, RUN_FLOORS } from './run.js';
 import { createRng, fork, pickWeighted } from './rng.js';
 import { twistChoices, addTwist } from './twists.js';
@@ -55,7 +56,7 @@ export function loopPlan(seed, loop, templates = FLOOR_TEMPLATES) {
   const plan = {};
   for (let k = 1; k <= RUN_FLOORS; k++) {
     const top = Math.min(RUN_FLOORS, k + loop - 1);
-    const window = templates.filter((t) => t.floor >= k && t.floor <= top);
+    const window = templates.filter((t) => t.floor >= k && t.floor <= top && templateMaterial(t) === DEFAULT_MATERIAL);
     const fresh = window.filter((t) => !used.has(t.id));
     const pick = pickWeighted(rng, fresh.length ? fresh : window, () => 1);
     used.add(pick.id);
