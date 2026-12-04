@@ -10,7 +10,7 @@
 //   C  Creaseling (on floor)    J  Lockjaw (on floor)
 //   S  Spore Bloom (on floor)      G  Great Crane (on floor)
 //   i  ink                          h  tack (holds its sheet)
-//   M  Paper Moth (on floor)
+//   M  Paper Moth (on floor)       N  Grand Mantis (on floor)
 //   ?  enemy anchor (on floor): a spot a floor template may place an enemy
 //
 // parseMap(rows, { under }) → { board, player, enemies, anchors }, ready
@@ -45,6 +45,7 @@ export const MAP_LEGEND = Object.freeze({
   S: { tile: TILE.FLOOR, enemy: 'bloom' },
   G: { tile: TILE.FLOOR, enemy: 'crane' },
   M: { tile: TILE.FLOOR, enemy: 'moth' }, // 2.6 (M1)
+  N: { tile: TILE.FLOOR, enemy: 'mantis' }, // B1
   '?': { tile: TILE.FLOOR, anchor: true },
   ...Object.fromEntries(Object.entries(PLATES).map(([ch, link]) => [ch, { tile: TILE.PLATE, link }])),
   ...Object.fromEntries(Object.entries(GATES).map(([ch, link]) => [ch, { tile: TILE.GATE, link }])),

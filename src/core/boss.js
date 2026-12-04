@@ -289,3 +289,130 @@ function less(a, b) {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
   return false;
 }
+
+// ---------------------------------------------------------------------------
+// The Grand Mantis (B1; docs/08-roadmap.md "Act 3 boss (B0)", OPEN-QUESTIONS
+// "Act 3 boss (B0)" and "Grand Mantis (B1)"). It never folds: it marks the
+// straight line between the player and itself, and cuts it on its next
+// beat (core/turn.js mantisCut: damage to everything touching the line,
+// then the line joins its cuts). A cut is a scored line (liveScores), and
+// only a fold along one of its own cuts that lands on it hurts it
+// (turn.js resolveFold). Def `boss.cut` = { damage, cap, wake, smooth,
+// quick }. Instance fields, all primitives (cloneBoard and the solver's
+// stateKey keep them): `mark` (a score key, 'h3': no side, so markFolds
+// reads it as no crease of the Crane's), `smooth` (a cut it smooths away
+// on its next cut beat, or null), `cuts` (score keys joined by '+', oldest
+// first, or null) and `wake` (enemy phases left before it first marks).
+
+/** Whether a creature cuts score lines (a boss def with `boss.cut`: the Grand Mantis). */
+export function isCutter(creature) {
+  const def = creature && CREATURE_DEFS[creature.kind];
+  return !!def && !!def.boss && !!def.boss.cut;
+}
+
+/** A Mantis's cuts as a list of score keys, oldest first ([] for none). */
+export function cutsOf(creature) {
+  return creature && typeof creature.cuts === 'string' && creature.cuts ? creature.cuts.split('+') : [];
+}
+
+/** Cuts code for a list of score keys (null for none). */
+export function cutsCode(keys) {
+  return keys.length ? keys.join('+') : null;
+}
+
+/**
+ * Every cut on the board (each cutter's, oldest first), for the live
+ * scores and the renderer: [{ id, key, smooth }] (smooth: the cutter has
+ * tagged it to smooth away). Pinned cutters' cuts count: the cuts are in
+ * the card, not on the creature's back.
+ */
+export function boardCuts(board) {
+  const out = [];
+  for (const cell of board.cells) {
+    for (const l of cell.layers) {
+      const c = l.creature;
+      if (!c || !c.cuts || !isCutter(c)) continue;
+      for (const key of cutsOf(c)) out.push({ id: c.id, key, smooth: c.smooth === key });
+    }
+  }
+  return out;
+}
+
+/**
+ * The line a Mantis at `me` slashes against `player` (both {col, row}):
+ * the crease bordering the player's cell on the Mantis's side, along the
+ * axis where they are farther apart (ties: across rows, 'h'). A score
+ * key, or null when they share a cell.
+ */
+export function mantisLine(me, player) {
+  const dc = player.col - me.col;
+  const dr = player.row - me.row;
+  if (!dc && !dr) return null;
+  if (Math.abs(dr) >= Math.abs(dc)) return `h${dr > 0 ? player.row : player.row + 1}`;
+  return `v${dc > 0 ? player.col : player.col + 1}`;
+}
+
+/** The cells a slash along score key `key` touches (both sides, the full board length). */
+export function slashCells(board, key) {
+  const m = /^([vh])(\d+)$/.exec(key || '');
+  if (!m) return [];
+  const index = Number(m[2]);
+  const out = [];
+  if (m[1] === 'h') {
+    for (const row of [index - 1, index]) for (let col = 0; col < board.w; col++) out.push({ col, row });
+  } else {
+    for (let row = 0; row < board.h; row++) for (const col of [index - 1, index]) out.push({ col, row });
+  }
+  return out.filter((c) => inBounds(board, c.col, c.row));
+}
+
+/**
+ * Whether straight line `key` threatens the Mantis at `me`: some valid
+ * fold along it (either side, a whole fold) would land paper on its cell.
+ * `rules.noLifts` (foil) leaves lifts out, as for the player.
+ */
+export function threatens(board, me, key, rules = null) {
+  const m = /^([vh])(\d+)$/.exec(key || '');
+  if (!m) return false;
+  for (const side of SIDES) {
+    const check = validateFold(board, { axis: m[1], index: Number(m[2]), side });
+    if (!check.ok || (rules && rules.noLifts && check.lift)) continue;
+    if (check.moves.some((mv) => mv.count && mv.to.col === me.col && mv.to.row === me.row)) return true;
+  }
+  return false;
+}
+
+/**
+ * What a Mantis marks against `player` now: { line, smooth } (smooth: from
+ * phase `cut.smooth`, the oldest of its cuts other than `line` that
+ * threatens it, or null), or null with no line.
+ */
+export function mantisMark(board, me, player, rules = null) {
+  const line = player ? mantisLine(me, player) : null;
+  if (!line) return null;
+  const { cut } = creatureDef(me.creature.kind).boss;
+  let smooth = null;
+  if (phaseOf(me.creature) >= cut.smooth) {
+    smooth = cutsOf(me.creature).find((k) => k !== line && threatens(board, me, k, rules)) || null;
+  }
+  return { line, smooth };
+}
+
+/** Whether a Mantis cuts every enemy phase now (phase `cut.quick` on). */
+export function quickNow(creature) {
+  return phaseOf(creature) >= creatureDef(creature.kind).boss.cut.quick;
+}
+
+/**
+ * The Mantis's plan (ENEMY_AI 'mantis'): { type: 'rest' } while it wakes
+ * (turn.js counts `wake` down), { type: 'cut', line, again } when a line
+ * is marked (again: in its quick phase it marks the next line at once,
+ * after the cut), else { type: 'mark', line, smooth }; wait with no line.
+ */
+export function planMantis(board, me, { player, noLifts = false }) {
+  const c = me.creature;
+  if (c.wake > 0) return { type: 'rest' };
+  if (c.mark) return { type: 'cut', line: c.mark, again: quickNow(c) };
+  const mark = mantisMark(board, me, player, { noLifts });
+  return mark ? { type: 'mark', ...mark } : WAIT;
+}

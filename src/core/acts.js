@@ -20,17 +20,21 @@
 // with none of them falls back to its paper templates, played as paper:
 // the plan lists those floors in `paper`. Act 2 has foil templates on
 // every tier it draws, its boss arenas included (A3); act 3 has card
-// templates on every tier it draws (F5-F8, A4), and its boss is a paper
-// Crane arena until the act 3 boss (B1).
+// templates on every tier it draws (F5-F8, A4), and its boss arenas are
+// the Grand Mantis's card ones (B1), so no act falls back today.
 
 import { FLOOR_TEMPLATES, templatesFor, templateById, templateMaterial, generateFloor } from './floors.js';
 import { createRng, fork, pickWeighted } from './rng.js';
 
-/** The acts, in order: their material (core/materials.js id) and name. */
+/**
+ * The acts, in order: their material (core/materials.js id), name and
+ * boss (a CREATURE_DEFS kind: its arenas are the act material's floor 9
+ * templates; B1 gave act 3 the Grand Mantis).
+ */
 export const ACT_DEFS = Object.freeze([
-  Object.freeze({ act: 1, material: 'paper', name: 'Paper' }),
-  Object.freeze({ act: 2, material: 'foil', name: 'Foil' }),
-  Object.freeze({ act: 3, material: 'card', name: 'Card' }),
+  Object.freeze({ act: 1, material: 'paper', name: 'Paper', boss: 'crane' }),
+  Object.freeze({ act: 2, material: 'foil', name: 'Foil', boss: 'crane' }),
+  Object.freeze({ act: 3, material: 'card', name: 'Card', boss: 'mantis' }),
 ]);
 
 export const ACT_COUNT = ACT_DEFS.length;
@@ -90,7 +94,8 @@ export function clearedBefore(act, floor) {
 
 /**
  * The templates act `act`'s floor of tier `tier` draws from: those made of
- * the act's material, else (act 3's boss until B1) the tier's paper ones.
+ * the act's material, else the tier's paper ones (none today: B1 gave act
+ * 3's boss its card arenas).
  * { options, fallback } (fallback: true when paper stands in).
  */
 export function actOptions(act, tier, templates = FLOOR_TEMPLATES) {
@@ -107,8 +112,9 @@ export function actOptions(act, tier, templates = FLOOR_TEMPLATES) {
  * act's material (actOptions; `paper` lists the floors where paper stood
  * in), weight 1, from the run seed's own stream for the act (`act-<k>`),
  * never one used earlier in the run (this act or an earlier one) where
- * another is left; the boss is a Crane arena by its weight, likewise
- * fresh where one is left.
+ * another is left; the boss is an arena by its weight (a Great Crane's
+ * in acts 1-2, a Grand Mantis's in act 3), likewise fresh where one is
+ * left.
  */
 export function actPlan(seed, act, templates = FLOOR_TEMPLATES) {
   if (!actDef(act)) throw new Error(`Not an act: ${act}`);

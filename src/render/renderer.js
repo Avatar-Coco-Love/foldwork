@@ -14,7 +14,7 @@
 import { computeLayout, cellOrigin } from './layout.js';
 import { getPalette, DEFAULT_PALETTE_ID } from './palette.js';
 import { TILE, ITEM } from '../core/tiles.js';
-import { CELL, EFFECT, buildTelegraph, creaseSegment } from './preview.js';
+import { CELL, EFFECT, buildTelegraph, buildSlashMarks, creaseSegment } from './preview.js';
 import { drawCreature } from './creatures.js';
 import { grainPattern } from './grain.js';
 import { findCreature, stackHeight } from '../core/board.js';
@@ -141,7 +141,7 @@ export function createRenderer(canvas, { paletteId = DEFAULT_PALETTE_ID } = {}) 
 
 // Passes 1-2 (the board sheet and its tiles) are painted through the
 // static board cache (drawBoardCached), so draw() runs them from there.
-const PASSES = [drawBackground, drawBoardBase, drawTiles, drawScoreMarks, drawTraps, drawCreaseMarks, drawSightLanes, drawSpawnMarks, drawTelegraph, drawFoldPreview, drawHintStep, drawFoldAnim, drawActor, drawFlash];
+const PASSES = [drawBackground, drawBoardBase, drawTiles, drawScoreMarks, drawTraps, drawCreaseMarks, drawSightLanes, drawSpawnMarks, drawTelegraph, drawSlashMarks, drawFoldPreview, drawHintStep, drawFoldAnim, drawActor, drawFlash];
 
 function draw(r) {
   const { ctx } = r;
@@ -529,6 +529,122 @@ function drawTelegraph(r, ctx) {
       badge(ctx, p, L.boardX + (seg.x0 + dx * along) * size, L.boardY + (seg.y0 + dy * along) * size, rad, String(t.n), !t.fizzle);
     }
     if (t.hits) {
+      const me = findCreature(board, 'player');
+      if (me) {
+        const o = cellOrigin(L, me.col, me.row);
+        const level = Math.max(0, board.cells[me.row * board.w + me.col].layers.length - 1);
+        badge(ctx, p, o.x + size * 0.78, o.y + size * 0.22 - level * lift, size * 0.2, '!', true);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+// The Grand Mantis's lines (B1, render/preview.js buildSlashMarks), told
+// apart by pattern, never by colour alone. Its cuts: solid ink lines with
+// a slit (a thin diamond) at each end, so they read apart from the
+// arena's dashed scores; a cut it will smooth away next beat carries a
+// small wave (~) by each end. Its marked line: a sawtooth (the Crane's is
+// dashed) with a small tooth on the far edge of every cell the slash
+// touches, pointing at the line, and a "!" badge on you if you stand on
+// one. Cached per board; faded while the player previews a fold.
+function drawSlashMarks(r, ctx) {
+  const L = r.layout;
+  if (!L || (r.fx && r.fx.foldAnim)) return;
+  const board = r.scene.board;
+  if (!r.slashes || r.slashes.board !== board) r.slashes = { board, model: buildSlashMarks(board) };
+  const { cuts, marks } = r.slashes.model;
+  if (!cuts.length && !marks.length) return;
+  const p = r.palette;
+  const size = L.cellSize;
+  const X = (x) => L.boardX + x * size;
+  const Y = (y) => L.boardY + y * size;
+  ctx.save();
+  if (r.scene.preview) ctx.globalAlpha = 0.45;
+  ctx.lineCap = 'butt';
+  for (const c of cuts) {
+    const { seg } = c;
+    // A pale edge under the ink, so a cut reads over empty (dark) cells too.
+    ctx.strokeStyle = p.tileFace;
+    ctx.lineWidth = Math.max(4, Math.round(size * 0.1));
+    ctx.beginPath();
+    ctx.moveTo(X(seg.x0), Y(seg.y0));
+    ctx.lineTo(X(seg.x1), Y(seg.y1));
+    ctx.stroke();
+    ctx.strokeStyle = p.ink;
+    ctx.lineWidth = Math.max(2, Math.round(size * 0.055));
+    ctx.stroke();
+    const dx = seg.x1 - seg.x0;
+    const dy = seg.y1 - seg.y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    ctx.fillStyle = p.ink;
+    for (const [x, y, k] of [[seg.x0, seg.y0, 1], [seg.x1, seg.y1, -1]]) {
+      // The slit: a thin diamond along the line, just inside its end.
+      const cx = X(x + ux * k * 0.2);
+      const cy = Y(y + uy * k * 0.2);
+      const a = size * 0.16;
+      const b = size * 0.07;
+      ctx.beginPath();
+      ctx.moveTo(cx - ux * a, cy - uy * a);
+      ctx.lineTo(cx + seg.nx * b, cy + seg.ny * b);
+      ctx.lineTo(cx + ux * a, cy + uy * a);
+      ctx.lineTo(cx - seg.nx * b, cy - seg.ny * b);
+      ctx.closePath();
+      ctx.fill();
+      if (!c.smooth) continue;
+      // The wave: a small sine stroke beside the end, across the line.
+      const wx = X(x + ux * k * 0.5);
+      const wy = Y(y + uy * k * 0.5);
+      ctx.lineWidth = Math.max(1.5, size * 0.035);
+      ctx.beginPath();
+      for (let i = 0; i <= 8; i++) {
+        const t = i / 8 - 0.5;
+        const off = Math.sin(t * Math.PI * 4) * size * 0.05;
+        const px = wx + seg.nx * t * size * 0.5 + ux * off;
+        const py = wy + seg.ny * t * size * 0.5 + uy * off;
+        if (i) ctx.lineTo(px, py);
+        else ctx.moveTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+  const lift = layerLift(size);
+  for (const m of marks) {
+    const { seg } = m;
+    ctx.strokeStyle = p.danger;
+    ctx.fillStyle = p.danger;
+    ctx.lineWidth = Math.max(2, Math.round(size * 0.05));
+    ctx.lineJoin = 'miter';
+    // The sawtooth: zigzag along the line, two teeth per cell.
+    const dx = seg.x1 - seg.x0;
+    const dy = seg.y1 - seg.y0;
+    const steps = Math.max(2, Math.round(Math.hypot(dx, dy) * 4));
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const off = (i % 2 ? 1 : -1) * size * 0.07;
+      const px = X(seg.x0 + dx * t) + seg.nx * off;
+      const py = Y(seg.y0 + dy * t) + seg.ny * off;
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+    // A tooth on each slashed cell's far edge, pointing at the line.
+    const tooth = size * 0.12;
+    ctx.beginPath();
+    for (const t of m.teeth) {
+      const level = Math.max(0, board.cells[t.row * board.w + t.col].layers.length - 1);
+      const cx = X(t.col + 0.5 - t.nx * 0.5);
+      const cy = Y(t.row + 0.5 - t.ny * 0.5) - level * lift;
+      ctx.moveTo(cx - t.ny * tooth, cy - t.nx * tooth);
+      ctx.lineTo(cx + t.nx * tooth * 1.2, cy + t.ny * tooth * 1.2);
+      ctx.lineTo(cx + t.ny * tooth, cy + t.nx * tooth);
+      ctx.closePath();
+    }
+    ctx.fill();
+    if (m.hits) {
       const me = findCreature(board, 'player');
       if (me) {
         const o = cellOrigin(L, me.col, me.row);
@@ -1058,6 +1174,9 @@ function drawActor(r, ctx) {
   } else if (a.kind === 'hit') {
     drawHit(ctx, p, to.x, toY, size, u);
     return;
+  } else if (a.kind === 'slash') {
+    drawSlashStroke(ctx, p, L, a.line, u);
+    return;
   } else if (a.kind === 'shoot') {
     drawDart(ctx, p, from.x + size / 2, fromY + size / 2, to.x + size / 2, toY + size / 2, size, easeInOut(u));
     return;
@@ -1089,6 +1208,31 @@ function drawActor(r, ctx) {
   drawCreature(ctx, p, a.creature, x + gap, y + gap, size - gap * 2, opts);
 }
 const ACTOR_OPTS = { alpha: 1, scale: 1, rot: 0 };
+
+// The Grand Mantis's cut (B1, actor 'slash'): a fast danger stroke along
+// the line, drawn from its start to `u` of the way, its head brightest.
+function drawSlashStroke(ctx, p, L, key, u) {
+  const m = /^([vh])(\d+)$/.exec(key || '');
+  if (!m) return;
+  const seg = creaseSegment({ w: L.cols, h: L.rows }, { axis: m[1], index: Number(m[2]) });
+  if (!seg) return;
+  const size = L.cellSize;
+  const t = easeInOut(u);
+  const x0 = L.boardX + seg.x0 * size;
+  const y0 = L.boardY + seg.y0 * size;
+  const x1 = L.boardX + (seg.x0 + (seg.x1 - seg.x0) * t) * size;
+  const y1 = L.boardY + (seg.y0 + (seg.y1 - seg.y0) * t) * size;
+  ctx.save();
+  ctx.strokeStyle = p.danger;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(2, size * 0.09);
+  ctx.globalAlpha = 1 - u * 0.4;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.restore();
+}
 
 // A sting dart: a slim ink triangle flying from (x0, y0) to (x1, y1).
 function drawDart(ctx, p, x0, y0, x1, y1, size, t) {

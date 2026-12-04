@@ -15,20 +15,19 @@ first; search it, don't read it whole).
 ## Next up
 2.x content is done; materials shipped as level data (2.9-2.10), D3
 (PR 90) planned acts, A1 (PR 91) built their engine, A2 (PR 92) template
-materials, A3 (PR 93) the Foil act, A4 (PR 94) the Card act
-(docs/08-roadmap.md "Acts (D3)") and B0 (PR 95) designed act 3's boss
-(the Grand Mantis). Releases are `2.<m>.<p>` (header of
-`src/core/changelog.js`). Try acts: `?mode=long&screen=act&act=3`.
-1. **B1 The Grand Mantis** (2.15.0): build act 3's boss from
-   docs/08-roadmap.md "Act 3 boss (B0)" (its "B1 build checklist"; the
-   decisions are OPEN-QUESTIONS "Act 3 boss (B0)"): the creature and its
-   rules in core/boss.js and turn.js, live scores (its cuts) for every
-   reader, the solver included, two card arenas `f9-mantis` /
-   `f9-thicket` with stored lines (search), the arena tests made
-   boss-generic, drawing, sounds, hints, stats `mantis`, act 3's plan
-   without the paper fallback. Re-run the twist table for the arena ids.
-2. Then **A3b Foil-only templates** (foil changes the answer; A3's
-   attempts: OPEN-QUESTIONS "Foil act (A3)"), then **3.0.0 Long Fold**.
+materials, A3 (PR 93) the Foil act, A4 (PR 94) the Card act, B0 (PR 95)
+designed act 3's boss and B1 (PR 96) built it: the Grand Mantis
+(docs/08-roadmap.md "Acts (D3)" and "Act 3 boss (B0)"). Releases are
+`2.<m>.<p>` (header of `src/core/changelog.js`). Try acts:
+`?mode=long&screen=act&act=3` (`&screen=floor&act=3&floor=7` for the
+Mantis).
+1. **A3b Foil-only templates** (2.16.0): new foil layouts where foil
+   changes the answer (as paper they win by a lift; chapter 5's bar).
+   A3's attempts and what failed: OPEN-QUESTIONS "Foil act (A3)". Each
+   needs its twist table row and a par table re-run.
+2. Then **3.0.0 Long Fold**: the title row, unlock (first Crane win),
+   stats (best act reached), telemetry (`run.start` / `run.end` carry
+   the mode; dv bump; Privacy page), How to Play lines.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -88,24 +87,10 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [ ] A3b Foil-only templates (foil changes the answer)
   - [x] A4 Card act (2.14.0) (PR 94)
   - [x] B0 Design round: the act 3 boss (2.14.1) (PR 95)
-  - [ ] B1 The Grand Mantis (act 3's boss)
+  - [x] B1 The Grand Mantis (act 3's boss) (2.15.0) (PR 96)
   - [ ] 3.0.0 Long Fold
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 93: A3 Foil act (2.13.0)
-- Act 2 is foil: 21 foil copies (`<id>-foil`, `layout` = the paper id)
-  of the F3-F8 layouts the twist table proves on foil, each proven again
-  under foil (needs, no-damage, fair opening, tip line); six older
-  layouts with unfair openings and the three that need a lift are left
-  out. Every act-2 tier has foil floors, so act 2 never falls back.
-- The Crane obeys foil (`noLifts` in the enemy ctx: it never marks a
-  lift; a marked crease that became one fizzles; no ↺ tags). Foil arenas
-  `f9-crane-foil` and `f9-roost-foil` (lift-free stored lines, found by
-  breadth-first search; held to the arena tests).
-- A copy counts as its layout (Layouts found) and stays out of the
-  Puzzle of the Day (par table unchanged); twist table re-run for the
-  foil ids. Decisions: OPEN-QUESTIONS "Foil act (A3)". Changelog 2.13.0.
 
 ### PR 94: A4 Card act (2.14.0)
 - Act 3 is card: 18 card copies (`<id>-card`, `CARD_COPIES` paper id →
@@ -129,3 +114,19 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   fresh sheet, a parry on bumps, wake of 2. Two card arenas, proven by
   the arena tests made boss-generic. B1's checklist.
 - Decisions: OPEN-QUESTIONS "Act 3 boss (B0)". Changelog 2.14.1.
+
+### PR 96: B1 The Grand Mantis (2.15.0)
+- Act 3's boss: `CREATURE_DEFS.mantis` (`boss.cut`), `planMantis` and
+  helpers in core/boss.js (`mantisLine`, `mantisMark`, `threatens`,
+  `slashCells`, `boardCuts`); turn.js `mantisCut`, `cutterLanding` (a
+  fold along its cut: `tear` + `bossHit`, shared with `bossDrop`; else
+  slice or pin), parry, cuts heal on a fresh sheet. `liveScores(state)`
+  (rules.scores + its cuts) for foldCheck, the gesture and keys;
+  `searchScores` for the solver; `creatureKey` keeps its fields.
+- Arenas `f9-mantis` (hall) and `f9-thicket` (walls), card, stored BFS
+  lines; arena tests boss-generic (`quickBossWin` by bossIds and `hit`),
+  `mantis.test.js`. Act 3's plan has no paper floor; act screen names it.
+- Drawing (shape + `raised` pose, sawtooth mark with teeth, slit cuts,
+  smooth waves, slash stroke), preview cues and status, sounds `whet`
+  `slit` `parry` `smooth`, six hints, stats `mantis`. Twist table re-run
+  for the arenas. Decisions: OPEN-QUESTIONS "Grand Mantis (B1)".

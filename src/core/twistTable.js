@@ -428,4 +428,10 @@ export const TWIST_TABLE = Object.freeze({
     'id//': {s:[0,1],f:1,b:[0,1]},
     'flipH//': {s:[6,1],f:1,b:[6,1]},
   },
+  'f9-mantis': {
+    'id//': {s:[6,0],f:0,b:null},
+  },
+  'f9-thicket': {
+    'id//': {s:[0,0],f:0,b:null},
+  },
 });

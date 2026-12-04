@@ -80,6 +80,19 @@ working. Read this at the start of every conversation (after
   (`core/hints.js`; `boardHints(board, enemies)`).
 - Bosses → def flag `boss` + `core/boss.js`; a boss's own fold goes
   through `bossFold` (turn.js), so pins, drops and swats share the rules.
+  Any hit on a boss goes through `bossHit` (phase, fresh sheet, flight,
+  death); def `boss.startle: false` parries bumps.
+- Cutting bosses (B1, the Grand Mantis) → def `boss.cut`; logic in
+  core/boss.js (`planMantis`, plans `rest` / `mark` with `line` / `cut`)
+  and turn.js (`mantisCut`, `cutterLanding` from `resolveFold`, which now
+  takes the player's `fold`; `coverEffect(board, from, to, fold)` gives
+  'cut' / 'slice' / 'pin' for it). Its fields `mark` (a score key, no
+  side), `smooth`, `cuts`, `wake` are in the solver's `creatureKey`.
+  Anything that lists foldable lines reads `liveScores(state)` (turn.js:
+  rules.scores plus its cuts; the state's `cutter` flag skips the scan
+  elsewhere); a search builds its list with `searchScores` (solver.js:
+  every straight line too). Drawing: `buildSlashMarks` (preview.js) and
+  the renderer's `drawSlashMarks` pass; the cut stroke is actor `slash`.
 
 ## Floors, tiles and proofs
 
@@ -195,8 +208,13 @@ working. Read this at the start of every conversation (after
   Scores come from `node tools/score-template.js <id> "<tip line>"`
   (`pickScores`: the tip line's creases, what every variant's 1 HP line
   needs, decoys that shorten nothing); re-run it when a copied layout
-  changes. Act 3 draws tiers F5-F8; its boss stays a paper arena (the
-  Crane ignores `rules.scores`) until B1.
+  changes. Act 3 draws tiers F5-F8.
+- Act bosses (B1) → `ACT_DEFS[k].boss` (a creature kind; the act screen
+  names a boss other than the Crane); the arenas are the act material's
+  floor 9 templates (act 3: `f9-mantis`, `f9-thicket`, map letter `N`).
+  Arena tests in tests/floors.test.js are boss-generic (`ARENA_BOSS` per
+  material, `quickBossWin` by `bossIds` and the def's `hit`). Stats count
+  `crane` (acts 1-2) and `mantis` (act 3).
 
 ## Codes, levels and puzzles (2.0)
 

@@ -47,6 +47,18 @@ A giant paper crane that refolds the arena itself. The player must out-fold it.
 - **Fresh sheet** (9d): each hit that starts a new phase lays the arena flat again, as it began; creatures stay on their tiles (or the nearest open one).
 - **[OPEN]** Further balance and arena templates; to be tuned in playtests (arena: 7 fold charges since 6b).
 
+## Boss: The Grand Mantis (Long Fold, act 3)
+A card mantis that never folds: its blades cut new score lines into the card (B1, 2.15.0; spec docs/08-roadmap.md "Act 3 boss (B0)", decisions OPEN-QUESTIONS "Act 3 boss (B0)" and "Grand Mantis (B1)").
+- 6 HP total, 3 phases (2 HP each). Two 7x7 card arenas, `f9-mantis` (the hall) and `f9-thicket` (wall pillars), 7 charges, no voids, no exit; you start in a nook.
+- **Wake:** it rests for its first 2 enemy phases.
+- **Mark and cut:** it marks the straight line between you and it (the crease bordering your cell on its side, along the axis where you are farther apart; ties across rows), drawn as a sawtooth with teeth on every tile it touches. Next beat it cuts it: 1 damage (a blockable hit) to everything on top of a tile touching the line. One step away dodges it.
+- **Cuts are scores:** a cut folds like a scored line (either side), at most 3 at once (a fourth heals the oldest). Drawn solid, with a slit at each end.
+- **Damage:** only a fold along one of its own cuts that lands paper on it (2 each); the cut tears through (spent) and it leaps away to the free tile farthest from you. Other folds landing on it: it slices through and stands on top. A rider landing on it pins it. Bumps are parried (no damage, no flight).
+- **Phase 2:** on each mark it tags the oldest cut that could reach it (a wave at both ends) and smooths it away on the cut beat: one action to use it.
+- **Phase 3:** it cuts every turn (cut, then mark the next line at once).
+- **Fresh sheet:** each hit that starts a new phase lays the card flat as it began, and every cut heals.
+- Sounds: `whet` (mark), `slit` (cut), `parry`, `smooth`; the hit is `tear`. Stats: "Grand Mantis beaten".
+
 ## Spirits (starting characters)
 | Spirit | HP | Perk |
 |---|---|---|

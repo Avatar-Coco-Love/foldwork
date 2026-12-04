@@ -82,6 +82,27 @@ export const SOUNDS = Object.freeze({
     tone('sine', 220, 0, 0.55, 0.22, { f1: 233, a: 0.15 }),
     noise('highpass', 2400, 0.1, 0.3, 0.08, { a: 0.1 }),
   ],
+  // The Grand Mantis (B1) raises its blades: a blade on a strop (a short
+  // highpass noise sweep up) with a thin sine ping.
+  whet: [
+    noise('highpass', 1800, 0, 0.22, 0.22, { f1: 5200, a: 0.06 }),
+    tone('sine', 2640, 0.16, 0.18, 0.08),
+  ],
+  // Its cut: a dry paper slit (a fast bandpass burst falling in pitch)
+  // and a click.
+  slit: [
+    noise('bandpass', 4200, 0, 0.12, 0.5, { f1: 900, q: 2 }),
+    tone('square', 1400, 0, 0.02, 0.12),
+  ],
+  // It parries a bump: two quick triangle ticks.
+  parry: [
+    tone('triangle', 1320, 0, 0.05, 0.25),
+    tone('triangle', 1760, 0.06, 0.06, 0.22),
+  ],
+  // It smooths a cut away: a soft lowpass swish.
+  smooth: [
+    noise('lowpass', 1200, 0, 0.3, 0.2, { f1: 400, a: 0.1 }),
+  ],
   relic: [
     tone('triangle', N.C5, 0, 0.2, 0.25),
     tone('triangle', N.E5, 0.07, 0.2, 0.25),
@@ -133,7 +154,11 @@ export function soundForEvent(ev) {
     case 'pickup': return 'key';
     case 'fall': return 'fall';
     case 'death': return 'tear';
-    case 'mark': return 'telegraph';
+    case 'mark': return ev.line ? 'whet' : 'telegraph'; // the Mantis's line, or the Crane's crease
+    case 'cut': return 'slit';
+    case 'parry': return 'parry';
+    case 'smooth': return 'smooth';
+    case 'tear': return 'tear';
     case 'victory': return 'victory';
     case 'defeat': return 'defeat';
     default: return null;

@@ -9,7 +9,10 @@
 //     abandoned,  given up (a new run started over it)
 //     cleared,    floors cleared, over all runs
 //     foldKills,  enemies killed by the player's folds
-//     crane,      Great Crane wins (endless Cranes included)
+//     crane,      Great Crane wins (endless Cranes included; a Long
+//                 Fold run's act 1-2 bosses)
+//     mantis,     Grand Mantis wins (B1: a Long Fold run's act 3 boss;
+//                 older stats read 0)
 //     endless,    { runs, deepest }: endless runs ended (a loss or End
 //                 here; 1.1) and the deepest one's EndlessRecord, or null
 //     best,       null, or the run that cleared the most floors (the first
@@ -48,6 +51,9 @@ import { layoutsFound } from './layouts.js';
 import { endlessReach, cranesAgain, loopLabel } from './endless.js';
 import { twistsOf } from './twists.js';
 
+/** The Long Fold act whose boss is the Grand Mantis (B1: act 3, card). */
+const MANTIS_ACT = 3;
+
 /** How many runs the recent list keeps. */
 export const RECENT_RUNS = 20;
 
@@ -62,7 +68,7 @@ const NO_SPIRIT = 'none';
 /** A new player's stats. */
 export function createStats() {
   return {
-    runs: 0, won: 0, lost: 0, abandoned: 0, cleared: 0, foldKills: 0, crane: 0, endless: { runs: 0, deepest: null },
+    runs: 0, won: 0, lost: 0, abandoned: 0, cleared: 0, foldKills: 0, crane: 0, mantis: 0, endless: { runs: 0, deepest: null },
     best: null, spirits: {}, recent: [],
   };
 }
@@ -126,6 +132,7 @@ export function parseStats(data) {
     cleared: count(data.cleared),
     foldKills: count(data.foldKills),
     crane: count(data.crane),
+    mantis: count(data.mantis),
     endless: parseEndless(data.endless),
     best: parseRecord(data.best),
     spirits,
@@ -167,8 +174,10 @@ export function recordRun(meta, run, outcome, scraps = 0, at = 0) {
     abandoned: s.abandoned + (outcome === 'abandoned' ? 1 : 0),
     cleared: s.cleared + rec.cleared,
     foldKills: s.foldKills + count(run.foldKills),
-    // Long Fold (core/acts.js): every act boss is the Crane until B1.
-    crane: s.crane + (isLongRun(run) ? bossesBeaten(run) : won && run.lastFloor === BOSS_FLOOR ? 1 : 0),
+    // Long Fold (core/acts.js): acts 1-2 end with the Crane, act 3 with
+    // the Grand Mantis (B1).
+    crane: s.crane + (isLongRun(run) ? Math.min(bossesBeaten(run), MANTIS_ACT - 1) : won && run.lastFloor === BOSS_FLOOR ? 1 : 0),
+    mantis: s.mantis + (isLongRun(run) && bossesBeaten(run) >= MANTIS_ACT ? 1 : 0),
     best: !s.best || rec.cleared > s.best.cleared ? rec : s.best,
     spirits: {
       ...s.spirits,
@@ -277,6 +286,7 @@ export function statsView(meta, now = Date.now()) {
       { label: 'Layouts found', value: `${layouts.found} / ${layouts.total}` },
       { label: 'Fold kills', value: String(s.foldKills) },
       { label: 'Great Crane beaten', value: String(s.crane) },
+      ...(s.mantis ? [{ label: 'Grand Mantis beaten', value: String(s.mantis) }] : []),
       ...(s.endless.runs ? [{ label: 'Endless runs', value: String(s.endless.runs) }] : []),
       { label: 'Paper scraps earned', value: String(count(meta.earned)) },
     ],

@@ -109,7 +109,7 @@ const TILE_BY_ID = Object.fromEntries(LEVEL_TILES.map((t) => [t.id, t]));
 /**
  * Creatures a level can place, in code order (append only; 4 bits from
  * code version 2, 9 used: version 1 codes hold the first 8). No Great
- * Crane: its arenas and phases are boss-only.
+ * Crane or Grand Mantis: their arenas and phases are boss-only.
  */
 export const LEVEL_CREATURES = Object.freeze([null, 'player', 'mite', 'wasp', 'brute', 'creaseling', 'lockjaw', 'bloom', 'moth']);
 

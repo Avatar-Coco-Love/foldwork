@@ -128,15 +128,39 @@
 //   { type: 'ink', id, at }                      ink hurt a creature that
 //                                                stepped or soaked onto it
 //                                                (a damage follows)
+// The Grand Mantis (B1, core/boss.js):
+//   { type: 'mark', id, line, smooth, tagged?, quick? }  it marked straight
+//                                                line `line` (a score key)
+//                                                to cut next beat; smooth:
+//                                                the cut it smooths away
+//                                                then (tagged: there is
+//                                                one); quick: it cuts every
+//                                                turn now (phase 3)
+//   { type: 'cut', id, line, cells }             it cut the line: `cells`
+//                                                touch it (damages follow);
+//                                                the line is now a score
+//   { type: 'smooth', id, line, cap? }           a cut healed: smoothed away
+//                                                (or, cap: the oldest, past
+//                                                cut.cap cuts)
+//   { type: 'tear', id, line, at }               the player's fold along its
+//                                                cut `line` landed on it: the
+//                                                cut is spent (a damage follows)
+//   { type: 'parry', id, at }                    it parried a bump (after the
+//                                                bump event): no damage
+//   { type: 'rise', id, at, slice: true }        another fold landed on it:
+//                                                it sliced through onto the top
 
 import { DIRS, inBounds, getCell, topLayer, findCreature, cloneBoard, isFooting, cellIndex } from './board.js';
 import { tileDef, itemDef, ITEM, TILE } from './tiles.js';
 import { validateFold, applyFold, foldMoves, isDiagonal, isPocket, creaseEdge } from './fold.js';
 import { createCreature, creatureDef, isHeavy, isFlyer, CREATURE_DEFS } from './creatures.js';
 import { actingEnemies, reachField, planEnemy, enemiesInReach, spawnSpot, fieldAt } from './enemies.js';
-import { isBoss, marksCode, fleeSpot, spawnsNow, enteredSpawnPhase, minionSpot, minionCount, phaseOf } from './boss.js';
+import {
+  isBoss, marksCode, fleeSpot, spawnsNow, enteredSpawnPhase, minionSpot, minionCount, phaseOf,
+  isCutter, cutsOf, cutsCode, slashCells, mantisMark, boardCuts, quickNow,
+} from './boss.js';
 import { syncGates, tickPlates, isLocked, unlockLayer, keyMeetsLock, spendKey } from './environment.js';
-import { scoreAllows, scoredDiagonal } from './materials.js';
+import { scoreAllows, scoredDiagonal, scoreKey } from './materials.js';
 
 export { DIRS };
 
@@ -221,6 +245,10 @@ export function createFloorState({
   // A boss that lays the arena flat (def boss.sheet) needs the floor as it
   // began, before anyone stands on it. Never changed, so copies share it.
   const sheet = enemies.some((e) => (CREATURE_DEFS[e.kind]?.boss || {}).sheet) ? cloneBoard(board) : null;
+  // A boss that cuts score lines (the Grand Mantis) adds to the live
+  // scores (liveScores); constant per floor, so foldCheck skips the board
+  // scan everywhere else.
+  const cutter = enemies.some((e) => !!(CREATURE_DEFS[e.kind]?.boss || {}).cut);
   const at = player || defaultStart(next);
   const layer = at && topLayer(next, at.col, at.row);
   if (!layer || !isFooting(layer) || layer.creature) throw new Error('No safe start cell for the player');
@@ -247,6 +275,7 @@ export function createFloorState({
     prev: null,
     sheet,
     pendingSheet: null,
+    cutter,
   };
 }
 
@@ -296,13 +325,29 @@ export function canTakeBack(state) {
 export function foldCheck(state, fold) {
   const check = validateFold(state.board, fold);
   const extra = [];
-  if (!scoreAllows(state.rules, fold)) extra.push({ code: 'not-scored' });
-  else if (isDiagonal(fold) && !(state.rules && state.rules.diagonal) && !scoredDiagonal(state.rules, fold)) extra.push({ code: 'no-diagonal' });
+  const scores = liveScores(state);
+  const scored = scores && { scores };
+  if (!scoreAllows(scored, fold)) extra.push({ code: 'not-scored' });
+  else if (isDiagonal(fold) && !(state.rules && state.rules.diagonal) && !scoredDiagonal(scored, fold)) extra.push({ code: 'no-diagonal' });
   if (isPocket(fold) && !(state.rules && state.rules.pocket)) extra.push({ code: 'no-pocket' });
   if (state.rules && state.rules.noLifts && check.lift) extra.push({ code: 'no-lift' });
   if (state.charges <= 0) extra.push({ code: 'no-charges' });
   if (!extra.length) return check;
   return { ...check, ok: false, reasons: [...extra, ...check.reasons] };
+}
+
+/**
+ * The score lines that fold now (B1): the floor's `rules.scores` (card)
+ * plus every cut a cutting boss (the Grand Mantis) has made, or null when
+ * the floor has no scores (paper: everything folds, so its cuts only mark
+ * the weapon). Every reader of the scores goes through this: foldCheck,
+ * the fold gesture and keys, the renderer, the solver (core/solver.js).
+ */
+export function liveScores(state) {
+  const scores = state.rules && state.rules.scores;
+  if (!scores || !state.cutter) return scores || null;
+  const cuts = boardCuts(state.board).map((c) => c.key).filter((k) => !scores.includes(k));
+  return cuts.length ? [...scores, ...cuts] : scores;
 }
 
 /**
@@ -314,15 +359,27 @@ export function foldCheck(state, fold) {
  * it instead of falling, or is pinned under one that carries a creature
  * (riseOver). Pure; used by resolveFold and the fold preview.
  */
-export function coverEffect(board, from, to) {
+export function coverEffect(board, from, to, fold = null) {
   const dest = topLayer(board, to.col, to.row);
   const src = topLayer(board, from.col, from.row);
   if (!dest || !dest.creature || !src) return null;
+  if (isCutter(dest.creature)) return cutterCover(dest.creature, src, fold);
   if (tileDef(src.tile).hole) {
     if (!isFlyer(dest.creature)) return 'drop';
     return riseOver(dest.creature, src) ? 'rise' : 'pin';
   }
   return isHeavy(dest.creature) ? 'heavy' : 'pin';
+}
+
+/**
+ * A landing on a cutting boss (B1): 'cut' when the player's fold runs
+ * along one of its cuts (a hit; `fold` null: a boss's own fold, never
+ * one), 'pin' when the landing carries a rider onto it (no room above),
+ * else 'slice' (it slices through and stands on top).
+ */
+function cutterCover(creature, top, fold) {
+  if (fold && cutsOf(creature).includes(scoreKey(fold))) return 'cut';
+  return top.creature ? 'pin' : 'slice';
 }
 
 /**
@@ -361,7 +418,9 @@ export function soakCount(board, from, to, count) {
  * dropped. A pinned boss loses its mark. `pinDamage` hurts each enemy
  * pinned (Sharp Edge; not the boss). Returns whether it swatted.
  */
-export function resolveFold(s, landings, emit, { swat = null, hurt = true, pinDamage = 0 } = {}) {
+export function resolveFold(s, landings, emit, {
+  swat = null, hurt = true, pinDamage = 0, fold = null,
+} = {}) {
   let swatted = false;
   for (const l of landings) {
     if (s.status !== 'playing') break; // a boss drop won (or a fall lost) the floor
@@ -383,6 +442,10 @@ export function resolveFold(s, landings, emit, { swat = null, hurt = true, pinDa
       continue;
     }
     const top = cell.layers[cell.layers.length - 1];
+    if (isCutter(covered) && !swat) {
+      cutterLanding(s, lower, top, at, fold, emit);
+      continue;
+    }
     const hole = tileDef(top.tile).hole;
     if (hole && riseOver(covered, top)) {
       lower.creature = null; // a flyer: the void can't drop it, so it rises onto it
@@ -398,6 +461,32 @@ export function resolveFold(s, landings, emit, { swat = null, hurt = true, pinDa
   }
   if (s.pendingSheet) freshSheet(s, emit);
   return swatted;
+}
+
+// The player's fold landed on a cutting boss (on `lower`; `top` is the
+// landed stack's top) at `at` (B1, cutterCover): along one of its cuts it
+// is hit (the cut is spent, then bossHit: phase, sheet, flight); with a
+// rider landing on it, pinned (mark cleared); else it slices through onto
+// the top, mark kept.
+function cutterLanding(s, lower, top, at, fold, emit) {
+  const covered = lower.creature;
+  const effect = cutterCover(covered, top, fold);
+  if (effect === 'cut') {
+    const line = scoreKey(fold);
+    covered.cuts = cutsCode(cutsOf(covered).filter((k) => k !== line));
+    if (covered.smooth === line) covered.smooth = null;
+    lower.creature = null;
+    emit({ type: 'tear', id: covered.id, line, at: { ...at } });
+    bossHit(s, covered, at, creatureDef(covered.kind).boss.hit, emit);
+  } else if (effect === 'pin') {
+    covered.mark = null;
+    covered.smooth = null;
+    emit({ type: 'pin', id: covered.id, at });
+  } else {
+    lower.creature = null;
+    top.creature = covered;
+    emit({ type: 'rise', id: covered.id, at, slice: true });
+  }
 }
 
 // Ink under a landing at `at` (cell layers from `base` up just landed):
@@ -558,8 +647,10 @@ function runMove(s, action, emit) {
   const dest = topLayer(s.board, to.col, to.row);
   if (dest && dest.creature) {
     emit({ type: 'bump', id: PLAYER_ID, target: dest.creature.id, from, to });
-    if (isBoss(dest.creature) && !creatureDef(dest.creature.kind).boss.bump) {
-      startle(s, dest, to, emit); // no damage: it only flees
+    const boss = isBoss(dest.creature) && creatureDef(dest.creature.kind).boss;
+    if (boss && !boss.bump) {
+      if (boss.startle === false) emit({ type: 'parry', id: dest.creature.id, at: { ...to } }); // the Mantis: no flight either
+      else startle(s, dest, to, emit); // no damage: it only flees
       return null;
     }
     const stacked = getCell(s.board, to.col, to.row).layers.length >= 2;
@@ -628,7 +719,7 @@ function runFold(s, action, outerEmit, before) {
     return outerEmit(ev);
   };
   emit({ type: 'fold', fold: { ...action.fold } });
-  resolveFold(s, landings, emit, { pinDamage: s.rules.pinDamage || 0 });
+  resolveFold(s, landings, emit, { pinDamage: s.rules.pinDamage || 0, fold: action.fold });
 
   // Strand: an enemy that could reach the player before the fold, is still
   // free to act, and now has no path.
@@ -774,6 +865,12 @@ function runEnemies(s, emit, { action } = {}) {
     } else if (plan.type === 'jaws') {
       me.creature.jaws = plan.open;
       emit({ type: 'jaws', id, open: plan.open, at: { col: me.col, row: me.row } });
+    } else if (plan.type === 'rest') {
+      me.creature.wake -= 1; // the Mantis wakes (def boss.cut.wake)
+    } else if (plan.type === 'mark' && plan.line) {
+      mantisMarks(s, me.creature, plan, emit);
+    } else if (plan.type === 'cut') {
+      mantisCut(s, id, plan, ctx, emit);
     } else if (plan.type === 'mark') {
       me.creature.mark = marksCode(plan.folds);
       plan.folds.forEach((fold, k) => emit({ type: 'mark', id, fold: { ...fold }, n: k + 1 }));
@@ -792,6 +889,57 @@ function runEnemies(s, emit, { action } = {}) {
       spikeAt(s, id, plan.to, emit);
     }
   }
+}
+
+// The Mantis marks the line it cuts next beat, and tags a cut to smooth
+// then (core/boss.js mantisMark).
+function mantisMarks(s, creature, plan, emit) {
+  creature.mark = plan.line;
+  creature.smooth = plan.smooth || null;
+  const ev = { type: 'mark', id: creature.id, line: plan.line, smooth: creature.smooth };
+  if (creature.smooth) ev.tagged = true;
+  if (quickNow(creature)) ev.quick = true;
+  emit(ev);
+}
+
+// The Mantis cuts its marked line (B1): the cut it tagged is smoothed
+// away first; then every creature but a boss on the top layer of a cell
+// touching the line takes cut.damage, as a hit (blockable), row-major;
+// then the line joins its cuts as the newest (a line already cut moves to
+// newest), and past cut.cap the oldest heals. In its quick phase it marks
+// the next line at once, aimed where the player stands now.
+function mantisCut(s, id, plan, ctx, emit) {
+  let me = findCreature(s.board, id);
+  const { cut } = creatureDef(me.creature.kind).boss;
+  const c = me.creature;
+  let cuts = cutsOf(c);
+  if (c.smooth && cuts.includes(c.smooth)) {
+    cuts = cuts.filter((k) => k !== c.smooth);
+    emit({ type: 'smooth', id, line: c.smooth });
+  }
+  c.mark = null;
+  c.smooth = null;
+  const cells = slashCells(s.board, plan.line);
+  emit({ type: 'cut', id, line: plan.line, cells: cells.map((x) => ({ ...x })) });
+  for (const at of cells) {
+    if (s.status !== 'playing') return;
+    const top = topLayer(s.board, at.col, at.row);
+    if (!top || !top.creature || isBoss(top.creature)) continue;
+    const you = top.creature.id === PLAYER_ID;
+    damageAt(s, at, cut.damage + (you ? s.rules.enemyDamage : 0), emit);
+  }
+  cuts = [...cuts.filter((k) => k !== plan.line), plan.line];
+  while (cuts.length > cut.cap) {
+    emit({ type: 'smooth', id, line: cuts[0], cap: true });
+    cuts = cuts.slice(1);
+  }
+  c.cuts = cutsCode(cuts);
+  if (!plan.again || s.status !== 'playing') return;
+  me = findCreature(s.board, id);
+  const player = findCreature(s.board, PLAYER_ID);
+  if (!me || !me.top || !player) return;
+  const mark = mantisMark(s.board, me, player, { noLifts: ctx.noLifts });
+  if (mark) mantisMarks(s, c, mark, emit);
 }
 
 // Crease Trap: an enemy that just stepped or slid onto `at` takes
@@ -926,6 +1074,7 @@ function startle(s, layer, at, emit) {
 // footing left).
 function flee(s, creature, from, emit) {
   creature.mark = null;
+  if (creature.smooth) creature.smooth = null;
   const field = reachField(s.board, findCreature(s.board, PLAYER_ID));
   const to = fleeSpot(s.board, field, from, nearestFreeFooting);
   if (!to) return;
@@ -936,10 +1085,18 @@ function flee(s, creature, from, emit) {
 // A boss that falls (a void dropped on it) takes boss.drop damage instead
 // of dying, then flees; at 0 HP it dies and the floor is won.
 function bossDrop(s, creature, at, emit) {
-  const { drop, spawn, sheet } = creatureDef(creature.kind).boss;
+  bossHit(s, creature, at, creatureDef(creature.kind).boss.drop, emit);
+}
+
+// A boss already off its cell (`at`) takes `amount` (a void drop, or the
+// Mantis's cut-line fold): a hit that starts a new phase lays a fresh
+// sheet first (def boss.sheet); then it flees (and may spawn). At 0 HP it
+// dies and the floor is won.
+function bossHit(s, creature, at, amount, emit) {
+  const { spawn, sheet } = creatureDef(creature.kind).boss;
   const before = creature.hp;
-  creature.hp = Math.max(0, creature.hp - drop);
-  emit({ type: 'damage', id: creature.id, amount: drop, hp: creature.hp, at: { ...at } });
+  creature.hp = Math.max(0, creature.hp - amount);
+  emit({ type: 'damage', id: creature.id, amount, hp: creature.hp, at: { ...at } });
   if (creature.hp > 0) {
     if (sheet && s.sheet && phaseOf(creature) > phaseOf({ ...creature, hp: before })) {
       // A new phase: the arena is laid flat once this fold has landed
@@ -978,6 +1135,11 @@ function freshSheet(s, emit) {
   });
   s.board = cloneBoard(s.sheet);
   s.traps = [];
+  if (isCutter(creature)) {
+    // Every cut heals with the fresh sheet (B1).
+    creature.cuts = null;
+    creature.smooth = null;
+  }
   for (const p of placed) {
     const top = topLayer(s.board, p.at.col, p.at.row);
     const spot = isFooting(top) && !top.creature ? p.at : nearestFreeFooting(s.board, p.at);
