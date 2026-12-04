@@ -13,6 +13,7 @@ import { shopKind } from './unlocks.js';
 import { dailyLabel } from './daily.js';
 import { endlessReach, loopLabel } from './endless.js';
 import { twistsOf, twistDef } from './twists.js';
+import { isLongRun, runFloors, ACT_COUNT } from './acts.js';
 
 /** How a lost run ended, by the floor's defeat cause (core/turn.js). */
 const LOSS_TEXT = {
@@ -31,10 +32,17 @@ const LOSS_TEXT = {
 export function runSummary(run, scraps = null) {
   if (run.endless) return endlessSummary(run, scraps);
   const won = run.status === 'won';
+  const long = isLongRun(run);
   const boss = run.lastFloor === BOSS_FLOOR;
   let title;
   let text;
-  if (won) {
+  if (long) {
+    // Long Fold (core/acts.js): every act ends on the Crane until B1.
+    title = won ? 'The Long Fold is done' : 'Torn';
+    const say = LOSS_TEXT[run.cause] || ((floor) => `The run ended on floor ${floor}.`);
+    text = won ? 'You folded through all three acts. The run is won.'
+      : say(`${run.floor} of act ${run.act.act}`);
+  } else if (won) {
     title = boss ? 'The Crane falls' : 'Run complete';
     text = boss
       ? 'You folded the Great Crane out of the sky. The run is won.'
@@ -52,8 +60,9 @@ export function runSummary(run, scraps = null) {
     text,
     rows: [
       ...(run.daily ? [{ id: 'daily', label: 'Daily', value: `${dailyLabel(run.daily)} · ${run.practice ? 'practice' : 'scored run'}` }] : []),
+      ...(long ? [{ id: 'act', label: 'Long Fold', value: won ? `All ${ACT_COUNT} acts` : `Act ${run.act.act} of ${ACT_COUNT}` }] : []),
       { id: 'spirit', label: 'Spirit', value: spirit ? `${spirit.glyph} ${spirit.name}` : 'None' },
-      { id: 'floors', label: 'Floors cleared', value: `${run.cleared} / ${run.lastFloor}` },
+      { id: 'floors', label: 'Floors cleared', value: `${run.cleared} / ${runFloors(run)}` },
       { id: 'hp', label: 'HP', value: `${won ? run.hp : 0} / ${run.maxHp}` },
       { id: 'relics', label: 'Relics', value: relics.length ? String(relics.length) : 'None', items: relics },
       ...(scraps ? [scrapsRow(scraps)] : []),

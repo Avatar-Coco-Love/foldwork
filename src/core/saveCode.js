@@ -32,6 +32,10 @@
 //   its fold kills field counts those since the win; version 7+ then
 //   adds twist count 4, 4 per twist (CODE_TWISTS index) in order taken,
 //   and twist floors 10 (capped at 1023)) |
+//   act 1 (version 8+: 1 = a Long Fold run (core/acts.js), then act 2 and
+//   gate 1 (between acts: floor 1, its relic offer the between-acts one);
+//   its cleared field is then the floors cleared in this act (floor - 1),
+//   the total being derived) |
 //   hint floors 4, then floor 4 + presses 6 each (capped at 63) |
 //   CRC-10 of everything before it | zero padding to a whole character
 //
@@ -42,7 +46,8 @@
 // (no pool bit) read as the loading device's own unlocks. Before version
 // 4 no relic gave rewinds, so older codes read 0. Before version 5
 // there were no daily runs, before version 6 no endless runs, before
-// version 7 no twists (read: none held).
+// version 7 no twists (read: none held), before version 8 no Long Fold
+// runs (read: a Short Run).
 //
 // Room to grow: 6 bits per relic index (64 relics) and a 5-bit relic
 // count (31 held). Content past that takes a new version with wider
@@ -57,9 +62,12 @@ import { templateFloors } from './floors.js';
 import { isDailyDate, dayNumber, dateOfDay } from './daily.js';
 import { FIRST_LOOP } from './endless.js';
 import { TWIST_DEFS } from './twists.js';
+import {
+  ACT_COUNT, ACT_LENGTH, atActGate, clearedBefore, isLongRun,
+} from './acts.js';
 import { fieldsToCode, codeToBits, bitReader } from './codeBits.js';
 
-export const SAVE_CODE_VERSION = 7;
+export const SAVE_CODE_VERSION = 8;
 
 /**
  * Code order for spirits and relics. Append only: an id's position is
@@ -103,7 +111,9 @@ export function encodeSaveCode(run) {
   const won = endless && endless.won;
   // An endless run's totals are derived from its loop (toRun); its fields
   // hold the floors cleared this loop and the fold kills since the win.
-  const cleared = endless ? run.floor - 1 : run.cleared;
+  const act = isLongRun(run) ? run.act : null;
+  const cleared = endless || act ? run.floor - 1 : run.cleared;
+  if (act && (endless || daily || run.cleared !== clearedBefore(act.act, run.floor))) return null;
   const kills = (run.foldKills || 0) - (won ? won.foldKills : 0);
   if (endless && run.cleared !== won.cleared + (endless.loop - FIRST_LOOP) * run.lastFloor + run.floor - 1) return null;
   const fields = [
@@ -119,6 +129,7 @@ export function encodeSaveCode(run) {
       [endless.twists.length, 4], ...endless.twists.map((id) => [CODE_TWISTS.indexOf(id), 4]),
       [Math.min(MAX_TWIST_FLOORS, endless.twistFloors || 0), 10],
     ] : []),
+    [act ? 1 : 0, 1], ...(act ? [[act.act, 2], [atActGate(run) ? 1 : 0, 1]] : []),
     [hints.length, 4], ...hints.flatMap(([floor, n]) => [[floor, 4], [n, 6]]),
   ];
   // Anything that doesn't fit (or is unknown) means no code, never a wrong one.
@@ -159,6 +170,7 @@ export function decodeSaveCode(text, { floors = templateFloors(), pool = RELIC_P
       f.endless.twists = version >= 7 ? Array.from({ length: read(4) }, () => read(4)) : [];
       f.endless.twistFloors = version >= 7 ? read(10) : 0;
     }
+    f.act = version >= 8 && read(1) ? { act: read(2), gate: read(1) } : null;
     f.hints = Array.from({ length: read(4) }, () => [read(4), read(6)]);
     if (!check()) return { ok: false, reason: 'check' };
   } catch {
@@ -176,7 +188,11 @@ function toRun(f, floors) {
   if (relics.some((id) => !id || !RELIC_DEFS[id]) || new Set(relics).size !== relics.length) return null;
   if (f.lastFloor < 1 || f.lastFloor > Math.min(BOSS_FLOOR, runLength(floors))) return null;
   if (f.floor < 1 || f.floor > f.lastFloor || f.cleared > f.floor - 1) return null;
-  if (f.hp < 1 || f.hp > f.maxHp || (f.offer && f.floor < 2)) return null;
+  const a = f.act;
+  // Between acts (Long Fold) the relic offer waits on floor 1.
+  if (f.hp < 1 || f.hp > f.maxHp || (f.offer && f.floor < 2 && !(a && a.gate))) return null;
+  if (a && (f.endless || f.daily || a.act < 1 || a.act > ACT_COUNT || f.lastFloor !== ACT_LENGTH
+    || (a.gate && (a.act < 2 || f.floor !== 1)))) return null;
   const hints = {};
   for (const [floor, n] of f.hints) {
     if (floor < 1 || floor > f.lastFloor || !n || hints[floor]) return null;
@@ -201,7 +217,7 @@ function toRun(f, floors) {
     pool: !daily && Array.isArray(f.pool) ? f.pool.slice() : RELIC_POOL_ALL,
     landings: f.landings,
     rewinds: f.rewinds,
-    cleared: e ? e.cleared + (e.loop - FIRST_LOOP) * f.lastFloor + f.floor - 1 : f.cleared,
+    cleared: e ? e.cleared + (e.loop - FIRST_LOOP) * f.lastFloor + f.floor - 1 : a ? clearedBefore(a.act, f.floor) : f.cleared,
     foldKills: e ? e.foldKills + f.foldKills : f.foldKills,
     offer: null,
     clean: !!f.clean,
@@ -214,8 +230,10 @@ function toRun(f, floors) {
         loop: e.loop, twists, twistFloors: e.twistFloors, ...(e.gate ? { gate: true } : {}), won: { cleared: e.cleared, foldKills: e.foldKills },
       },
     } : {}),
+    ...(a ? { act: { act: a.act, ...(a.gate ? { gate: true } : {}) } } : {}),
   };
-  // The offer waiting after the floor before this one (core/run.js finishFloor).
-  if (f.offer) run.offer = rollOffer(run, f.floor - 1);
+  // The offer waiting after the floor before this one (core/run.js
+  // finishFloor), or between acts the one after the last act's boss.
+  if (f.offer) run.offer = rollOffer(run, a && a.gate ? ACT_LENGTH : f.floor - 1);
   return run;
 }

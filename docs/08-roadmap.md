@@ -560,7 +560,8 @@ folds obey foil too). Act 3: **a new boss** (the parked second boss),
 designed in its own round (B0). Long Fold ships only with it.
 
 **Build order (PR chunks in PROGRESS.md):**
-1. **A1 Acts engine:** `core/acts.js` (pure: `actPlan(seed, act)`,
+1. **A1 Acts engine** (done in PR 91, 2.11.0; OPEN-QUESTIONS "Acts
+   engine (A1)"): `core/acts.js` (pure: `actPlan(seed, act)`,
    floors and bosses per act), `run.act` (optional: older saves are Short
    Runs), save code fields, the act screen between acts; behind a dev
    param (`?mode=long`) until 3.0.0.

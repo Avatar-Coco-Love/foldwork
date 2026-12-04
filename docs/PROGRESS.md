@@ -13,14 +13,17 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-2.x content is done; materials shipped as level data (2.9-2.10), and D3
-(PR 90) planned acts (docs/08-roadmap.md "Acts (D3)"). Releases are `2.<m>.<p>`
+2.x content is done; materials shipped as level data (2.9-2.10), D3
+(PR 90) planned acts and A1 (PR 91) built their engine (docs/08-roadmap.md "Acts (D3)"). Releases are `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **A1 Acts engine** (2.11.0): `core/acts.js` (pure `actPlan(seed,
-   act)`), `run.act` (optional: older saves are Short Runs), save code
-   fields, the screen between acts, behind `?mode=long`. Spec:
-   docs/08-roadmap.md "Acts (D3)" (build order there).
-2. **A2 Template materials**, then A3, A4, B0/B1, 3.0.0.
+1. **A2 Template materials** (2.12.0): `material` / `scores` on
+   `FLOOR_TEMPLATES`, flips map scores (flipH: v i → w-i, d ↔ a; flipV:
+   h i → h-i, d ↔ a), `checkFloor` / NEEDS / FAIR_OPENINGS / TIP_LINES
+   and the twist and par tables read the material; `actFloor` (core/acts.js)
+   applies the act's material once templates carry one (today
+   `info.material` is only recorded). Spec: docs/08-roadmap.md "Acts
+   (D3)" (build order there). Try it: `?mode=long` (A1, PR 91).
+2. Then A3 Foil act, A4 Card act, B0/B1, 3.0.0.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -74,7 +77,7 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] X2 Campaign chapter 5 "Card and Foil" (2.10.0) (PR 89)
   - [x] D3 Design round: acts (PR 90)
 - [ ] **Acts** (D3; docs/08-roadmap.md "Acts (D3)")
-  - [ ] A1 Acts engine (behind `?mode=long`)
+  - [x] A1 Acts engine (behind `?mode=long`) (2.11.0) (PR 91)
   - [ ] A2 Template materials
   - [ ] A3 Foil act
   - [ ] A4 Card act
@@ -82,18 +85,6 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [ ] 3.0.0 Long Fold
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 88: X1 Materials engine (2.9.0)
-- `core/materials.js`: Paper, Foil (`noLifts`), Card (`rules.scores`:
-  only scored lines fold, `foldCheck` 'not-scored'; a scored diagonal
-  needs no diagonal unlock). Solver and Hint try only scored lines.
-- Levels: `material`, `scores`; level code version 3 (paper levels keep
-  their older codes); lint "score at least one" on card. Editor: Board
-  sheet (size, material, score toggles); `setMaterial`, `toggleScore`.
-- Play: dashed score marks (`scene.scores`), drags snap and keys step to
-  scored lines, Foil and Card hint cards and How to Play lines.
-- Tests `materials.test.js` (+ fold gesture). Decisions: OPEN-QUESTIONS
-  "Materials engine (X1)". Changelog 2.9.0.
 
 ### PR 89: X2 Campaign chapter 5 "Card and Foil" (2.10.0)
 - Six levels, level code version 3: DOTTED LINE (card: only your bank is
@@ -115,3 +106,16 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   new boss for act 3; 3.0.0 ships Long Fold. Build order A1-A4, B0-B1.
 - Decisions: OPEN-QUESTIONS "Acts (D3)" (the "Act length" question is
   settled). Changelog 2.10.1.
+
+### PR 91: A1 Acts engine (2.11.0)
+- `core/acts.js` (pure): `actPlan(seed, act)` (act k floor j draws tier
+  min(8, j + 2(k-1)), stream `act-<k>`, no template twice in the run
+  while its tier has another; the boss a Crane arena, fresh too),
+  `actFloor`, `nextAct`, `beginAct`, `atActGate`, `runFloors`.
+- `run.act = { act, gate? }` (absent: Short Run); floors count within
+  the act (7, boss last); rest after act floors 3 and 6; a boss win
+  heals +2 and offers a relic, then the act screen (`actScreen`). Save
+  code version 8 (act bit). Scraps, summary and stats count act bosses
+  and 21 floors. All behind `?mode=long`; acts 2-3 play paper for now.
+- Tests `acts.test.js`. Decisions: OPEN-QUESTIONS "Acts engine (A1)".
+  Changelog 2.11.0.

@@ -6,7 +6,7 @@ working. Read this at the start of every conversation (after
 
 ## Everywhere
 
-- Dev URL params: `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
+- Dev URL params: `?mode=long&screen=act&act=2` (`&screen=floor&act=3&floor=7`), `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
 - Rule change that alters replays → bump `LOGIC_VERSION` (`src/config.js`).
   A telemetry event's changed `data` shape → bump its `dv`.
 - New random streams → `fork(runRng, 'label')`; never use `Math.random` in logic.
@@ -150,6 +150,19 @@ working. Read this at the start of every conversation (after
   changes; a new checked twist needs a column there). New ids are appended to `CODE_TWISTS`
   (`saveCode.js`, 4 bits: room for 16). Floors get them via
   `floorSetupFor` (`twistsOf(run)`, also a loadout's `twists`).
+
+## Acts (Long Fold, D3)
+
+- Acts (A1) → `core/acts.js`: an act is a pure function of seed and act
+  number (`actPlan`, streams `act-<k>`, `act-<k>-floor-<j>`,
+  `act-<k>-offers-<j>`; the between-acts offer is its act's floor 7).
+  Anything a Long Fold run adds goes in `run.act` (`{ act, gate? }`;
+  absent: a Short Run, older saves too) and the save code's act fields
+  (version 8). Floors count within the act (`ACT_LENGTH` 7, the boss
+  last); `cleared` is the run total (`clearedBefore`). The act screen
+  (`actScreen`, screens.js) comes after the between-acts offer. Code that
+  shows or counts floors for a whole run reads `runFloors(run)`. Behind
+  `?mode=long` until 3.0.0.
 
 ## Codes, levels and puzzles (2.0)
 

@@ -33,6 +33,9 @@
 //                 scored run was already played; no paper scraps)
 //     endless,    endless runs only (core/endless.js): { loop, twists,
 //                 gate?, won }; absent: loop 1, the normal run
+//     act,        Long Fold runs only (core/acts.js): { act, gate? }; its
+//                 floor and lastFloor count within the act. Absent: a
+//                 Short Run (older saves too)
 //     status,     'playing' | 'won' | 'lost' | 'ended' (End here, endless)
 //     cause,      why it was lost ('hp', 'fall'), else null
 //   }
@@ -50,6 +53,9 @@ import { applyRelics, relicDef, runHooks, RELIC_DEFS, RARITY_WEIGHTS } from './r
 import { spiritDef, spiritHook } from './spirits.js';
 import { createRng, fork, pickWeighted } from './rng.js';
 import { twistsOf, twistHooks } from './twists.js';
+import {
+  ACT_LENGTH, ACT_REST_FLOORS, actOfferStream, isLongRun, nextAct, offerAct,
+} from './acts.js';
 
 export const RUN_VERSION = 2;
 
@@ -99,12 +105,15 @@ export function runLength(floors = templateFloors()) {
  * `pool` is the relics its offers draw from (RunState.pool). `daily` (a
  * date) makes it that day's daily run: the date is its seed and it offers
  * every relic; `practice` marks a practice run (core/daily.js claimDaily
- * decides).
+ * decides). `long` makes it a Long Fold run (core/acts.js), on act `act`;
+ * never a daily one.
  */
 export function createRun({
-  seed, relics = [], spirit = null, floor = 1, lastFloor = runLength(), pool = RELIC_POOL_ALL,
-  daily = null, practice = false,
+  seed, relics = [], spirit = null, floor = 1, lastFloor: last = runLength(), pool = RELIC_POOL_ALL,
+  daily = null, practice = false, long = false, act = 1,
 } = {}) {
+  const acts = long && !daily;
+  const lastFloor = acts ? ACT_LENGTH : last;
   const hp = spirit ? spiritDef(spirit).hp : CREATURE_DEFS.player.hp;
   let run = {
     v: RUN_VERSION,
@@ -125,6 +134,7 @@ export function createRun({
     status: 'playing',
     cause: null,
     ...(daily ? { daily, practice: !!practice } : {}),
+    ...(acts ? { act: { act } } : {}),
   };
   run = spiritHook(spirit, 'gain', run);
   for (const id of relics) run = addRelic(run, id);
@@ -200,6 +210,12 @@ export function finishFloor(run, floorState) {
     // Endless (core/endless.js): a Crane win wraps to the next loop's
     // loop screen; nothing is offered after floor 9.
     if (run.endless) return { ...next, floor: 1, offer: null, endless: { ...next.endless, loop: run.endless.loop + 1, gate: true } };
+    // Long Fold (core/acts.js): a boss win moves on to the next act's
+    // screen (+ACT_HEAL HP, a relic offer first), or wins after the last.
+    if (isLongRun(run)) {
+      const after = nextAct(next);
+      return after.status === 'won' ? after : { ...after, offer: rollOffer(after, ACT_LENGTH) };
+    }
     return { ...next, status: 'won' };
   }
   return { ...next, floor: run.floor + 1, offer: rollOffer(next, run.floor) };
@@ -211,15 +227,19 @@ export function finishFloor(run, floorState) {
  * order, so a pool's own order never matters), weighted by rarity, none already owned
  * or covered by the spirit's perk, and no repeats, from the run seed's
  * own stream (`offers-<floor>`; `loop-<L>-offers-<floor>` in endless
- * loops), so a seed always offers the same. `rest` adds the rest option (REST_FLOORS).
+ * loops; `act-<k>-offers-<floor>` in Long Fold acts, the between-acts
+ * offer being its act's floor ACT_LENGTH), so a seed always offers the
+ * same. `rest` adds the rest option (REST_FLOORS; ACT_REST_FLOORS in acts).
  * Fewer relics are offered once the pool runs low.
  */
 export function rollOffer(run, floor) {
   // Relics shape the offer first, then endless twists (core/twists.js).
-  const { count, rest } = twistHooks(twistsOf(run), 'offer', runHooks(run.relics, 'offer', { count: OFFER_SIZE, rest: REST_FLOORS.includes(floor) }));
+  const { count, rest } = twistHooks(twistsOf(run), 'offer', runHooks(run.relics, 'offer', { count: OFFER_SIZE, rest: (isLongRun(run) ? ACT_REST_FLOORS : REST_FLOORS).includes(floor) }));
   // Endless loops past the first draw their own offers (loop 1 unchanged).
   const loop = (run.endless && run.endless.loop) || 1;
-  const rng = fork(createRng(run.seed), loop > 1 ? `loop-${loop}-offers-${floor}` : `offers-${floor}`);
+  const stream = isLongRun(run) ? actOfferStream(offerAct(run), floor)
+    : loop > 1 ? `loop-${loop}-offers-${floor}` : `offers-${floor}`;
+  const rng = fork(createRng(run.seed), stream);
   const covered = run.spirit ? spiritDef(run.spirit).covers : [];
   const pool = poolIds(run.pool).filter((id) => !run.relics.includes(id) && !covered.includes(id));
   const relics = [];

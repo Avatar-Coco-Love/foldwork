@@ -4,6 +4,18 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 88: X1 Materials engine (2.9.0)
+- `core/materials.js`: Paper, Foil (`noLifts`), Card (`rules.scores`:
+  only scored lines fold, `foldCheck` 'not-scored'; a scored diagonal
+  needs no diagonal unlock). Solver and Hint try only scored lines.
+- Levels: `material`, `scores`; level code version 3 (paper levels keep
+  their older codes); lint "score at least one" on card. Editor: Board
+  sheet (size, material, score toggles); `setMaterial`, `toggleScore`.
+- Play: dashed score marks (`scene.scores`), drags snap and keys step to
+  scored lines, Foil and Card hint cards and How to Play lines.
+- Tests `materials.test.js` (+ fold gesture). Decisions: OPEN-QUESTIONS
+  "Materials engine (X1)". Changelog 2.9.0.
+
 ### PR 87: H3 Health check (2.8.1)
 - Tests: full suite 903 in 67 s on 4 cores (no speed work); fast 651 in
   8 s. Solver: a start-of-floor Hint on every template variant is under

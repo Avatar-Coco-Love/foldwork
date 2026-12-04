@@ -4,6 +4,38 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Acts engine (A1, PR 91, 2026-12-04, Claude's choice (creative lead)):
+  settled while building it.
+  - **Floors count within the act:** `run.floor` 1-7, `run.lastFloor` 7
+    (floor 7 is the boss), the act in `run.act = { act, gate? }`, as
+    endless keeps its loop: the save code's 4-bit floor fields still fit,
+    and `cleared` stays the run total (derived in codes:
+    `clearedBefore(act, floor)`).
+  - **Between acts:** the boss win itself heals +2 HP (after the clean
+    heal) and rolls the relic offer (no rest; stream
+    `act-<k>-offers-7` of the act just done); the offer comes first,
+    then the act screen ("Act 2 of 3: Foil", Begin act 2). The run waits
+    with `act.gate` through both, so a save code or Continue lands back
+    on the right one.
+  - **Act streams:** floors `act-<k>` / `act-<k>-floor-<j>`, offers
+    `act-<k>-offers-<j>`, act 1 included (Long Fold is new, so it shares
+    nothing with Short Run's streams). Boss arenas avoid earlier acts'
+    arenas too, by their weight; floors weight 1, as endless.
+  - **`?mode=long` is not a dev-run param:** its runs save, continue and
+    bank scraps like any run, so the mode can be played through before
+    3.0.0. It makes every new non-daily run a Long Fold run.
+  - **Scraps, stats, summary:** the boss bonus per act boss beaten ("Act
+    bosses"); stats count each as a Crane win until B1 adds the act 3
+    boss; the summary and recent runs read floors out of 21. Hint counts
+    stay keyed by the act's floor (they only sum).
+  - **No new telemetry yet:** floor.start carries `act` (optional, like
+    `loop`); `run.start` / `run.end` with the mode wait for 3.0.0 (dv bump
+    and Privacy page then).
+  - **Save code version 8:** one act bit (+ act 2, gate 1); older codes
+    read as Short Runs.
+  - **Materials are recorded, not applied:** `actPlan` and `info.material`
+    carry the act's material; the act screen says foil and card rules
+    arrive later. A2 applies them.
 - Acts (D3, PR 90, 2026-12-03, Claude's choice (creative lead)): settles
   the roadmap's "Act length" question. Spec: docs/08-roadmap.md "Acts (D3)".
   - **A new mode, Long Fold, beside Short Run:** the 10-15 minute run is

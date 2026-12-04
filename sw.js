@@ -16,7 +16,7 @@
 // index.html and src/main.js. `node tools/shell-files.js` prints it;
 // tests/offline.test.js fails when it's out of date.
 
-const VERSION = '2.10.1';
+const VERSION = '2.11.0';
 const CACHE_PREFIX = 'foldwork-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -30,6 +30,7 @@ const SHELL = [
   'src/audio/music.js',
   'src/audio/sfx.js',
   'src/audio/sounds.js',
+  'src/core/acts.js',
   'src/core/board.js',
   'src/core/boss.js',
   'src/core/changelog.js',
