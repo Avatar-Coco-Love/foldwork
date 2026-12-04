@@ -8,7 +8,8 @@ import { createMeta, parseMeta, bankScraps } from '../src/core/meta.js';
 import { createMetaStore } from '../src/ui/metaStore.js';
 import { statsView } from '../src/core/stats.js';
 
-const TOTAL = FLOOR_TEMPLATES.length;
+// A3: a material copy of a paper layout (`layout`) doesn't add to the total.
+const TOTAL = FLOOR_TEMPLATES.filter((t) => !t.layout).length;
 const found = (meta) => statsView(meta).sections.find((s) => s.id === 'totals').rows.find((r) => r.label === 'Layouts found').value;
 
 test('layouts: a new player has found none; each template is new once', () => {
@@ -62,4 +63,21 @@ test('stats: "Layouts found: n / total" in the totals', () => {
   // A template added later (9h1) counts with no other change.
   assert.equal(found(seeLayout(createMeta(), 'f7-orchard').meta), `1 / ${TOTAL}`);
   assert.equal(found(seeLayout(createMeta(), 'f2-marks').meta), `1 / ${TOTAL}`); // 9h2
+});
+
+test('layouts: a foil copy is its paper layout (A3): seen once, counted once', () => {
+  const copy = FLOOR_TEMPLATES.find((t) => t.layout === 'f3-vault');
+  assert.ok(copy && copy.id !== 'f3-vault');
+  assert.ok(!layoutIds().includes(copy.id));
+  let meta = createMeta();
+  const first = seeLayout(meta, copy.id);
+  assert.equal(first.fresh, true);
+  meta = first.meta;
+  assert.deepEqual(meta.layouts, ['f3-vault'], 'stored as the layout');
+  assert.equal(isNewLayout(meta, 'f3-vault'), false);
+  assert.equal(seeLayout(meta, copy.id).fresh, false);
+  assert.deepEqual(layoutsFound(meta), { found: 1, total: TOTAL });
+  // A layout of its own (a foil-only template) counts like any other.
+  const own = FLOOR_TEMPLATES.filter((t) => t.material === 'foil' && !t.layout);
+  for (const t of own) assert.ok(layoutIds().includes(t.id), t.id);
 });

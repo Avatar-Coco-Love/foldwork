@@ -10,6 +10,10 @@
 // 9g on, not for floors they have already played. A new player starts
 // empty. The list is frozen (9h1), so a pre-9g player who updates later
 // still gets the tag on layouts added since.
+//
+// A material copy of a paper layout (A3: a foil template with `layout`)
+// is the same layout: seeing it counts as seeing its paper template, and
+// it doesn't add to the total.
 
 import { FLOOR_TEMPLATES } from './floors.js';
 
@@ -19,9 +23,15 @@ export const LAYOUTS_9G = Object.freeze([
   'f5-sweep', 'f5-press', 'f6-drop', 'f6-twin', 'f7-pocket', 'f8-crossing', 'f8-jaws', 'f9-crane',
 ]);
 
-/** Template ids that count toward the total, in template order. */
+/** Template ids that count toward the total, in template order (copies don't). */
 export function layoutIds(templates = FLOOR_TEMPLATES) {
-  return templates.map((t) => t.id);
+  return templates.filter((t) => !t.layout).map((t) => t.id);
+}
+
+/** The layout template `id` shows: its paper template's for a copy, else itself. */
+export function layoutOf(id, templates = FLOOR_TEMPLATES) {
+  const t = templates.find((x) => x.id === id);
+  return (t && t.layout) || id;
 }
 
 /**
@@ -36,16 +46,16 @@ export function parseLayouts(data, runs = 0) {
 
 /** Whether template `id` hasn't been seen yet. */
 export function isNewLayout(meta, id) {
-  return !!id && !parseLayouts(meta.layouts, meta.runs).includes(id);
+  return !!id && !parseLayouts(meta.layouts, meta.runs).includes(layoutOf(id));
 }
 
 /**
- * The meta after template `id` is seen: { meta, fresh }; `fresh` is true
- * the first time (the meta is unchanged otherwise).
+ * The meta after template `id` is seen (its layout: layoutOf): { meta,
+ * fresh }; `fresh` is true the first time (the meta is unchanged otherwise).
  */
 export function seeLayout(meta, id) {
   if (!isNewLayout(meta, id)) return { meta, fresh: false };
-  return { meta: { ...meta, layouts: [...parseLayouts(meta.layouts, meta.runs), id] }, fresh: true };
+  return { meta: { ...meta, layouts: [...parseLayouts(meta.layouts, meta.runs), layoutOf(id)] }, fresh: true };
 }
 
 /** { found, total }: layouts of this build seen, out of all of them. */

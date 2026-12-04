@@ -14,18 +14,22 @@ first; search it, don't read it whole).
 
 ## Next up
 2.x content is done; materials shipped as level data (2.9-2.10), D3
-(PR 90) planned acts, A1 (PR 91) built their engine and A2 (PR 92) template materials (docs/08-roadmap.md "Acts (D3)"). Releases are `2.<m>.<p>`
+(PR 90) planned acts, A1 (PR 91) built their engine, A2 (PR 92) template materials and A3 (PR 93) the Foil act (docs/08-roadmap.md "Acts (D3)"). Releases are `2.<m>.<p>`
 (header of `src/core/changelog.js`).
-1. **A3 Foil act** (2.13.0): foil templates for act 2 (tiers 3-8 and
-   foil Crane arenas, tier 9). A2 (PR 92) built the plumbing: a template
-   with `material: 'foil'` is drawn only by the Foil act, proven under
-   foil rules by the per-template tests (needs, `FAIR_OPENINGS`,
-   `TIP_LINES` entries as for any template); a foil copy of a foil-proven
-   paper layout (twist table Foil column) is its own entry and id.
-   Watch the Crab (quick lifts) on foil, and `templatesFor(9)` boss tests
-   (paper only by default: pass `null` or `'foil'`). Spec: docs/08-roadmap.md
-   "Acts (D3)"; conventions "Acts". Try it: `?mode=long&screen=act&act=2`.
-2. Then A4 Card act, B0/B1, 3.0.0.
+1. **A4 Card act** (2.14.0): `tools/score-template.js` picks `scores`
+   for a template from its proven lines (the creases a solution uses,
+   plus decoys); card copies of today's templates as their own entries
+   (`<id>-card`, `layout`, `material: 'card'`, `scores`), as A3's foil
+   copies (`foilCopy` in core/floors.js), proven by the same per-template
+   tests (fair opening and tip line included: `COPIES` in
+   tests/floors.test.js); act 3 tiers F5-F8. The act 3 boss stays a paper
+   Crane arena until B1. Spec: docs/08-roadmap.md "Acts (D3)";
+   conventions "Acts". Try it: `?mode=long&screen=act&act=3`.
+2. **A3b Foil-only templates** (left from A3): new foil layouts where foil
+   changes the answer (chapter 5's bar). A3's attempts (scaled-up NO
+   TAKE-BACKS, single-cell edits of f5-sink) either failed or were won by
+   a plain one-fold bridge; see OPEN-QUESTIONS "Foil act (A3)".
+3. Then B0/B1, 3.0.0.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -81,21 +85,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [ ] **Acts** (D3; docs/08-roadmap.md "Acts (D3)")
   - [x] A1 Acts engine (behind `?mode=long`) (2.11.0) (PR 91)
   - [x] A2 Template materials (2.12.0) (PR 92)
-  - [ ] A3 Foil act
+  - [x] A3 Foil act (2.13.0) (PR 93)
+  - [ ] A3b Foil-only templates (foil changes the answer)
   - [ ] A4 Card act
   - [ ] B0 Design round: the act 3 boss; B1 builds it
   - [ ] 3.0.0 Long Fold
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 90: D3 Design round: acts (2.10.1)
-- docs/08-roadmap.md "Acts (D3)": a Long Fold mode beside Short Run;
-  three acts (Paper, Foil, Card) of 6 floors and a boss (21 floors,
-  35-45 min); floors by tier per act; foil reuses the foil-proven
-  templates, card templates are tool-scored; the Crane for acts 1-2, a
-  new boss for act 3; 3.0.0 ships Long Fold. Build order A1-A4, B0-B1.
-- Decisions: OPEN-QUESTIONS "Acts (D3)" (the "Act length" question is
-  settled). Changelog 2.10.1.
 
 ### PR 91: A1 Acts engine (2.11.0)
 - `core/acts.js` (pure): `actPlan(seed, act)` (act k floor j draws tier
@@ -124,3 +120,17 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - Tests `templateMaterials.test.js` (test-only card and foil templates,
   a flipped card variant, act fallback). Decisions: OPEN-QUESTIONS
   "Template materials (A2)". Changelog 2.12.0.
+
+### PR 93: A3 Foil act (2.13.0)
+- Act 2 is foil: 21 foil copies (`<id>-foil`, `layout` = the paper id)
+  of the F3-F8 layouts the twist table proves on foil, each proven again
+  under foil (needs, no-damage, fair opening, tip line); six older
+  layouts with unfair openings and the three that need a lift are left
+  out. Every act-2 tier has foil floors, so act 2 never falls back.
+- The Crane obeys foil (`noLifts` in the enemy ctx: it never marks a
+  lift; a marked crease that became one fizzles; no ↺ tags). Foil arenas
+  `f9-crane-foil` and `f9-roost-foil` (lift-free stored lines, found by
+  breadth-first search; held to the arena tests).
+- A copy counts as its layout (Layouts found) and stays out of the
+  Puzzle of the Day (par table unchanged); twist table re-run for the
+  foil ids. Decisions: OPEN-QUESTIONS "Foil act (A3)". Changelog 2.13.0.

@@ -75,6 +75,10 @@ const NO_DAMAGE = new Set(['f2-wasp', 'f3-vault', 'f3-brute', 'f4-relay', 'f4-ga
   'f7-moat',
   // 2.8 (F2)
   'f8-roll']);
+// A3: a foil copy is held to everything its paper layout is (no-damage
+// line, fair opening, tip line), proven again under foil rules.
+const COPIES = FLOOR_TEMPLATES.filter((t) => t.layout);
+for (const t of COPIES) if (NO_DAMAGE.has(t.layout)) NO_DAMAGE.add(t.id);
 
 for (const template of FLOOR_TEMPLATES) {
   const extra = NO_DAMAGE.has(template.id) ? ', with a no-damage line' : '';
@@ -137,9 +141,14 @@ test('templates: every boss arena\'s stored line still wins as each new spirit',
 // the Crane, with no hit taken, so at any HP; every hit is a fold (no-fold
 // search can't win, checked by its `fold` need above); a broken line is
 // caught. A full search is too slow on a boss arena, so each carries one.
+// ARENAS: every material's (A3: foil arenas too; templatesFor lists paper
+// alone by default).
+const ARENAS = templatesFor(9, FLOOR_TEMPLATES, null);
+
 test('templates: floor 9 holds the boss arenas, each with one Crane, no exit and a stored line', () => {
   assert.ok(templatesFor(9).length >= 1);
-  for (const t of templatesFor(9)) {
+  assert.ok(templatesFor(9, FLOOR_TEMPLATES, 'foil').length >= 1, 'foil arenas for act 2');
+  for (const t of ARENAS) {
     const built = buildFloor(t);
     assert.ok(t.line, `${t.id}: a stored line`);
     assert.deepEqual(built.enemies.map((e) => e.kind), ['crane'], `${t.id}: one Crane, nothing else`);
@@ -147,7 +156,7 @@ test('templates: floor 9 holds the boss arenas, each with one Crane, no exit and
   }
 });
 
-for (const t of templatesFor(9)) {
+for (const t of ARENAS) {
   test(`template ${t.id}: the stored line beats the Crane at 1 HP, and a broken line fails`, () => {
     const built = buildFloor(t);
     const r = replay(createFloorState({ ...built, hp: 1 }), t.line);
@@ -215,7 +224,7 @@ function quickBossWin(start, turns) {
   return null;
 }
 
-for (const t of templatesFor(9)) {
+for (const t of ARENAS) {
   const diagonal = DIAGONAL_TURNS[t.id] ?? 5;
   test(`template ${t.id}: no clean win in ${diagonal} turns with diagonal creases, or ${STRAIGHT_TURNS} without`, () => {
     const built = { ...buildFloor(t), hp: 1 };
@@ -236,7 +245,7 @@ test('quickBossWin: finds the old f9-crane\'s 3-turn diagonal line, and the end 
   assert.equal(quickBossWin(start, 2), null);
   // The pruning keeps real wins: from 3 turns before each stored line's
   // end, it finds a win in 3.
-  for (const t of templatesFor(9)) {
+  for (const t of ARENAS) {
     const before = replay(createFloorState({ ...buildFloor(t), hp: 1 }), t.line.slice(0, -3)).state;
     assert.ok(quickBossWin(before, 3), t.id);
   }
@@ -421,6 +430,9 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f9-crane', 'f9-rift', 'f9-screen', 'f9-roost',
   'f5-blot', 'f6-tacked', 'f7-inkwell', 'f8-raft',
   'f7-moat', 'f8-roll'];
+// A3: foil copies, of every layout (a copy is a new template, so the 9h
+// rule holds it to a fair opening even where its paper one predates it).
+FAIR_OPENINGS.push(...COPIES.map((t) => t.id));
 const FAIR_TURNS = 3;
 const PLAIN = [{ type: 'move', dir: 'up' }, { type: 'move', dir: 'down' }, { type: 'move', dir: 'left' }, { type: 'move', dir: 'right' }, { type: 'wait' }];
 
@@ -526,6 +538,28 @@ const TIP_LINES = [
   { id: 'f7-moat', line: 'l l l fh5a u u u', events: ['pin', 'pin'], never: ['damage', 'fall', 'rise'] },
   { id: 'f8-roll', line: 'u l l l d fh6a fh5a u u u u', events: ['pickup', 'pin', 'pin', 'unlock'], never: ['damage', 'rise'] },
 ];
+
+// A3: a foil copy's tip is its paper layout's, so the same line must win
+// with no lift (an arena copy has its own tip: its stored line, below).
+for (const t of COPIES.filter((c) => !c.line)) {
+  const paper = TIP_LINES.find((x) => x.id === t.layout);
+  if (paper) TIP_LINES.push({ ...paper, id: t.id });
+}
+TIP_LINES.push(
+  // Foil copies of layouts older than TIP_LINES (9h1): their tips' lines.
+  { id: 'f3-vault-foil', line: 'u l d fh4a u u r', events: ['pickup', 'pin', 'unlock'], never: ['damage'] },
+  { id: 'f3-brute-foil', line: 'u l d l l w fh5a fh4a r r u u u r', events: ['pickup', 'fold', 'fold', 'unlock'], never: ['damage'] },
+  { id: 'f4-relay-foil', line: 'u u l l fh1b fh2b u r d d d l l l', events: ['fold', 'fold', 'slide', 'pickup', 'gate', 'unlock'], never: ['damage'] },
+  { id: 'f6-drop-foil', line: 'l l l fh5a u u r r u u', events: ['fall', 'drop', 'pickup', 'unlock'] },
+  { id: 'f6-twin-foil', line: 'fh5a l u r r u l u u r', events: ['fall', 'fall', 'drop', 'drop', 'pickup', 'pickup', 'unlock', 'unlock'] },
+  { id: 'f7-pocket-foil', line: 'l l l fh6a fh4a u u l l l', events: ['fold', 'fold', 'pin'] },
+  // The hall folds up and the top rows down: it rides them to you; the
+  // bump sends it into the corner, where the opened void drops on it.
+  { id: 'f9-crane-foil', line: 'fh2a fh6a fh4b d d fh5b fh5b fh5b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // Two folds pile paper over the pen wall; walk in, bump it to the far
+  // corner, and fold the voids down onto it.
+  { id: 'f9-roost-foil', line: 'fh1b fh2b u r r d fh6b fh6b fh4b', events: ['bump', 'fall', 'sheet', 'sheet', 'death'], never: ['swat'] },
+);
 
 for (const { id, line, events, never = [] } of TIP_LINES) {
   test(`template ${id}: the tip's line wins at 1 HP (${events.join(', ')})`, () => {
@@ -643,4 +677,13 @@ test('template f9-screen: the Crane rides the far rows to your side and back, th
   const c = findCreature(s.board, 'crane-0');
   assert.deepEqual([c.col, c.row], [5, 5]);
   assert.equal(topLayer(s.board, 5, 4).tile, TILE.VOID);
+});
+
+// A3: every foil template is held to the 9h bar (a fair opening and a tip
+// line).
+test('foil templates: each has a fair opening and a tip line', () => {
+  for (const t of FLOOR_TEMPLATES.filter((x) => x.material === 'foil')) {
+    assert.ok(FAIR_OPENINGS.includes(t.id), `${t.id}: fair opening`);
+    assert.ok(TIP_LINES.some((x) => x.id === t.id), `${t.id}: tip line`);
+  }
 });

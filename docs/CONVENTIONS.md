@@ -176,6 +176,18 @@ working. Read this at the start of every conversation (after
   with its own id (a foil copy of a paper layout too); per-tier tests
   that call `templatesFor(n)` see paper only, so material ones are proven
   by the per-template loops.
+- Foil act (A3) → a material copy of a paper layout is `foilCopy(id,
+  over)` (core/floors.js; id `<id>-foil`, `layout: id`): listed in
+  `FOIL_COPIES` (proven on foil by the twist table, a fair opening and a
+  tip line) or, for an arena, with its own `line` / `tip` / hints.
+  `layout` makes Layouts found count it as its paper layout (`layoutOf`,
+  core/layouts.js) and keeps it out of the Puzzle of the Day
+  (`potdTemplates`). tests/floors.test.js gives copies their paper
+  layout's NO_DAMAGE / FAIR_OPENINGS / TIP_LINES entries (`COPIES`);
+  boss-arena tests loop over `ARENAS` (every material). Foil binds the
+  Crane: the enemy ctx's `noLifts` (turn.js `runEnemies`) reaches
+  `chooseCrease`, and `bossFold` fizzles a lift; crease marks drop ↺
+  tags under `rules.noLifts` (`buildCreaseMarks(board, folds, rules)`).
 
 ## Codes, levels and puzzles (2.0)
 

@@ -4,6 +4,15 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 90: D3 Design round: acts (2.10.1)
+- docs/08-roadmap.md "Acts (D3)": a Long Fold mode beside Short Run;
+  three acts (Paper, Foil, Card) of 6 floors and a boss (21 floors,
+  35-45 min); floors by tier per act; foil reuses the foil-proven
+  templates, card templates are tool-scored; the Crane for acts 1-2, a
+  new boss for act 3; 3.0.0 ships Long Fold. Build order A1-A4, B0-B1.
+- Decisions: OPEN-QUESTIONS "Acts (D3)" (the "Act length" question is
+  settled). Changelog 2.10.1.
+
 ### PR 89: X2 Campaign chapter 5 "Card and Foil" (2.10.0)
 - Six levels, level code version 3: DOTTED LINE (card: only your bank is
   scored), ON THE BIAS (a scored diagonal, no diagonal unlock), NO

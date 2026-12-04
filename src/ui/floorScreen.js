@@ -199,7 +199,7 @@ export const floorScreen = {
     const sync = () => {
       if (creasesFor !== actionLog.length) {
         creasesFor = actionLog.length;
-        creases = buildCreaseMarks(state.board, foldsInEffect(actionLog));
+        creases = buildCreaseMarks(state.board, foldsInEffect(actionLog), state.rules);
       }
       ctx.renderer.setScene({
         board: shownBoard, preview, hint: hintMark, creases, traps: state.traps, compass: !!state.rules.compass, scores: state.rules.scores,
@@ -668,7 +668,7 @@ export const floorScreen = {
         board: was.board,
         preview: foldPreview(was, f.fold),
         hint: null,
-        creases: buildCreaseMarks(was.board, foldsInEffect(before.actions)),
+        creases: buildCreaseMarks(was.board, foldsInEffect(before.actions), was.rules),
         traps: was.traps,
         compass: !!was.rules.compass,
         scores: was.rules.scores,

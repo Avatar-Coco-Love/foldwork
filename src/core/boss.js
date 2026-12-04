@@ -39,6 +39,9 @@
 //     rules); both must move paper, and they fold in order on the next
 //     beat. The player takes swat damage at most once per beat. The arena
 //     shrinks from the strips alone (no fold-under rule).
+//   - On foil (rules.noLifts, A3) its folds obey the paper too: it never
+//     marks a crease that would lift a flap back, and a marked one that
+//     has become a lift by the time it is due fizzles.
 //
 // Creature field (a primitive, so cloneBoard and the solver's stateKey
 // handle it): `mark` (the marked creases as a code, see marksCode, or null).
@@ -137,11 +140,11 @@ export function phaseOf(creature) {
  * new ones. Plan = { type: 'crease', folds } | { type: 'mark', folds } |
  * wait (no crease it can use).
  */
-export function planCrane(board, me, { player }) {
+export function planCrane(board, me, { player, noLifts = false }) {
   const marked = markFolds(me.creature.mark);
   if (marked.length) return { type: 'crease', folds: marked };
   const count = creaseCount(me.creature);
-  const folds = chooseCreases(board, me, player, count, { needMoves: count > 1 });
+  const folds = chooseCreases(board, me, player, count, { needMoves: count > 1, noLifts });
   return folds.length ? { type: 'mark', folds } : WAIT;
 }
 
@@ -165,15 +168,16 @@ export function enteredSpawnPhase(creature, hpBefore) {
 /**
  * Up to `count` creases, each chosen on the board the earlier ones leave
  * (applyFold alone: no pins or swats are simulated), with the Crane and
- * player where that board puts them. `needMoves`: each must move paper.
+ * player where that board puts them. `needMoves`: each must move paper;
+ * `noLifts` (foil): none may lift a flap back.
  */
-export function chooseCreases(board, me, player, count = 1, { needMoves = false } = {}) {
+export function chooseCreases(board, me, player, count = 1, { needMoves = false, noLifts = false } = {}) {
   const out = [];
   let b = board;
   let at = me;
   let target = player;
   for (let k = 0; k < count; k++) {
-    const fold = chooseCrease(b, at, target, { needMoves });
+    const fold = chooseCrease(b, at, target, { needMoves, noLifts });
     if (!fold) break;
     out.push(fold);
     if (k + 1 === count) break;
@@ -188,9 +192,10 @@ export function chooseCreases(board, me, player, count = 1, { needMoves = false 
 /**
  * The crease the Crane at `me` ({col, row}) marks against `player`
  * (findCreature()'s result, or null), by the rules above. Null when no
- * crease qualifies. `needMoves`: skip creases that move no paper.
+ * crease qualifies. `needMoves`: skip creases that move no paper;
+ * `noLifts` (foil): skip creases that would lift a flap back.
  */
-export function chooseCrease(board, me, player, { needMoves = false } = {}) {
+export function chooseCrease(board, me, player, { needMoves = false, noLifts = false } = {}) {
   let best = null;
   let bestScore = null;
   for (const axis of CRANE_AXES) {
@@ -206,7 +211,7 @@ export function chooseCrease(board, me, player, { needMoves = false } = {}) {
         const dest = ride || { col: me.col, row: me.row };
         if (player && dest.col === player.col && dest.row === player.row) continue;
         const check = validateFold(board, fold);
-        if (!check.ok) continue;
+        if (!check.ok || (noLifts && check.lift)) continue;
         let covers = 0;
         let moved = 0;
         let self = false;

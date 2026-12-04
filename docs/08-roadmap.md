@@ -569,7 +569,11 @@ designed in its own round (B0). Long Fold ships only with it.
    "Template materials (A2)"): `material` / `scores` on `FLOOR_TEMPLATES`,
    flips map scores, `checkFloor` / NEEDS / FAIR_OPENINGS / TIP_LINES
    and the twist and par tables read the material.
-3. **A3 Foil act:** foil Crane arenas, new foil templates.
+3. **A3 Foil act** (done in PR 93, 2.13.0; OPEN-QUESTIONS "Foil act
+   (A3)"): foil copies of 21 foil-proven layouts (every act-2 tier), the
+   Crane's folds bound by foil, foil arenas from f9-crane and f9-roost
+   (both win without lifts after all: the twist table's search had hit
+   its cap). New foil-only layouts moved to A3b, before or after A4.
 4. **A4 Card act:** the score tool and card templates.
 5. **B0 Design round: the act 3 boss**, then **B1** builds it.
 6. **3.0.0 Long Fold:** the title row, unlock, stats (best act reached),
