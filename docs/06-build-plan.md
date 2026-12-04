@@ -64,7 +64,9 @@ Build one phase at a time. Finish, test, and summarize before moving on. Each ph
 The full roadmap, with stages and order, is `08-roadmap.md`.
 - Ink hazards and mirror tiles (new floor templates and relic interactions).
 - Two more spirits: done before 1.0 as the Crab and the Heron (PRs 61-62).
-- Additional relics and enemies (2.x); a second boss (parked, PR 64).
+- Additional relics and enemies (2.x); a second boss (parked, PR 64; settled
+  in B0, PR 95: the Grand Mantis closes Long Fold's act 3, `08-roadmap.md`
+  "Act 3 boss (B0)").
 - Endless mode: 1.1 (E1-E4, spec in `08-roadmap.md` "Endless mode").
 
 ## Open questions log

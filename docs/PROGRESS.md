@@ -15,18 +15,20 @@ first; search it, don't read it whole).
 ## Next up
 2.x content is done; materials shipped as level data (2.9-2.10), D3
 (PR 90) planned acts, A1 (PR 91) built their engine, A2 (PR 92) template
-materials, A3 (PR 93) the Foil act and A4 (PR 94) the Card act
-(docs/08-roadmap.md "Acts (D3)"). Releases are `2.<m>.<p>` (header of
+materials, A3 (PR 93) the Foil act, A4 (PR 94) the Card act
+(docs/08-roadmap.md "Acts (D3)") and B0 (PR 95) designed act 3's boss
+(the Grand Mantis). Releases are `2.<m>.<p>` (header of
 `src/core/changelog.js`). Try acts: `?mode=long&screen=act&act=3`.
-1. **B0 Design round: the act 3 boss** (a docs PR, 2.14.1): design the
-   parked second boss for act 3 (card), in docs/08-roadmap.md under
-   "Acts (D3)": its rules on card (it must obey `rules.scores`, as the
-   Crane obeys foil's `noLifts`), arenas, stored lines, hints, telemetry
-   and stats (A1 counts act bosses as Crane wins until then), and B1's
-   PR chunks. Today act 3's boss is a paper Crane arena (OPEN-QUESTIONS
-   "Card act (A4)").
-2. **B1** builds it; then **A3b Foil-only templates** (foil changes the
-   answer; A3's attempts: OPEN-QUESTIONS "Foil act (A3)"), then 3.0.0.
+1. **B1 The Grand Mantis** (2.15.0): build act 3's boss from
+   docs/08-roadmap.md "Act 3 boss (B0)" (its "B1 build checklist"; the
+   decisions are OPEN-QUESTIONS "Act 3 boss (B0)"): the creature and its
+   rules in core/boss.js and turn.js, live scores (its cuts) for every
+   reader, the solver included, two card arenas `f9-mantis` /
+   `f9-thicket` with stored lines (search), the arena tests made
+   boss-generic, drawing, sounds, hints, stats `mantis`, act 3's plan
+   without the paper fallback. Re-run the twist table for the arena ids.
+2. Then **A3b Foil-only templates** (foil changes the answer; A3's
+   attempts: OPEN-QUESTIONS "Foil act (A3)"), then **3.0.0 Long Fold**.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -85,25 +87,11 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] A3 Foil act (2.13.0) (PR 93)
   - [ ] A3b Foil-only templates (foil changes the answer)
   - [x] A4 Card act (2.14.0) (PR 94)
-  - [ ] B0 Design round: the act 3 boss; B1 builds it
+  - [x] B0 Design round: the act 3 boss (2.14.1) (PR 95)
+  - [ ] B1 The Grand Mantis (act 3's boss)
   - [ ] 3.0.0 Long Fold
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 92: A2 Template materials (2.12.0)
-- `FLOOR_TEMPLATES` entries take `material` / `scores`; `buildFloor`
-  adds the material's rules (paper floors none), so checkFloor, NEEDS,
-  fair openings, tip lines and the twist and par tables play by it
-  (tables unchanged: no material template ships yet). Flips map scores
-  (`transformScore(s)`, core/materials.js; geometry-checked).
-- Pools: Short Run, endless and act 1 draw paper only (`templatesFor`
-  defaults to paper); an act draws its material's templates per tier
-  (`actOptions`), else paper (`actPlan().paper`); `actFloor` info
-  `material` is what the floor is made of. `floorSetupFor` keeps a
-  setup's own rules over relics. Act screen text follows the plan.
-- Tests `templateMaterials.test.js` (test-only card and foil templates,
-  a flipped card variant, act fallback). Decisions: OPEN-QUESTIONS
-  "Template materials (A2)". Changelog 2.12.0.
 
 ### PR 93: A3 Foil act (2.13.0)
 - Act 2 is foil: 21 foil copies (`<id>-foil`, `layout` = the paper id)
@@ -131,3 +119,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - Act 3's boss stays a paper Crane arena (the Crane ignores scores) until
   B1; the act screen says so. Twist table re-run for the card ids.
   Decisions: OPEN-QUESTIONS "Card act (A4)". Changelog 2.14.0.
+
+### PR 95: B0 Design round: the act 3 boss (2.14.1)
+- docs/08-roadmap.md "Act 3 boss (B0)": the Grand Mantis, a card mantis
+  that never folds. It marks the line between you and it and cuts it
+  next beat (1 damage to anything touching it); a cut is a scored line,
+  and only a fold along its own cut that lands on it hurts it (2 HP).
+  6 HP, 3 phases (smooths a threatening cut; then cuts every turn),
+  fresh sheet, a parry on bumps, wake of 2. Two card arenas, proven by
+  the arena tests made boss-generic. B1's checklist.
+- Decisions: OPEN-QUESTIONS "Act 3 boss (B0)". Changelog 2.14.1.

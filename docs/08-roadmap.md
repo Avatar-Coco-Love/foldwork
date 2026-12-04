@@ -178,7 +178,8 @@ docs/07-telemetry.md "Offline play"):
   (D1, PR 77: ink and tacks instead; see "2.x content (D1)").
 - Two more spirits: Crab and Heron (OPEN-QUESTIONS "New spirits"). Done
   before 1.0 (PRs 61-62).
-- More relics and enemies; a second boss.
+- More relics and enemies; a second boss (parked in PR 64; settled in
+  B0, PR 95: the Grand Mantis, act 3's boss, see "Act 3 boss (B0)").
 - Endless mode: **1.1**, designed in E0 (PR 64), spec below. It uses the
   authored pool; a generator (Stage 3) can feed it later.
 
@@ -578,10 +579,213 @@ designed in its own round (B0). Long Fold ships only with it.
    (A4)"): `tools/score-template.js` and 18 card copies of F5-F8 layouts
    (act 3 draws F5-F8: `actTier`; every tier has card floors); the boss
    stays a paper Crane arena until B1.
-5. **B0 Design round: the act 3 boss**, then **B1** builds it.
+5. **B0 Design round: the act 3 boss** (done in PR 95, 2.14.1;
+   OPEN-QUESTIONS "Act 3 boss (B0)"): the Grand Mantis, spec in "Act 3
+   boss (B0)" below; then **B1** builds it.
 6. **3.0.0 Long Fold:** the title row, unlock, stats (best act reached),
    telemetry (`run.start` / `run.end` carry the mode; dv bump; Privacy
    page), How to Play lines.
+
+## Act 3 boss (B0)
+Designed in B0 (PR 95, 2026-12-04, OPEN-QUESTIONS "Act 3 boss (B0)",
+Claude's choice as creative lead). The parked second boss (PR 64),
+unparked by D3 for act 3 of Long Fold. B1 builds it in one PR.
+
+**The Grand Mantis** (kind `mantis`). A praying mantis cut from card
+stock: it never folds the floor. Its blades **cut score lines** into the
+card, and only a fold along one of its own cuts can hurt it. Where the
+Crane is the fold you dodge, the Mantis is the line you're handed: every
+slash you step away from becomes your weapon, for a while.
+
+### Rules (deterministic; core/boss.js beside the Crane, ai `mantis`)
+- **Def:** `mantis: { hp: 6, ai: 'mantis', fixed: true, boss: { phases:
+  3, hit: 2, bump: 0, startle: false, sheet: true, cut: { damage: 1, cap:
+  3, wake: 2, smooth: 2, quick: 3 } } }`. 6 HP, three phases of 2 HP,
+  three hits, as the Crane, so a fight runs about as long. Never walks.
+- **Wake:** for its first 2 enemy phases (`wake` counts down) it only
+  unfolds itself; its first mark is on enemy phase 3, its first cut on 4.
+  (That is what lets its arenas pass FAIR_OPENINGS: its slash follows
+  you, so a waiting line would be hit by turn 2.)
+- **Mark (raise blades):** on a mark beat it marks one straight crease
+  line, as a score key in its `mark` (`'h3'`: no side, unlike the
+  Crane's `'h3a'`, so the Crane's `markFolds` reads it as none): the
+  crease bordering your cell on its side, along the axis where you are
+  farther apart (ties: across rows, `h`). In words: "it slashes the line
+  between you and it". Once marked the line is locked.
+- **Cut (next beat):** the marked line is cut. Every creature but the
+  Mantis on the top layer of a cell touching the line (both sides, the
+  full board length) takes `cut.damage` 1, as a hit (blockable: Folded
+  Shield, Laminate). Then the line joins its **cuts** (`cuts`, score
+  keys joined by `+`, oldest first). A line already cut is just cut
+  again (it moves to newest). At most `cap` 3 cuts: a fourth heals the
+  oldest. One step away from the line dodges it; a step along it or
+  across it doesn't.
+- **Cuts are scores:** a cut folds like a scored line (either side, on
+  any material; on card it is added to `rules.scores` for every reader;
+  on paper, where everything folds already, it only marks the weapon).
+  The arena's own scores are never touched.
+- **Only its cuts hurt it:** a player's fold **along one of its cuts**
+  whose landing puts paper on its cell while it stands on top deals
+  `boss.hit` 2 (pocket folds along that line too). The cut is spent
+  (removed: "the score tears through"), and it cuts itself free and
+  flees to `fleeSpot` (the free footing farthest from you by walking),
+  mark cleared, as the Crane flees.
+- **Any other fold that lands on it:** it **slices through** and stands
+  on top of the landed stack (coverEffect `'slice'`, event `rise`, the
+  Moth's preview cue), no damage, mark kept. If the landing carries a
+  rider onto its cell (no room above), it is pinned, as the Crane is
+  (can't act, mark cleared) until the paper lifts. Its arenas have no
+  voids (a test asserts it), so the Crane's void drop never comes up.
+- **Bump:** it parries: no damage, no flight (event `parry`), and your
+  action is spent. Unlike the Crane, you can't bump it into place; it
+  only moves when hit.
+- **Phase 1** (6-5 HP): mark, cut, mark, cut (every other enemy phase).
+- **Phase 2** (4-3 HP), `smooth`: on each mark beat, if one of its cuts
+  threatens it (some valid fold along it, either side, would land paper
+  on its cell), the oldest such cut is also tagged (`smooth`, a score
+  key); on the cut beat that cut is smoothed away first, then the new
+  line is cut. You get exactly one action to use a threatened cut.
+- **Phase 3** (2-1 HP), `quick`: it stops resting. Each enemy phase it
+  cuts its marked line, then marks the next one (aimed where you stand
+  then, smooth tag included), so a cut comes every turn; you still get
+  one action between a mark and its cut.
+- **Fresh sheet** (def `sheet`, reused): a hit that starts a new phase
+  lays the arena flat as it began, and every cut heals (cuts, mark and
+  smooth cleared). Then it flees.
+- Its fight is won when it reaches 0 HP (`win(s, 'boss')`), as the
+  Crane's.
+
+**Why these rules.** Card's rule is "only scored lines fold"; the Mantis
+makes that rule the fight: it writes new scores, it smooths the ones
+that threaten it, and the arena's own scores are for getting into place.
+It never folds, spawns nothing and can't be bumped about, so nothing of
+the Crane's toolkit carries over except fleeing, phases and the fresh
+sheet (the seams B1 reuses). Its slash tracks you, so the puzzle is
+geometry: a cut lies next to you, and your side of it must reach over
+onto the Mantis. Stand close and the cut lies close to it, but its next
+slash comes sooner; stand far and you can't fold far enough.
+
+### Arenas
+- **Two card arenas** (as foil has two): `f9-mantis` (the hall) and
+  `f9-thicket` (walls), new templates of their own (not copies: no paper
+  layout to share), `floor: 9`, `material: 'card'`, `scores` of 2-4 lines
+  for getting about (never enough to reach the Mantis's start), 7x7,
+  7 charges, **no voids** (a test asserts it), one Mantis, no exit. You
+  start in a nook (a wall on the Mantis's side, as the Crane arenas).
+  They count toward Layouts found (two more layouts) and stay out of the
+  Puzzle of the Day (floor 9, as the Crane's).
+- **Act 3 draws them:** `actOptions(3, 9)` finds the card arenas, so act
+  3's plan has no `paper` floors; the act screen's "The boss arena is
+  still plain paper." line goes, and it says what waits: "At the end:
+  the Grand Mantis." Short Run, endless and acts 1-2 keep the Crane.
+- **Proven like the Crane's** (tests/floors.test.js): each carries a
+  stored `line` (a beam or breadth-first search finds it; one variant),
+  held to every arena test, which B1 makes boss-generic (find the boss
+  by `bossIds`, not `'crane-0'`; `quickBossWin`'s bound reads the def's
+  `hit`, and its "must hit" turns try only folds along a cut that land
+  on its cell): the line wins at 1 HP with no hit, a broken line fails,
+  no win without folds, no clean win in 6 turns (5 with diagonal
+  creases; wake and the cut rhythm make this hold by a wide margin),
+  the spirits' lines (SPIRIT_RULES: Heron's pin damage and Sharp Edge
+  never touch a boss), FAIR_OPENINGS (wake) and TIP_LINES (its tip's
+  events: `cut`, `damage`, `flee`, `sheet`, `death`; never `damage` on
+  you). The twist table is re-run for the two ids; the par table is
+  unchanged.
+
+### Telegraph, look and sound
+- **Look** (`CREATURE_SHAPES.mantis`, render/creatures.js, boss size):
+  upright in profile, a triangle head with two round eyes, a long
+  thorax, and two folded forelegs drawn as zigzags (the blades); score
+  dashes across its body. Told from the Crane by shape (zigzag blades
+  and a triangle head, no wings), never by colour. Pose `raised` (blades
+  up) while it has a mark. Phase pips as the Crane.
+- **Mark:** the marked line drawn as a solid sawtooth (the Crane's is
+  dashed), with small teeth on the edges of the cells touching it,
+  pointing at the line: the cells the slash hits. No glyph needed: the
+  shapes read.
+- **Cuts:** solid ink lines with a slit notch at each end, so they read
+  apart from the arena's dashed scores and from each other by pattern; a
+  cut tagged to smooth carries a small wave (`~`) at both ends.
+- **Fold preview / status** (`bossForecast`): a fold along a cut that
+  lands on it shows the hit (the Crane's drop cue) and the status says
+  "cuts the Mantis"; another fold landing on it says "the Mantis slices
+  through"; standing on a cell the marked slash touches says "its slash
+  will hit you" (else "its slash will miss you").
+- **Sound** (Web Audio, `audio/sounds.js`): `whet` for a mark (a short
+  highpass noise sweep up, like a blade on a strop, with a thin sine
+  ping); `slit` for a cut (a fast bandpass noise burst falling in pitch,
+  a dry paper slit, plus a click); `parry` (two quick triangle ticks);
+  `smooth` (a soft lowpass noise swish). The hit reuses `tear`; the boss
+  music mood is the Crane's.
+- **Motion:** a cut plays as a fast stroke along the line (durations via
+  `ctx.motion()`); with reduced motion, the line just appears.
+
+### Hints, accessibility, stats, telemetry
+- **Hints** (`HINTS`, the arenas' `hints`): `mantis-telegraph` (start:
+  "The Grand Mantis never folds. Its blades cut the card: it marks the
+  line between you and it, and cuts it next turn, hitting anything
+  touching the line. Step away from the line."), `mantis-cut`
+  (event `cut`, the first: "Its cut is a scored line now, and only a
+  fold along its own cut can hurt it: fold your side over onto it."),
+  `mantis-slice` (event `rise` on it: "Folds along other lines don't
+  hurt it: it slices through and stands on top."), `mantis-smooth`
+  (event `mark` with a smooth tag: "Hurt, it smooths away a cut that
+  could reach it, one turn after it marks it with a wave. Use it now."),
+  `mantis-quick` (phase 3: "Badly torn, it cuts every turn."),
+  `mantis-sheet` (event `sheet`: the fresh sheet, cuts healed).
+- **Accessibility:** everything is told by shape and words (pattern of
+  lines, teeth, waves, the status text); the slash cells take no colour
+  of their own. Keyboard fold stepping (`foldOptions().scores`) and the
+  drag snap include its cuts (they read the live scores); touch targets
+  unchanged.
+- **Stats:** a new `mantis` count ("Grand Mantis beaten"; older stats
+  read 0). Long Fold counts acts 1-2 bosses as Crane wins and act 3's as
+  a Mantis win (A1 counted all three as Crane wins until B1). Scraps
+  unchanged ("Act bosses"). The game has no achievements; Layouts found
+  gains the two arenas.
+- **Telemetry:** no new event type and no `dv` bump: `floor.start` /
+  `floor.end` already carry `templateId`, which names a Mantis arena.
+  3.0.0's run events with the mode come as planned.
+
+### Saves, replays, LOGIC_VERSION
+- **No LOGIC_VERSION bump:** nothing the Crane, any enemy or any floor
+  already does changes; new rules apply only to the new creature, which
+  no level code can hold (it is not in `LEVEL_CREATURES`), and no stored
+  line or replay meets it before B1.
+- **No save code change:** the Mantis's fields (`mark`, `smooth`,
+  `cuts`, `wake`, all primitives) rebuild from the action log; no new
+  action type. Its fields go in the solver's `creatureKey`.
+- A `?mode=long` dev save sitting at act 3's boss before B1 gets the new
+  arena on Continue (the plan changed, so the floor restarts), as A3.
+
+### B1 build checklist (one PR, 2.15.0)
+1. `CREATURE_DEFS.mantis` (+ `createCreature` sets `mark`, `smooth`,
+   `cuts`, `wake`); `ENEMY_AI.mantis` → `planMantis` in core/boss.js
+   (plans `wait` / `mark` / `cut`, never mutates); `mantisLine(me,
+   player)`, `cutsOf(creature)`, `threatens(board, me, key, rules)`.
+2. turn.js: `runEnemies` handles the `cut` plan (`mantisCut`: smooth,
+   damage, add, cap; phase 3 marks again); `resolveFold` takes the fold
+   (`opts.fold`) so a cut-line landing on the Mantis is a hit
+   (`bossHit`, shared with `bossDrop`'s phase/sheet/flee path), else
+   coverEffect `'slice'`; a bump on it is `parry`; `freshSheet` heals
+   cuts.
+3. Live scores: one helper (`liveScores(state)`: `rules.scores` plus the
+   boss's cuts, or null on paper) read by `foldCheck`/`scoreAllows`, the
+   fold gesture and keys, the renderer's `scene.scores` plus a `cuts`
+   layer, and the solver: `candidateActions` lists every straight line
+   when a Mantis is on the board and `act`'s check refuses the unscored
+   ones (its list is built once per search today).
+4. Render: Mantis shape and pose (creatures test), sawtooth mark and
+   teeth, cut lines and waves, preview hit/slice cues, status texts.
+   Audio cues. Hints.
+5. Arenas `f9-mantis`, `f9-thicket` with stored lines and tips; tests
+   made boss-generic (above) plus `mantis.test.js` (each rule above,
+   phases, cap, smooth, quick, sheet, parry, slice, a pinned Mantis);
+   FAIR_OPENINGS, TIP_LINES; twist table re-run.
+6. Acts: act 3's plan uses the arenas (no paper fallback); act screen
+   text; stats `mantis`; How to Play line for the Mantis (3.0.0's How to
+   Play pass can extend it); docs/03-content.md gets a "Boss: The Grand
+   Mantis" section; CONVENTIONS line for the seams.
 
 ## Stage 3 — Materials and acts
 A run becomes three acts, each on a material that changes the fold
