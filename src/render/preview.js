@@ -186,12 +186,14 @@ export const LIFT_TAG = '↺';
  * core/foldHistory.js foldsInEffect(): [{ n, line, slot }], where `slot`
  * counts earlier marks on the same line. On a boss floor the boss's flaps
  * still down follow, tagged LIFT_TAG instead of a number (core/boss.js
- * bossFlaps). Folds whose line misses the board are left out. Built once
+ * bossFlaps), unless `rules` forbid lifts (foil, A3: nothing lifts, so
+ * no tags). Folds whose line misses the board are left out. Built once
  * per action, not per frame.
  */
-export function buildCreaseMarks(board, folds) {
+export function buildCreaseMarks(board, folds, rules = null) {
   const out = [];
-  const flaps = bossFlaps(board, folds.map((f) => f.fold)).map((fold) => ({ fold, n: LIFT_TAG }));
+  const lifts = !(rules && rules.noLifts);
+  const flaps = lifts ? bossFlaps(board, folds.map((f) => f.fold)).map((fold) => ({ fold, n: LIFT_TAG })) : [];
   for (const f of [...folds, ...flaps]) {
     const line = creaseSegment(board, f.fold);
     if (!line) continue;

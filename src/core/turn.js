@@ -728,7 +728,8 @@ function runEnemies(s, emit, { action } = {}) {
   if (!player) return;
   const fold = action && action.type === 'fold' ? action.fold : null;
   // flyField: the flyers' field (def `fly`), built when the first one acts.
-  const ctx = { field: reachField(s.board, player), flyField: null, player, fold };
+  // noLifts: foil (A3) binds the Great Crane's folds too (core/boss.js).
+  const ctx = { field: reachField(s.board, player), flyField: null, player, fold, noLifts: !!s.rules.noLifts };
   for (const id of actingEnemies(s.board)) {
     if (fresh.includes(id)) continue;
     if (s.status !== 'playing') break;
@@ -854,9 +855,10 @@ function bossSpawn(s, id, spawn, landings, tag, emit) {
 
 // A boss folds one crease: no charge, no undo of its own (the player's
 // undo of this turn's fold still restores the state before it). Invalid
-// when due: it fizzles (null). Else { landings, swatted }.
+// when due (on foil, a lift is: A3): it fizzles (null). Else { landings, swatted }.
 function bossFold(s, id, fold, hurt, emit) {
-  if (!validateFold(s.board, fold).ok) {
+  const check = validateFold(s.board, fold);
+  if (!check.ok || (s.rules.noLifts && check.lift)) {
     emit({ type: 'fizzle', id, fold: { ...fold } });
     return null;
   }

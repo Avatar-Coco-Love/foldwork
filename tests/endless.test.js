@@ -70,13 +70,18 @@ test('endless: loop plans draw floor k from floors k..min(8, k+L-1), no repeats,
   assert.throws(() => loopPlan('1', 1));
 });
 
+// Endless draws paper only (A2): material templates aren't in its pool.
+function templateFloorsPaper() {
+  return FLOOR_TEMPLATES.filter((t) => t.floor <= RUN_FLOORS && !t.material);
+}
+
 test('endless: loop 2 can reach deeper templates, and later loops reach every F1-F8 layout', () => {
   const seen = new Set();
   for (let i = 0; i < 40; i++) {
     const plan = loopPlan(`s${i}`, 8);
     for (let k = 1; k <= RUN_FLOORS; k++) seen.add(plan[k]);
   }
-  const all = FLOOR_TEMPLATES.filter((t) => t.floor <= RUN_FLOORS).length;
+  const all = templateFloorsPaper().length;
   assert.ok(seen.size > all * 0.8, `${seen.size} of ${all}`);
   const deeper = Array.from({ length: 20 }, (_, i) => templateById(loopPlan(`d${i}`, 2)[1]).floor);
   assert.ok(deeper.includes(1) && deeper.includes(2));

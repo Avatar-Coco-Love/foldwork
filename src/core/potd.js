@@ -21,9 +21,13 @@ import { RUN_FLOORS } from './run.js';
 /** The caps the par table's proofs run under (tools/par-table.js). */
 export const PAR_CAPS = Object.freeze({ maxStates: 100000, maxTurns: 40 });
 
-/** The templates the Puzzle of the Day draws from: floors 1-8 (no Crane arenas). */
+/**
+ * The templates the Puzzle of the Day draws from: floors 1-8 (no Crane
+ * arenas), not material copies of a paper layout (A3: the paper one is in
+ * the pool already).
+ */
 export function potdTemplates(templates = FLOOR_TEMPLATES) {
-  return templates.filter((t) => t.floor >= 1 && t.floor <= RUN_FLOORS);
+  return templates.filter((t) => t.floor >= 1 && t.floor <= RUN_FLOORS && !t.layout);
 }
 
 /**

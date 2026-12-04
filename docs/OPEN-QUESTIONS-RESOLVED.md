@@ -4,6 +4,49 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Foil act (A3, PR 93, 2026-12-04, Claude's choice (creative lead)):
+  settled while building it.
+  - **Foil copies:** `<id>-foil` entries made by `foilCopy` (core/floors.js)
+    with `layout` naming the paper template. Layouts found counts a copy
+    as its paper layout (seeing either finds it; the total doesn't grow),
+    and the Puzzle of the Day leaves copies out (the paper layout is in
+    its pool already; the par table is unchanged).
+  - **Which layouts:** the F3-F8 templates the twist table proves on foil,
+    held to the bar every template since 9h meets: a fair opening (no hit
+    in the first 3 turns) and a tip line. Six older layouts fail the fair
+    opening (f3-ferry, f4-gatehouse, f5-sweep, f5-press, f8-crossing,
+    f8-jaws) and stay paper only; f4-lift, f5-sink and f7-garden need a
+    lift. That leaves 21 copies, at least two per tier (F4 and F5 have
+    two), so act 2 never falls back to paper. Copies of layouts older
+    than TIP_LINES (f3-vault, f3-brute, f4-relay, f6-drop, f6-twin,
+    f7-pocket) get a tip line of their own (the foil solver's 1 HP line,
+    which follows the tip).
+  - **The Crane on foil:** its folds obey foil. It never marks a crease
+    that would lift a flap back (yours or its own), and a marked crease
+    that has become a lift when due (you folded its line from the other
+    side) fizzles, as an invalid one does. The ↺ lift tags aren't drawn
+    on foil, and foil arenas drop the `crane-lift` hint. No LOGIC_VERSION
+    bump: a Crane never met `noLifts` before (levels can't hold one, and
+    endless's Foil twist is off on every arena), so no stored line or
+    replay changes.
+  - **Foil arenas:** D3's "no current arena wins without lifts" came from
+    the twist table's capped search. A breadth-first boss search (the
+    test's `quickBossWin` pruning, no lifts) finds lift-free clean wins
+    for f9-crane (8 turns) and f9-roost (9 turns), none for f9-rift and
+    f9-screen within 12. So act 2's arenas are `f9-crane-foil` and
+    `f9-roost-foil`: copies with their own stored line, tip and hints,
+    held to every arena test (no clean win in 6 turns, 5 with
+    diagonals, the spirits' lines, fair opening, tip line).
+  - **New foil-only layouts deferred (A3b):** chapter 5's bar (as paper
+    the solver's line lifts; on foil another line wins) is easy to meet
+    and hard to meet well: a scaled-up NO TAKE-BACKS passed it but was
+    won by one plain bridging fold, and no single-cell edit of f5-sink
+    gave a clean foil win. Act 2 is complete without them, so they get
+    their own design pass (A3b) rather than shipping weak floors.
+  - **Older dev saves:** a `?mode=long` run saved mid-act-2 before 2.13.0
+    gets act 2's new plan on Continue (the floor no longer matches, so
+    it restarts, as any template change does). Long Fold is behind the
+    dev param, so no migration.
 - Template materials (A2, PR 92, 2026-12-04, Claude's choice (creative lead)):
   settled while building it.
   - **A material template is its own entry:** `material` / `scores` on a

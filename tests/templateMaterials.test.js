@@ -78,7 +78,8 @@ test('templates: materials and scores are well formed (absent: paper)', () => {
   for (const t of FLOOR_TEMPLATES.filter((x) => templateMaterial(x) === 'paper')) assert.equal(buildFloor(t).rules, undefined, t.id);
 });
 
-// Test-only templates (no foil or card templates ship before A3 / A4).
+// Test-only templates (no card templates ship before A4; FOIL is a foil
+// f4-lift, which can't win: tests only).
 // A void column splits a 5x5 floor: fold the left bank over it.
 const GAP = ['E o . . .', '. o . . .', '. o . . .', '. o . . .', '. o . . @'];
 const CARD = {
@@ -164,29 +165,34 @@ function materialRulesFor(variant) {
 }
 
 test('acts: an act draws its material\'s templates, else falls back to paper (explicitly)', () => {
-  // Today: no foil or card templates, so acts 2 and 3 are all paper.
+  // A3: act 2 is all foil (every tier F3-F8 and the boss has foil
+  // templates); no card templates yet (A4), so act 3 is all paper.
   for (let k = 1; k <= ACT_COUNT; k++) {
     const plan = actPlan('12345', k);
-    assert.deepEqual(plan.paper, k === 1 ? [] : [1, 2, 3, 4, 5, 6, 7], `act ${k}`);
+    assert.deepEqual(plan.paper, k === 3 ? [1, 2, 3, 4, 5, 6, 7] : [], `act ${k}`);
+    const material = k === 2 ? 'foil' : 'paper';
     for (let j = 1; j <= ACT_LENGTH; j++) {
       const out = actFloor(j, '12345', k);
-      assert.equal(out.info.material, 'paper');
-      assert.ok(!out.setup.rules, `act ${k} floor ${j}: paper rules`);
+      assert.equal(out.info.material, material, `act ${k} floor ${j}`);
+      if (k === 2) assert.deepEqual(out.setup.rules, { noLifts: true });
+      else assert.ok(!out.setup.rules, `act ${k} floor ${j}: paper rules`);
     }
   }
-  assert.deepEqual(actOptions(2, 3).fallback, true);
+  assert.deepEqual(actOptions(2, 3).fallback, false);
+  assert.deepEqual(actOptions(3, 5).fallback, true);
   assert.deepEqual(actOptions(1, 3).fallback, false);
   // With a card template on tier 5 (act 3 floor 1), act 3 floor 1 is card;
-  // a foil one on tier 3 makes act 2 floor 1 foil. Act 1 never draws them.
+  // with tier 3's foil templates taken out, act 2 floor 1 falls back to
+  // paper. Act 1 never draws a material template.
   const card = { ...CARD, floor: 5 };
-  const foil = { ...FOIL, floor: 3 };
-  const pool = [...FLOOR_TEMPLATES, card, foil];
+  const pool = [...FLOOR_TEMPLATES.filter((t) => !(t.floor === 3 && t.material === 'foil')), card, FOIL];
   for (const seed of ['12345', '777', '9']) {
-    assert.ok(!Object.values(actPlan(seed, 1, pool).floors).some((id) => id === card.id || id === foil.id));
+    const one = Object.values(actPlan(seed, 1, pool).floors).map((id) => pool.find((t) => t.id === id));
+    assert.ok(one.every((t) => templateMaterial(t) === 'paper'), seed);
     const two = actPlan(seed, 2, pool);
-    assert.equal(two.floors[1], foil.id);
-    assert.deepEqual(two.paper, [2, 3, 4, 5, 6, 7]);
-    const a2 = actFloor(1, seed, 2, { templates: pool });
+    assert.deepEqual(two.paper, [1]);
+    assert.equal(actFloor(1, seed, 2, { templates: pool }).info.material, 'paper');
+    const a2 = actFloor(2, seed, 2, { templates: pool });
     assert.equal(a2.info.material, 'foil');
     assert.deepEqual(a2.setup.rules, { noLifts: true });
     const three = actPlan(seed, 3, pool);

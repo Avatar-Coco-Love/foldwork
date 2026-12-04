@@ -225,10 +225,11 @@ export function enemiesInReach(board, playerId) {
 }
 
 /**
- * What enemy `id` does this turn. ctx = { field, flyField?, player, fold }:
- * the reach field toward the player (flyField: the flyers' one; fieldFor
- * builds it when missing), findCreature()'s result for the player (or
- * null), and the crease the player folded this turn (or null).
+ * What enemy `id` does this turn. ctx = { field, flyField?, player, fold,
+ * noLifts? }: the reach field toward the player (flyField: the flyers' one;
+ * fieldFor builds it when missing), findCreature()'s result for the player
+ * (or null), the crease the player folded this turn (or null), and
+ * whether the floor is foil (the Crane's folds can't lift either).
  */
 export function planEnemy(board, id, ctx) {
   const me = findCreature(board, id);

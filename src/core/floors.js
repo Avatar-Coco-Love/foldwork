@@ -31,6 +31,8 @@
 //                     core/acts.js): Short Runs, endless and act 1 stay paper
 //     scores,         card's scored lines, score keys for `rows` as drawn;
 //                     each variant's transform maps them (transformScores)
+//     layout,         a material copy's paper template id (A3): the same
+//                     layout, so it counts once (core/layouts.js)
 //   }
 //
 // Validation (docs/05: every floor is proven solvable before it is shown).
@@ -61,7 +63,9 @@ export const RUNTIME_SOLVE = Object.freeze({ maxStates: 3000, maxTurns: 30 });
 /** Layers `thick()` adds beneath a marked cell: 1 top + 2 = a 3-high stack. */
 const THICK = 2;
 
-export const FLOOR_TEMPLATES = Object.freeze([
+// The paper templates (Short Runs, endless, act 1). FLOOR_TEMPLATES below
+// adds the foil ones (A3).
+const PAPER_TEMPLATES = [
   // Floor 1: folding basics. The void row cuts the board in two: fold one
   // half over it to bridge the gap, or ride the paper across. One Mite
   // waits on the far side.
@@ -1370,7 +1374,70 @@ export const FLOOR_TEMPLATES = Object.freeze([
     tip: 'Only a void dropped on the Crane hurts it; a bump just makes it fly to the tile farthest from you. It roosts in a walled pen: let its first crease carry you over the wall (fold the far side in meanwhile), bump it out, lift your flap back, then fold a void from the far edge onto wherever it lands.',
     hints: ['crane-telegraph', 'crane-lift', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'],
   },
-]);
+];
+
+// Foil (A3, OPEN-QUESTIONS "Foil act (A3)"): the Foil act's floors.
+// Paper layouts the twist table proves on foil (every variant wins at 1 HP
+// with no lifts) come back as foil copies: their own entry and id
+// (`<id>-foil`), `layout` naming the paper template whose layout they
+// share (Layouts found counts it once; the Puzzle of the Day skips them,
+// the paper one is already in its pool). Everything else is the paper
+// template's, and every proof runs again under foil rules, held to the
+// newer templates' bar: a fair opening and a tip line
+// (tests/floors.test.js). Left out: f4-lift, f5-sink and f7-garden (they
+// need a lift), and f3-ferry, f4-gatehouse, f5-sweep, f5-press,
+// f8-crossing and f8-jaws (older layouts whose openings aren't fair:
+// enemies can reach you in the first 3 turns).
+const FOIL_COPIES = [
+  'f3-vault', 'f3-brute', 'f3-locks',
+  'f4-relay', 'f4-pen',
+  'f5-crossfire', 'f5-blot',
+  'f6-drop', 'f6-twin', 'f6-keyhole', 'f6-gauntlet', 'f6-tacked',
+  'f7-pocket', 'f7-sink', 'f7-orchard', 'f7-inkwell', 'f7-moat',
+  'f8-twofold', 'f8-paperweight', 'f8-raft', 'f8-roll',
+];
+
+/** A foil copy of paper template `id` (`over`: fields of its own). */
+function foilCopy(id, over = {}) {
+  const paper = PAPER_TEMPLATES.find((t) => t.id === id);
+  if (!paper) throw new Error(`No paper template ${id}`);
+  return { ...paper, id: `${id}-foil`, layout: id, material: 'foil', ...over };
+}
+
+// The Crane's hints on foil: no lift tag (nothing lifts).
+const FOIL_CRANE_HINTS = ['crane-telegraph', 'crane-swat', 'crane-minions', 'crane-sheet', 'crane-double'];
+
+const FOIL_TEMPLATES = [
+  ...FOIL_COPIES.map((id) => foilCopy(id)),
+  // Floor 9 on foil (A3): the Great Crane's first arena wins without a
+  // lift (its paper line lifts one), with the Crane's own folds bound by
+  // foil too (core/boss.js). The stored line (breadth-first search, no
+  // lifts): fold the hall up past the Crane (it rides up to row 1), ride
+  // your own row up, then fold the top rows down: it rides them to the
+  // bottom row beside you. Bump it, and it flies to the left edge beside
+  // the void the folds opened; step down and fold the rows above down:
+  // the void drops on it, and after each sheet it flies back there, so the
+  // same fold lands all three drops. No hit, so it wins at 1 HP, with 6 of
+  // its 7 charges. No clean win in 6 turns (5 with diagonal creases).
+  foilCopy('f9-crane', {
+    line: ['fh2a', 'fh6a', 'fh4b', 'd', 'd', 'fh5b', 'fh5b', 'fh5b'],
+    tip: 'Only a void dropped on the Crane hurts it, and on foil no flap lifts back, yours or its. Fold the hall up past it, ride your own row up, then fold the top rows down: it rides them to your side. Bump it into the corner, step down, and fold the rows above it down onto it.',
+    hints: FOIL_CRANE_HINTS,
+  }),
+  // The roost on foil: two folds of the top rows pile paper over the pen's
+  // left wall, so you walk in beside the Crane (its own crease folds the
+  // top row while you go). Bump it, and it flies to the bottom corner
+  // under the far edge's voids; fold the rows above down onto it, and it
+  // flies back there after each sheet. No hit, so it wins at 1 HP, with 5
+  // of its 7 charges. No clean win in 6 turns (5 with diagonal creases).
+  foilCopy('f9-roost', {
+    line: ['fh1b', 'fh2b', 'u', 'r', 'r', 'd', 'fh6b', 'fh6b', 'fh4b'],
+    tip: 'Only a void dropped on the Crane hurts it, and on foil no flap lifts back, yours or its. Fold the top rows down twice: the paper piles up over the pen\'s wall, and you can walk in beside the Crane. Bump it into the far corner, then fold the rows above it down onto it.',
+    hints: FOIL_CRANE_HINTS,
+  }),
+];
+
+export const FLOOR_TEMPLATES = Object.freeze([...PAPER_TEMPLATES, ...FOIL_TEMPLATES]);
 
 /**
  * `under` grids from one mask: each `X` cell gets THICK floor layers

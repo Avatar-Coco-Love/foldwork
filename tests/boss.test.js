@@ -7,7 +7,8 @@ import { findCreature, topLayer, stackHeight } from '../src/core/board.js';
 import { CREATURE_DEFS, createCreature } from '../src/core/creatures.js';
 import { createFloorState, act, playerOf } from '../src/core/turn.js';
 import { parseMap } from '../src/core/maps.js';
-import { mirrorCell, foldMapping } from '../src/core/fold.js';
+import { mirrorCell, foldMapping, applyFold, validateFold } from '../src/core/fold.js';
+import { buildFloor, templateById } from '../src/core/floors.js';
 import { chooseCrease, markCode, markFold, phaseOf, fleeSpot, bossMarks, bossFlaps } from '../src/core/boss.js';
 import { buildTelegraph, bossForecast, CELL, buildCreaseMarks, LIFT_TAG } from '../src/render/preview.js';
 import { hintsFor } from '../src/core/hints.js';
@@ -263,6 +264,8 @@ test('lift tags: the Crane\'s flaps still down are tagged; lifting one clears it
   assert.deepEqual(bossFlaps(s.board), [fold]);
   const marks = buildCreaseMarks(s.board, []);
   assert.deepEqual(marks.map((m) => m.n), [LIFT_TAG]);
+  // On foil (A3) nothing lifts, so no tag.
+  assert.deepEqual(buildCreaseMarks(s.board, [], { noLifts: true }), []);
   // The player's own fold in effect on that crease is not the Crane's.
   assert.deepEqual(bossFlaps(s.board, [fold]), []);
   // Folding the same line from the other side lifts it: the floor is flat
@@ -283,4 +286,40 @@ test('hints: lift after the Crane\'s first fold (not the player\'s); fresh sheet
   assert.deepEqual(on([{ type: 'fold', fold: { axis: 'v', index: 1, side: 'before' } }]), []);
   assert.deepEqual(on([{ type: 'fold', fold: { axis: 'v', index: 1, side: 'before' }, by: CRANE }]), ['crane-lift']);
   assert.deepEqual(on([{ type: 'sheet', id: CRANE }]), ['crane-sheet']);
+});
+
+// A3: on foil (rules.noLifts) the Crane's own folds can't lift a flap back
+// either: it never marks a lift, and a marked crease that has become one
+// (you folded its line from the other side) fizzles.
+test('crane on foil: never marks a crease that lifts a flap back', () => {
+  const board = createFloorState(buildFloor(templateById('f9-crane'))).board;
+  const b = applyFold(board, { axis: 'h', index: 3, side: 'after' });
+  const me = findCreature(b, 'crane-0');
+  const player = findCreature(b, 'player');
+  const paper = chooseCrease(b, me, player);
+  assert.equal(markCode(paper), 'h3b');
+  assert.equal(validateFold(b, paper).lift, true, 'on paper its best crease lifts your flap');
+  const foil = chooseCrease(b, me, player, { noLifts: true });
+  assert.equal(validateFold(b, foil).lift, false);
+  assert.equal(markCode(foil), 'h4a');
+  // The same through a turn: your fold, then its mark.
+  const turn = (rules) => {
+    const s = act(createFloorState({ ...buildFloor(templateById('f9-crane')), rules }), { type: 'fold', fold: { axis: 'v', index: 1, side: 'after' } }).state;
+    return findCreature(s.board, 'crane-0').creature.mark;
+  };
+  assert.equal(turn({}), 'v1b');
+  assert.equal(turn({ noLifts: true }), 'v6a');
+});
+
+test('crane on foil: a marked crease that has become a lift fizzles', () => {
+  const run = (noLifts) => {
+    let s = createFloorState({ ...buildFloor(templateById('f9-rift')), rules: { noLifts } });
+    s = act(s, { type: 'wait' }).state;
+    assert.equal(findCreature(s.board, 'crane-0').creature.mark, 'v6a');
+    return act(s, { type: 'fold', fold: { axis: 'v', index: 6, side: 'before' } }).events;
+  };
+  assert.ok(run(false).some((e) => e.type === 'fold' && e.by === 'crane-0'), 'on paper it lifts your flap');
+  const foil = run(true);
+  assert.ok(!foil.some((e) => e.type === 'fold' && e.by === 'crane-0'));
+  assert.ok(foil.some((e) => e.type === 'fizzle' && markCode(e.fold) === 'v6a'));
 });

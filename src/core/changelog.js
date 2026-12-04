@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.13.0', date: '2026-12-04', pr: 93,
+    title: 'The Foil act',
+    notes: [
+      'Long Fold\'s second act (Long Fold isn\'t on the title screen yet) is now foil: 21 floors you know, rebuilt in foil and proven to win without lifting a flap back, so every one of them still has a clean answer.',
+      'The Great Crane fights act 2 in two foil arenas, and foil binds its folds too: it can\'t lift your flaps back either. Short Run, the daily run, endless and act 1 are unchanged.',
+    ],
+  },
+  {
     version: '2.12.0', date: '2026-12-04', pr: 92,
     title: 'Floors made of foil and card',
     notes: [

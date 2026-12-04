@@ -79,7 +79,7 @@ test('level: every template base variant is a level that sets up the same floor 
   assert.ok(levels.length >= 30, `${levels.length}`);
   for (const { t, built } of levels) {
     const level = levelFromBuilt(built);
-    if (NOT_LEVELS.includes(t.id)) {
+    if (NOT_LEVELS.includes(t.layout || t.id)) { // A3: a foil copy is its layout
       assert.equal(level, null, t.id);
       assert.ok(built.board.cells.some(({ layers }) => layers.slice(0, -1).some((l) => l.tile !== 'floor')), t.id);
       continue;

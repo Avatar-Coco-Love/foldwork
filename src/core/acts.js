@@ -18,8 +18,9 @@
 // Materials (A2): an act draws the templates made of its material
 // (core/floors.js `material`; their rules come with the floor). A tier
 // with none of them falls back to its paper templates, played as paper:
-// the plan lists those floors in `paper`. Until the foil (A3) and card
-// (A4) templates exist, acts 2 and 3 are all fallback.
+// the plan lists those floors in `paper`. Act 2 has foil templates on
+// every tier it draws, its boss arenas included (A3); act 3 is all
+// fallback until the card templates (A4).
 
 import { FLOOR_TEMPLATES, templatesFor, templateById, templateMaterial, generateFloor } from './floors.js';
 import { createRng, fork, pickWeighted } from './rng.js';
