@@ -4,6 +4,52 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Act 3 boss (B0, PR 95, 2026-12-04, Claude's choice (creative lead)):
+  the parked second boss, for act 3 (card) of Long Fold. Spec:
+  docs/08-roadmap.md "Act 3 boss (B0)".
+  - **The Grand Mantis, a card mantis that cuts score lines:** it never
+    folds the floor (the Crane's whole idea), so the two fights don't
+    rhyme. Card's rule (only scored lines fold) becomes the fight: its
+    slash scores a new line, and only a fold along one of its own cuts
+    hurts it. The arena's scores are never touched; it only smooths its
+    own cuts.
+  - **Its slash tracks you:** it marks the crease bordering your cell on
+    its side (the axis where you are farther apart; ties `h`) and cuts it
+    on its next beat: 1 damage to anything touching the line, then the
+    line is a cut. One step away dodges, and the dodge is what hands you
+    the weapon. A slash that tracks the player is readable in one
+    sentence ("the line between you and it") and needs no search.
+  - **Damage: a fold along a cut that lands paper on it, 2 HP; the cut is
+    spent and it flees** (fleeSpot, as the Crane). Other landings: it
+    slices through onto the top (no pin), so the arena's scores are for
+    moving, not hurting. A rider landing on it pins it, as today. No
+    voids in its arenas, so the void drop never applies.
+  - **Bump: a parry** (no damage, no flight): the Crane's bump-to-place
+    trick doesn't carry over; it moves only when hit.
+  - **Same size as the Crane:** 6 HP, three phases of 2, three hits, 7
+    charges, a 7x7 arena, fresh sheet on each phase (cuts heal too).
+    Phase 2 smooths the oldest cut that threatens it (one action's
+    warning, drawn as a wave); phase 3 cuts every turn instead of every
+    other. No minions and no double marks: escalation by tempo and by
+    taking weapons away, not by more pieces.
+  - **Wake of 2 enemy phases** before its first mark: the slash follows
+    the player, so without it every waiting line would be hit on turn 2
+    and no arena could pass FAIR_OPENINGS.
+  - **At most 3 cuts** (the oldest heals): an all-scored board would undo
+    card.
+  - **Cuts are scores on every material:** on card they join
+    `rules.scores` for every reader through one helper; on paper (tests,
+    dev) they only mark the weapon. The Mantis appears only in act 3.
+  - **Two card arenas** (`f9-mantis`, `f9-thicket`), new templates (no
+    paper layout to copy), proven by the Crane's arena tests made
+    boss-generic. They count toward Layouts found; not in the Puzzle of
+    the Day.
+  - **No LOGIC_VERSION bump, no save code change, no new telemetry:**
+    nothing existing changes; its fields are primitives rebuilt from the
+    action log; floor events already carry the template id. Stats gain
+    a `mantis` count (act 3 wins), the act 1-2 bosses stay Crane wins.
+  - **B1 is one PR (2.15.0):** the checklist is in the spec. Order after
+    it: A3b foil-only templates, then 3.0.0 Long Fold.
 - Card act (A4, PR 94, 2026-12-04, Claude's choice (creative lead)):
   settled while building it.
   - **Act 3 draws F5-F8, not F3-F8:** D3's "acts 2 and 3: F3-F8" was a

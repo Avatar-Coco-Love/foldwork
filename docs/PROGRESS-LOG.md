@@ -4,6 +4,21 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 92: A2 Template materials (2.12.0)
+- `FLOOR_TEMPLATES` entries take `material` / `scores`; `buildFloor`
+  adds the material's rules (paper floors none), so checkFloor, NEEDS,
+  fair openings, tip lines and the twist and par tables play by it
+  (tables unchanged: no material template ships yet). Flips map scores
+  (`transformScore(s)`, core/materials.js; geometry-checked).
+- Pools: Short Run, endless and act 1 draw paper only (`templatesFor`
+  defaults to paper); an act draws its material's templates per tier
+  (`actOptions`), else paper (`actPlan().paper`); `actFloor` info
+  `material` is what the floor is made of. `floorSetupFor` keeps a
+  setup's own rules over relics. Act screen text follows the plan.
+- Tests `templateMaterials.test.js` (test-only card and foil templates,
+  a flipped card variant, act fallback). Decisions: OPEN-QUESTIONS
+  "Template materials (A2)". Changelog 2.12.0.
+
 ### PR 91: A1 Acts engine (2.11.0)
 - `core/acts.js` (pure): `actPlan(seed, act)` (act k floor j draws tier
   min(8, j + 2(k-1)), stream `act-<k>`, no template twice in the run

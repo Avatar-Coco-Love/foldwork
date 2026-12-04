@@ -21,6 +21,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.14.1', date: '2026-12-04', pr: 95,
+    title: 'Planning the last boss',
+    notes: [
+      'No change to play. Coming next: the Grand Mantis, Long Fold\'s final boss, a card mantis that cuts new lines into the floor. Only a fold along one of its own cuts can hurt it.',
+    ],
+  },
+  {
     version: '2.14.0', date: '2026-12-04', pr: 94,
     title: 'The Card act',
     notes: [
