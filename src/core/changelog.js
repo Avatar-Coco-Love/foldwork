@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.16.0', date: '2026-12-04', pr: 97,
+    title: 'Made for foil',
+    notes: [
+      'Two new floors made for foil, where foil changes the answer: on paper you\'d lift a flap back, on foil you need another idea. In the perch, make room so the thick exit can fold down to you; in the hem, fold your bank twice so the bridge leaves the key clear.',
+      'They appear in Long Fold\'s foil act (Long Fold isn\'t on the title screen yet) and can be the Puzzle of the Day. Short Run, the daily run and endless are unchanged.',
+    ],
+  },
+  {
     version: '2.15.0', date: '2026-12-04', pr: 96,
     title: 'The Grand Mantis',
     notes: [

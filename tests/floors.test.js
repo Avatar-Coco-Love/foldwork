@@ -463,7 +463,9 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f5-blot', 'f6-tacked', 'f7-inkwell', 'f8-raft',
   'f7-moat', 'f8-roll',
   // B1: the Grand Mantis wakes for 2 enemy phases, so its first cut comes on turn 4.
-  'f9-mantis', 'f9-thicket'];
+  'f9-mantis', 'f9-thicket',
+  // A3b: foil-only layouts.
+  'f4-perch', 'f5-hem'];
 // A3, A4: foil and card copies, of every layout (a copy is a new template, so the 9h
 // rule holds it to a fair opening even where its paper one predates it).
 FAIR_OPENINGS.push(...COPIES.map((t) => t.id));
@@ -607,6 +609,12 @@ TIP_LINES.push(
   // Its cuts carry you over the wall row and back; after the first sheet
   // it hides in your old nook, and the hall folds down over the wall onto it.
   { id: 'f9-thicket', line: 'l l u d r fh5a r fh5b fh5a fh3a u u fh3b d u u fh6b u fh4b', events: ['cut', 'bump', 'parry', 'tear', 'damage', 'flee', 'sheet', 'sheet', 'death'], never: ['swat'] },
+  // A3b: the middle rows fold down onto your side, then the top rows
+  // after them: the thick exit lands on the emptied row in front of you.
+  { id: 'f4-perch', line: 'l l l fh5a u fh4b fh2b u', events: ['fold', 'fold', 'fold'] },
+  // The bottom row hems onto the next; the doubled row bridges the void
+  // and leaves the key clear.
+  { id: 'f5-hem', line: 'l fh5a fh4a u l l l u l u', events: ['fold', 'fold', 'pickup', 'unlock'] },
 );
 
 for (const { id, line, events, never = [] } of TIP_LINES) {
@@ -733,5 +741,22 @@ test('foil and card templates: each has a fair opening and a tip line', () => {
   for (const t of FLOOR_TEMPLATES.filter((x) => x.material)) {
     assert.ok(FAIR_OPENINGS.includes(t.id), `${t.id}: fair opening`);
     assert.ok(TIP_LINES.some((x) => x.id === t.id), `${t.id}: tip line`);
+  }
+});
+
+// A3b: a foil-only layout is one where foil changes the answer: as paper
+// its shortest 1 HP line lifts a flap back (foil refuses it), and on foil
+// another line wins (checkFloor proves that one).
+test('foil-only templates: the shortest paper line lifts a flap', () => {
+  const only = FLOOR_TEMPLATES.filter((t) => t.material === 'foil' && !t.layout);
+  assert.ok(only.length >= 2);
+  for (const t of only) {
+    for (const variant of allVariants(t)) {
+      const built = buildFloor(t, variant);
+      const r = solve(createFloorState({ ...built, rules: {}, hp: 1, maxHp: 1 }), PROOF);
+      assert.ok(r.solvable, `${t.id}: wins as paper`);
+      const onFoil = replay(createFloorState({ ...built, hp: 1, maxHp: 1 }), r.actions);
+      assert.ok(onFoil.refused.length > 0, `${t.id} ${variant.transform}: the paper line lifts`);
+    }
   }
 });

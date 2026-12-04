@@ -4,6 +4,19 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 94: A4 Card act (2.14.0)
+- Act 3 is card: 18 card copies (`<id>-card`, `CARD_COPIES` paper id →
+  scores, `materialCopy` in core/floors.js) of the F5-F8 layouts with a
+  fair opening and a tip line (act 3 draws F5-F8: `actTier`), each proven
+  under card (needs, no-damage, fair opening, tip line). f5-sink and
+  f7-garden are in (card allows lifts on scored lines).
+- `tools/score-template.js` (`pickScores`): the tip line's creases, any a
+  variant's 1 HP line needs, and up to two decoys that shorten no
+  variant's line. Tests `scoreTemplate.test.js`.
+- Act 3's boss stays a paper Crane arena (the Crane ignores scores) until
+  B1; the act screen says so. Twist table re-run for the card ids.
+  Decisions: OPEN-QUESTIONS "Card act (A4)". Changelog 2.14.0.
+
 ### PR 93: A3 Foil act (2.13.0)
 - Act 2 is foil: 21 foil copies (`<id>-foil`, `layout` = the paper id)
   of the F3-F8 layouts the twist table proves on foil, each proven again
