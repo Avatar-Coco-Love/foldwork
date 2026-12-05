@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
   LESSONS, LESSON_PLAN, LESSON_GOALS, lessonSetup, goalMet, stepAction, stepKind, howText, lessonById,
-  lessonNumber, nextLesson, lessonFor,
+  lessonNumber, nextLesson, lessonFor, goalMissed,
 } from '../src/core/lessons.js';
 import { createFloorState, act, foldCheck, playerOf } from '../src/core/turn.js';
 import { findCreature } from '../src/core/board.js';
@@ -55,8 +55,8 @@ function playDemo(part, onStep = () => {}) {
   return { start, state, met };
 }
 
-test('lessons: TU1 builds lessons 1-3 in plan order, ids unique, hints real', () => {
-  assert.deepEqual(LESSONS.map((l) => l.id), ['walk', 'fold', 'lift']);
+test('lessons: TU1-TU2 build lessons 1-6 in plan order, ids unique, hints real', () => {
+  assert.deepEqual(LESSONS.map((l) => l.id), ['walk', 'fold', 'lift', 'keys', 'mites', 'drop']);
   assert.equal(LESSON_PLAN.length, 10);
   assert.equal(new Set(LESSON_PLAN.map((l) => l.id)).size, 10);
   LESSONS.forEach((l, i) => {
@@ -67,9 +67,17 @@ test('lessons: TU1 builds lessons 1-3 in plan order, ids unique, hints real', ()
     for (const id of l.hints) assert.ok(HINTS[id], `${l.id}: hint ${id}`);
   });
   assert.equal(nextLesson('walk').id, 'fold');
-  assert.equal(nextLesson('lift'), null, 'lesson 4 comes in TU2');
+  assert.equal(nextLesson('lift').id, 'keys');
+  assert.equal(nextLesson('drop'), null, 'lesson 7 comes in TU3');
   assert.equal(lessonFor('undo').id, 'fold');
   assert.equal(lessonFor('lift-flap').id, 'lift');
+  // D4's mapping for lessons 4-6.
+  for (const id of ['key-lock', 'plate-gate', 'thick-stack']) assert.equal(lessonFor(id).id, 'keys', id);
+  for (const id of ['mite-bump', 'pin', 'pinned-self', 'fold-enemies']) assert.equal(lessonFor(id).id, 'mites', id);
+  assert.equal(lessonFor('brute-heavy').id, 'drop');
+  assert.equal(lessonFor('key-fold'), null);
+  // The done panel suggests the Puzzles after lessons 3 and 6.
+  assert.deepEqual(LESSONS.filter((l) => l.after === 'puzzles').map((l) => l.id), ['lift', 'drop']);
   assert.equal(lessonFor('strand'), null);
   // Each hint belongs to one lesson only.
   const all = LESSONS.flatMap((l) => l.hints);
@@ -134,8 +142,8 @@ test('lessons: the solver finds a goal line from every start, within the proof c
   }
 });
 
-test('lessons: each part\'s needs hold (fold: no line without folds; lift: none on foil rules)', () => {
-  const needs = { fold: 0, lift: 0 };
+test('lessons: each part\'s needs hold (fold: no line without folds; lift: none on foil rules; wait: bitten without it)', () => {
+  const needs = { fold: 0, lift: 0, wait: 0 };
   for (const { part, name } of parts()) {
     const start = startOf(part);
     const goal = LESSON_GOALS[part.goal];
@@ -146,13 +154,29 @@ test('lessons: each part\'s needs hold (fold: no line without folds; lift: none 
         const r = solve({ ...start, rules: { ...start.rules, noLifts: true } }, { ...PROVE_CAPS, goal });
         assert.equal(r.solvable, false, `${name}: needs a lift`);
         assert.equal(r.capped, false);
+      } else if (need === 'wait') {
+        // The demo line with its waits taken out gets bitten.
+        const codes = part.steps.filter((st) => st.code && !st.preview && stepAction(st).type !== 'wait');
+        assert.ok(codes.length < part.steps.filter((st) => st.code).length, `${name}: the demo waits`);
+        let s = start;
+        let bitten = false;
+        for (const st of codes) {
+          const res = act(s, stepAction(st));
+          if (!res.ok) break;
+          s = res.state;
+          if (res.events.some((e) => e.type === 'damage' && e.id === 'player')) bitten = true;
+          if (s.status !== 'playing') break;
+        }
+        assert.ok(bitten, `${name}: without its wait the line gets bitten`);
+        assert.equal(goalMet(part, s, [], start), false, `${name}: and misses the goal`);
       } else assert.fail(`${name}: unknown need ${need}`);
       needs[need] += 1;
     }
   }
-  // D4: lessons 2 and 3 need a fold, 3 a lift; walking needs neither.
+  // D4: parts 2, 3, 4b, 5b and 6 need a fold, 3 a lift, 5a a wait; walking needs none.
   assert.deepEqual(lessonById('walk').parts[0].needs, []);
-  assert.ok(needs.fold >= 2 && needs.lift >= 1);
+  assert.deepEqual(needs, { fold: 5, lift: 1, wait: 1 });
+  assert.deepEqual(lessonById('mites').parts[0].needs, ['wait']);
 });
 
 test('lessons: dragFor and keysFor round-trip every demo fold', () => {
@@ -214,6 +238,9 @@ test('lessons: howText covers every step for every input source; captions are sh
   assert.equal(howText({ type: 'move', dir: 'left' }, 'mouse'), 'Click the tile to your left.');
   assert.equal(howText({ type: 'move', dir: 'up' }, 'touch'), 'Tap the tile above you.');
   assert.equal(howText({ type: 'undo' }, 'key'), 'Press U to undo.');
+  assert.equal(howText({ type: 'wait' }, 'key'), 'Press Space to wait.');
+  assert.equal(howText({ type: 'wait' }, 'touch'), 'Tap Wait.');
+  assert.equal(howText({ type: 'wait' }, 'mouse'), 'Click Wait.');
   assert.equal(howText({ type: 'cancel' }, 'key'), 'Press Esc to cancel.');
   assert.equal(howText({ type: 'fold' }, 'key', { keys: ['F', 'ArrowUp', 'ArrowUp', 'f', 'Enter'] }), 'Press F, then ↑ ↑ to move the line, F to flip the side, Enter to fold.');
   assert.equal(howText({ type: 'fold' }, 'key', { keys: ['F', 'Enter'] }), 'Press F, then Enter to fold.');
@@ -238,6 +265,33 @@ test('lessons: goals read the state (exit, unhurt, dodge, hit)', () => {
   findCreature(hit.board, 'crane-0').creature.hp -= 1;
   assert.equal(LESSON_GOALS.hit(hit, [], boss), true);
   assert.equal(goalMet({ goal: 'nope' }, s, [], s), false);
+});
+
+test('goalMissed: a lost or ended try, or any HP lost on an unhurt part; never a met goal', () => {
+  const mites = lessonById('mites').parts[0];
+  const start = startOf(mites);
+  // Walking straight up gets bitten: missed at once, while still playing.
+  let s = start;
+  let missedAt = -1;
+  for (let i = 0; i < 6 && missedAt < 0; i++) {
+    const res = act(s, { type: 'move', dir: 'up' });
+    s = res.state;
+    if (goalMissed(mites, s, res.events, start)) missedAt = i;
+  }
+  assert.ok(missedAt >= 0, 'bitten: missed');
+  assert.equal(s.status, 'playing');
+  assert.equal(goalMissed(mites, start, [], start), false, 'nothing missed at the start');
+  // The demo line never misses, and ends met.
+  playDemo(mites, (step, before, result) => {
+    if (result && result.ok) assert.equal(goalMissed(mites, result.state, result.events, start), false);
+  });
+  // An exit part only misses once the floor ends without a win.
+  const walk = lessonById('walk').parts[0];
+  const w = startOf(walk);
+  assert.equal(goalMissed(walk, { ...w, status: 'lost' }, [], w), true);
+  const hurt = { ...w, board: structuredClone(w.board) };
+  findCreature(hurt.board, 'player').creature.hp -= 1;
+  assert.equal(goalMissed(walk, hurt, [], w), false, 'HP lost on an exit part is fine');
 });
 
 test('solve goal: a custom goal ends the search; a floor ended without it is a dead end', () => {

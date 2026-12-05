@@ -4,6 +4,45 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Lessons 4-6 (TU2) (PR 101, 2026-12-05, Claude's choice (creative
+  lead)): settled while building D4's lessons 4-6 (spec:
+  docs/08-roadmap.md "Tutorial (D4)").
+  - **Boards and lines are D4's**, unchanged; each demo line was
+    replayed (4a: the move into the lock opens it and steps in, one
+    action). Ghost lanes avoid the player: 4b and 5b drag in column 3,
+    6 in column 2.
+  - **Captions:** D4's, with a caption for each step that needed one
+    ("You carry the key now.", "Back to the lock.", "Step onto the
+    plate: the gate opens.", "Step under the gap.", "The way is
+    clear.", "Step onto the stairs."). 4a's try reads "Pick up the key,
+    open the lock and reach the stairs." (the goal is the exit, not the
+    lock). The Mite caption says when it bites ("Once it's next to you,
+    it bites on its next turn"), since waiting next to one is safe for
+    a turn; the Wait caption drops D4's "(Space, or the Wait button)",
+    which the how lines already say. 4b's thickness caption names the
+    shape ("see the stacked edges") and is a caption on its own after
+    the gate's, so the fold step keeps its own words; it says "a full
+    stack" rather than "thick card", since Card is a material now.
+  - **`wait` need:** the demo line with its waits taken out gets bitten
+    and misses the goal (D4's wording). A stronger "no unhurt line
+    without waiting" doesn't hold (a side step also lets the Mite come
+    to you) and isn't the lesson's point.
+  - **Unhurt parts end the try at the first hit** (`goalMissed`), with
+    "Not quite: Ouch: that cost HP" and Try again, rather than letting
+    the player walk on to a "Close!" at the stairs.
+  - **The ghost hand enters on the board** (fading in, from below and
+    right of its target) instead of from under the board, where it
+    slid over the caption bar in portrait.
+  - **TU1's known issue (short landscape) settled:** at max-height
+    500px the lesson's controls sit in one row (a label may wrap inside
+    its 44 px button) with tighter type, so 640x360 and 844x390 show
+    every step's caption and both how lines unscrolled (checked for all
+    six lessons). Smaller screens (568x320) still scroll the words; the
+    controls stay in view, as TU1 designed.
+  - **Hint lists** follow D4's mapping: keys gets key-lock, plate-gate,
+    thick-stack; mites gets mite-bump, pin, pinned-self, fold-enemies;
+    drop gets brute-heavy. Lesson 6's done panel suggests the Puzzles
+    and says more lessons are coming until TU3.
 - Tutorial engine (TU1) (PR 100, 2026-12-05, Claude's choice (creative
   lead)): settled while building D4's engine and lessons 1-3 (spec:
   docs/08-roadmap.md "Tutorial (D4)").
@@ -31,7 +70,9 @@ Search this file for the entry you need; don't read it whole.
   - **Bar height:** in portrait the caption bar keeps its tallest step's
     height (measured on mount and on resize) so the board doesn't jump;
     in landscape the words scroll inside the bar, the controls stay in
-    view, and the lesson's HUD actions sit in one row.
+    view, and the lesson's HUD actions sit in one row. (Updated in TU2,
+    PR 101: short landscape now fits without the scroll; see "Lessons
+    4-6 (TU2)".)
   - **Ending:** a lost try shows "Torn ... It's only a lesson" with Try
     again (counts in `tries`), Watch again and Lessons; a demo's end shows
     "That's how it's done. Now you try." with Your turn and Replay. The

@@ -25,6 +25,16 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.2.0', date: '2026-12-05', pr: 101,
+    title: 'More lessons',
+    notes: [
+      'Three new Tutorial lessons. Keys, plates and gates: pick up a key and open a lock, then ride a plate up to its gate (and see why a thick stack takes no landing). Mites: wait for one to step up, hit it first, then pin one under a fold. Drop through a void: a Card Brute is too heavy to pin, so fold a gap onto it.',
+      'In lessons that ask you not to get hurt, a hit now tells you straight away, so you can try again without walking on.',
+      'The demo\'s hand fades in on the board instead of sliding up over the caption.',
+      'On short phone screens held sideways, the lesson\'s caption, both how-to lines and its buttons now fit without scrolling.',
+    ],
+  },
+  {
     version: '3.1.0', date: '2026-12-05', pr: 100,
     title: 'Tutorial',
     notes: [

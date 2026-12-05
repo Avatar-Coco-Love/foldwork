@@ -985,14 +985,46 @@ body {
     min-height: 0;
     overflow: hidden;
   }
+  /* Short phone landscape (640x360, 844x390): the controls in one row
+     (a label may wrap onto two lines inside its 44px button), so the
+     words, the other input's line included, fit without a scroll. */
+  .lesson-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .lesson-controls .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: calc(13.5px * var(--text-scale));
+    line-height: 1.1;
+    white-space: normal;
+  }
+  .lesson-bar {
+    gap: 2px;
+    padding: 6px 10px;
+    line-height: 1.25;
+  }
+  .lesson-text {
+    gap: 2px;
+  }
   .lesson-say {
-    font-size: calc(15px * var(--text-scale));
+    font-size: calc(14.5px * var(--text-scale));
+    line-height: 1.22;
   }
   .lesson-how {
-    font-size: calc(13px * var(--text-scale));
+    font-size: calc(12.5px * var(--text-scale));
   }
   .lesson-alt {
+    font-size: calc(11.5px * var(--text-scale));
+  }
+  .lesson-badge,
+  .lesson-count {
     font-size: calc(12px * var(--text-scale));
+  }
+  .lesson-badge {
+    padding: 0 8px;
   }
 }
 /* A HUD button the demo's ghost "taps" (Undo, Wait): an ink ring and a

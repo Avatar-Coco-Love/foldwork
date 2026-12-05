@@ -4,6 +4,19 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 98: D4 Design round: the tutorial (2.16.1)
+- docs/08-roadmap.md "Tutorial (D4)": a Tutorial of ten short lessons
+  (fifteen parts), each watch-then-try on a small map-rows board: the
+  demo line plays through the real rules with a ghost hand (drag, tap,
+  key caps) and captions, then the player passes by reaching the part's
+  goal (exit, unhurt, dodge, hit) any way. Boards, demo lines, captions,
+  goals and `needs` for every part, each replayed in D4.
+- Seams: `core/lessons.js`, the floor screen's lesson mode +
+  `ui/lessonPlayer.js`, `drawGhost`, `dragFor` / `keysFor`, `solve`'s
+  `goal`, `foldwork.lessons`, `lesson.end` / `lesson.offer`; TU1-TU3
+  checklists. Decisions: OPEN-QUESTIONS "Tutorial (D4)". Changelog
+  2.16.1.
+
 ### PR 97: A3b Foil-only layouts (2.16.0)
 - Two foil templates made for foil (no `layout`): `f4-perch` (make room:
   fold the middle rows down onto your side, then the top rows, and the

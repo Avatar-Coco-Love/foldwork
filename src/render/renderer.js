@@ -838,7 +838,10 @@ function drawGhost(r, ctx) {
       ctx.strokeStyle = p.glyph;
       ctx.stroke();
     }
+    // `alpha`: the hand fading in as it enters (0..1; default solid).
+    if (g.alpha != null) ctx.globalAlpha = Math.max(0, Math.min(1, g.alpha));
     drawHand(ctx, p, x, y, Math.min(84, Math.max(34, size * 0.95)), g.down);
+    ctx.globalAlpha = 1;
   }
   if (g.keys && g.keys.length) drawKeyCaps(ctx, p, L, g.keys);
   ctx.restore();
