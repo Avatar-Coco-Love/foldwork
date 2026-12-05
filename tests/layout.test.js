@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
-  computeLayout, cellAtPoint, cellOrigin, HUD_METRICS, sideWidth,
+  computeLayout, cellAtPoint, cellOrigin, HUD_METRICS, sideWidth, BOARD_EXTENT,
 } from '../src/render/layout.js';
 
 const VIEWPORTS = {
@@ -81,5 +81,20 @@ test('landscape side panel widens into spare width, within its bounds', () => {
     assert.ok(L.boardX + L.boardW <= w - L.side, `${w}x${h} board clear of panel`);
     const lh = computeLayout({ viewW: w, viewH: h, cols: 8, rows: 8, leftHanded: true });
     assert.ok(lh.boardX >= lh.side, `${w}x${h} left-handed board clear of panel`);
+  }
+});
+
+test('big boards keep their frame and a tall stack on screen (H4)', () => {
+  // A 4x4 lesson board on a large desktop: cells outgrow the padding.
+  for (const [w, h] of [[1920, 1080], [2560, 1440], [1440, 900], [390, 844], [844, 390], [568, 320]]) {
+    for (const n of [4, 5, 7]) {
+      const L = computeLayout({ viewW: w, viewH: h, cols: n, rows: n });
+      const { region } = L;
+      const s = L.cellSize;
+      assert.ok(L.boardY - s * BOARD_EXTENT.headroom >= region.y, `${w}x${h} ${n}: top stack cut`);
+      assert.ok(L.boardY + L.boardH + s * (BOARD_EXTENT.edge + BOARD_EXTENT.shadow) <= region.y + region.h, `${w}x${h} ${n}: frame cut below`);
+      assert.ok(L.boardX - s * BOARD_EXTENT.edge >= region.x, `${w}x${h} ${n}: frame cut left`);
+      assert.ok(L.boardX + L.boardW + s * BOARD_EXTENT.edge <= region.x + region.w, `${w}x${h} ${n}: frame cut right`);
+    }
   }
 });

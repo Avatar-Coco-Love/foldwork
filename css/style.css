@@ -237,6 +237,25 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A lesson's label: "Lesson 10 · The Grand Mantis", or on a narrow
+   portrait phone (360-420px) or in short landscape the title alone; a
+   tall landscape panel wraps it instead (H4). */
+.hud-label-short {
+  display: none;
+}
+@media (orientation: landscape) and (min-height: 501px) {
+  .hud-status .hud-floor.hud-label {
+    white-space: normal;
+  }
+}
+@media (orientation: portrait) and (max-width: 420px), (orientation: landscape) and (max-height: 500px) {
+  .hud-label-full {
+    display: none;
+  }
+  .hud-label-short {
+    display: inline;
+  }
+}
 .hud-status {
   height: var(--hud-top);
   flex-direction: column;
@@ -1045,6 +1064,24 @@ body {
   }
   .lesson-badge {
     padding: 0 8px;
+  }
+}
+/* The smallest landscape phones (568x320): the other input's line steps
+   aside and the caption shrinks a little, so the longest captions fit
+   without a scroll (H4). The how line for this input stays. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .lesson-alt {
+    display: none;
+  }
+  .lesson-say {
+    font-size: calc(13.5px * var(--text-scale));
+    line-height: 1.15;
+  }
+  .lesson-how {
+    font-size: calc(12px * var(--text-scale));
+  }
+  .lesson-bar {
+    padding: 4px 8px;
   }
 }
 /* A HUD button the demo's ghost "taps" (Undo, Wait): an ink ring and a

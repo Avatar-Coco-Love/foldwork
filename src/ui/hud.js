@@ -81,7 +81,7 @@ function createRelicTray() {
 }
 
 export function createHud(root, {
-  floor, lastFloor = null, loop = 1, label = null, onMenu, onUndo, onCancel, onWait, onHint = null, onConfirmFold = null, onPocket = null,
+  floor, lastFloor = null, loop = 1, label = null, shortLabel = null, onMenu, onUndo, onCancel, onWait, onHint = null, onConfirmFold = null, onPocket = null,
   onReserve = null,
 }) {
   const hp = createMeter('hud-hp', HEART, 'HP');
@@ -96,9 +96,15 @@ export function createHud(root, {
         // Endless loops (core/endless.js) read "Loop 2 · Floor 3".
         // `label` replaces it outside a run (a level's "Test play", or a
         // shared level's title, which may be long: it shortens with "…").
-        text: label || (loop > 1 ? `Loop ${loop} · Floor ${floor}` : (lastFloor ? `Floor ${floor}/${lastFloor}` : `Floor ${floor}`)),
+        // `shortLabel` (a lesson's title alone) stands in on narrow
+        // portrait phones (CSS .hud-label-short), the full one elsewhere.
+        text: shortLabel ? null : label || (loop > 1 ? `Loop ${loop} · Floor ${floor}` : (lastFloor ? `Floor ${floor}/${lastFloor}` : `Floor ${floor}`)),
         'aria-label': label || `${loop > 1 ? `Loop ${loop}, ` : ''}${lastFloor ? `Floor ${floor} of ${lastFloor}` : `Floor ${floor}`}`,
-      }),
+      },
+      shortLabel && label ? [
+        el('span', { class: 'hud-label-full', 'aria-hidden': 'true', text: label }),
+        el('span', { class: 'hud-label-short', 'aria-hidden': 'true', text: shortLabel }),
+      ] : null),
       hp.node,
       charges.node,
       keys.node,
