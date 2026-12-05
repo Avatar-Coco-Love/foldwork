@@ -21,6 +21,9 @@
 //   ?mode=long      every new non-daily run is a Long Fold run (core/acts.js;
 //                   since 3.0.0 also the title's Long Fold row). Not a dev
 //                   run: they save
+//   ?screen=lesson&lesson=fold&part=1   a Tutorial lesson (core/lessons.js
+//                   ids; part from 1) on the floor screen; ?screen=lessons
+//                   is the lesson list
 //   ?screen=act&act=2         the screen between acts 1 and 2, its relic
 //                   offer waiting (?screen=floor&act=2 plays that act's
 //                   ?floor=)
@@ -54,6 +57,7 @@ import {
   summaryScreen, settingsScreen, saveCodeScreen, loopScreen, actScreen,
 } from './ui/screens.js';
 import { floorScreen } from './ui/floorScreen.js';
+import { lessonsScreen } from './ui/lessons.js';
 import { unlocksScreen } from './ui/unlocks.js';
 import { statsScreen } from './ui/stats.js';
 import { whatsNewScreen, loadSeenVersion, saveSeenVersion } from './ui/whatsNew.js';
@@ -161,7 +165,7 @@ const devRelics = params.relics === 'all'
 const devSpirit = isSpirit(params.spirit) ? params.spirit : null;
 // Dev params that change how runs start or play. Such runs are never
 // saved, so testing with them can't overwrite the player's run.
-const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks', 'act'];
+const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks', 'act', 'lesson'];
 // ?mode=long: every new run a Long Fold run (core/acts.js), with or
 // without the title row (3.0.0) being open.
 const longMode = params.mode === 'long';
@@ -651,7 +655,8 @@ ctx.router
   .register('privacy', privacyScreen)
   .register('editor', editorScreen)
   .register('level', levelLinkScreen)
-  .register('puzzles', puzzlesScreen);
+  .register('puzzles', puzzlesScreen)
+  .register('lessons', lessonsScreen);
 
 // --- Viewport tracking -----------------------------------------------------
 
@@ -769,6 +774,8 @@ const startScreen = ctx.router.has(params.screen) ? params.screen : 'title';
 // A shared level's link opens the level (or says why it can't) instead of
 // the title; a dev ?screen= wins over it.
 if (startScreen === 'title' && ctx.levelLink) openLevelLink(ctx, ctx.levelLink);
+// Dev: a lesson (?screen=lesson&lesson=fold&part=2).
+else if (params.screen === 'lesson') ctx.router.go('floor', { lesson: params.lesson || 'walk', part: Number(params.part) || 1 });
 else ctx.router.go(startScreen, {
   floor: Number(params.floor) || 1,
   size: params.size,

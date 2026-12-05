@@ -178,3 +178,114 @@ export function sameCrease(a, b) {
   if (!a || !b) return false;
   return a.axis === b.axis && a.index === b.index && a.side === b.side && (a.pocket ?? null) === (b.pocket ?? null);
 }
+
+// --- Scripts for the lesson demos (D4: ui/lessonPlayer.js) ------------------
+// The inverses of the gesture maths above: the drag and the keys that give
+// a crease, so the ghost hand does exactly what a player would.
+
+/** A unit layout (cell units as px) for a board: creaseFromDrag works on it directly. */
+function unitLayout(board) {
+  return { boardX: 0, boardY: 0, cellSize: 1, cols: board.w, rows: board.h };
+}
+
+/**
+ * A drag that gives `crease` back through creaseFromDrag: { from, to } in
+ * cell units (board-local; (0,0) is the board's top-left corner). It
+ * grabs a folding-side cell's centre and ends on that cell's landing
+ * spot, the farthest such cell whose landing is on the board (grab the far
+ * side and pull it over, like paper), in lane `lane` when that works (the
+ * row of a 'v' crease, the column of an 'h' one; default the middle lane).
+ * Null if no drag gives the crease.
+ * `opts`: { diagonal, pocket, scores } as for creaseFromDrag, and `lane`.
+ */
+export function dragFor(board, crease, opts = {}) {
+  const geo = AXES[crease.axis];
+  if (!geo) return null;
+  const layout = unitLayout(board);
+  const gesture = { diagonal: !!opts.diagonal, pocket: crease.pocket != null, scores: opts.scores || null };
+  const centreLane = crease.axis === 'h' ? Math.floor((board.w - 1) / 2) : Math.floor((board.h - 1) / 2);
+  const lane = opts.lane != null ? opts.lane : crease.pocket != null ? crease.pocket : centreLane;
+  let best = null;
+  for (let row = 0; row < board.h; row++) {
+    for (let col = 0; col < board.w; col++) {
+      if (!geo.onFoldingSide(crease, col, row, board)) continue;
+      const to = geo.mirror(crease, col, row, board);
+      if (to.col < 0 || to.row < 0 || to.col >= board.w || to.row >= board.h) continue;
+      const from = { x: col + 0.5, y: row + 0.5 };
+      const end = { x: to.col + 0.5, y: to.row + 0.5 };
+      if (!sameCrease(creaseFromDrag(layout, from, end, gesture), crease)) continue;
+      const along = crease.axis === 'h' ? col : row;
+      const length = Math.hypot(end.x - from.x, end.y - from.y);
+      // In the asked lane first, then the longest drag, then the lane nearest it.
+      const score = [along === lane ? 0 : 1, -length, Math.abs(along - lane)];
+      if (!best || lessThan(score, best.score)) best = { from, to: end, score };
+    }
+  }
+  return best && { from: best.from, to: best.to };
+}
+
+function lessThan(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
+
+/** The keys fold mode steps with, in the order keysFor tries them. */
+const STEP_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'f', 'r'];
+
+/**
+ * The fewest key presses that fold along `crease`: ['F', ...steps,
+ * 'Enter'] (KeyboardEvent.key names; 'f' flips, 'r' turns), found
+ * breadth-first over stepCrease from defaultCrease, as ui/input.js plays
+ * them. `opts`: { diagonal, scores } as for stepCrease. Null if the keys
+ * can't reach it.
+ */
+export function keysFor(board, crease, opts = {}) {
+  const pocket = crease.pocket != null;
+  const options = { diagonal: !!opts.diagonal, scores: opts.scores || null };
+  const start = defaultCrease(board, { pocket, scores: options.scores });
+  // Breadth-first over (crease, last key): among lists of the same length
+  // the one that changes key least comes first ("↓ ↓" rather than "↑ ↓"),
+  // which reads better on a caption.
+  const id = (c, last) => `${c.axis}${c.index}${c.side}${c.pocket ?? ''}:${last}`;
+  let level = [{ crease: start, keys: [], changes: 0 }];
+  const seen = new Set([id(start, '')]);
+  while (level.length) {
+    const hits = level.filter((n) => sameCrease(n.crease, crease));
+    if (hits.length) {
+      const best = hits.reduce((a, b) => (b.changes < a.changes ? b : a));
+      return ['F', ...best.keys, 'Enter'];
+    }
+    const found = [];
+    for (const node of level) {
+      const last = node.keys[node.keys.length - 1];
+      for (const key of STEP_KEYS) {
+        const to = stepCrease(board, node.crease, key, options);
+        if (to === node.crease || seen.has(id(to, key))) continue;
+        found.push({ crease: to, keys: [...node.keys, key], changes: node.changes + (last && last !== key ? 1 : 0) });
+      }
+    }
+    // Fewest changes first, so the one kept for each state is its best.
+    found.sort((a, b) => a.changes - b.changes);
+    level = found.filter((n) => {
+      const k = id(n.crease, n.keys[n.keys.length - 1]);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  return null;
+}
+
+/**
+ * How long each part of a lesson demo takes (ms), from the motion
+ * settings ({ speed, reducedMotion }: ctx.motion()): a drag glides over
+ * `drag`, a tap over `tap`, each key cap lights for `key`, and `beat` is
+ * the pause after a turn's own clips before the next step. Divided by
+ * the speed like every fx duration. Reduced motion has no glide (still
+ * frames, advanced by Step), so its times are 0.
+ */
+export function demoTiming({ speed = 1, reducedMotion = false } = {}) {
+  const s = speed > 0 ? speed : 1;
+  const ms = (base) => (reducedMotion ? 0 : Math.round(base / s));
+  return { drag: ms(900), tap: ms(350), key: ms(300), beat: ms(700) };
+}

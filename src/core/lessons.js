@@ -1,0 +1,292 @@
+// The Tutorial's lessons (D4, docs/08-roadmap.md "Tutorial (D4)"). Plain
+// data plus pure helpers; no DOM. Each lesson is one idea on a small
+// board, in up to two parts; each part is watched (its demo line plays
+// through the real rules, with a ghost hand and captions:
+// ui/lessonPlayer.js) and then tried: any line that reaches the part's
+// goal passes, checked on the state after each action (LESSON_GOALS),
+// never by matching the demo's moves.
+//
+//   Lesson = { id, title, parts, hints, after? }
+//     hints   hint ids (core/hints.js) the lesson shows being done
+//             (TU3: Show me links, lessonFor)
+//     after   what the done panel suggests next besides the next lesson:
+//             'puzzles' (after lessons 3 and 6) or 'run' (the last)
+//   Part = { rows, under?, on?, charges, material?, scores?, goal, needs,
+//            steps, try }
+//     rows / under / on   core/maps.js map rows (parseMap): the board
+//     charges             fold charges (HP is the player's default)
+//     material / scores   core/materials.js (absent: paper)
+//     goal                a LESSON_GOALS id
+//     needs               what the part can't be passed without, proven
+//                         by tests/lessons.test.js: 'fold' (no goal line
+//                         without folds), 'lift' (none with rules.noLifts)
+//     steps               the demo line, in order (below)
+//     try                 the prompt once it's the player's turn
+//   Step = { say?, code?, preview?, cancel?, refused?, lane? }
+//     say       the caption, shown before the step's input starts and kept
+//               until the next step's (a step without one keeps it)
+//     code      a replay code (core/replay.js): the action the step plays
+//     preview   the fold `code` is dragged (or keyed) and held, its
+//               preview shown, not played
+//     cancel    the held fold is cancelled (dragged off the board, or Esc)
+//     refused   the reason act() is expected to refuse `code` with
+//     lane      the row (a 'v' fold) or column (an 'h' fold) the ghost's
+//               drag runs along (ui/foldGesture.js dragFor); default the
+//               middle one
+//   A step with neither `code` nor `cancel` is a caption on its own.
+//
+// Lessons 4-10 (TU2, TU3) are listed in LESSON_PLAN until they're built.
+
+import { parseMap } from './maps.js';
+import { decodeAction } from './replay.js';
+import { materialRules } from './materials.js';
+import { findCreature } from './board.js';
+import { bossIds } from './boss.js';
+import { PLAYER_ID } from './turn.js';
+
+export const LESSONS = Object.freeze([
+  {
+    id: 'walk',
+    title: 'Walking',
+    hints: [],
+    parts: [{
+      rows: [
+        '. . E .',
+        '. # # .',
+        '. . . .',
+        '. @ . .',
+      ],
+      charges: 0,
+      goal: 'exit',
+      needs: [],
+      steps: [
+        { say: 'You are the paper figure. Reach the stairs to clear a floor.', code: 'u' },
+        { say: 'Walls block you; walk around.', code: 'l' },
+        { code: 'u' },
+        { say: 'Moves are free: only folds cost charges.', code: 'u' },
+        { code: 'r' },
+        { code: 'r' },
+      ],
+      try: 'Walk to the stairs.',
+    }],
+  },
+  {
+    id: 'fold',
+    title: 'Your first fold',
+    hints: ['fold-drag', 'fold-bridge', 'undo'],
+    parts: [{
+      rows: [
+        '. . E .',
+        '. . . .',
+        'o o o o',
+        '. . . .',
+        '. . @ .',
+      ],
+      charges: 1,
+      goal: 'exit',
+      needs: ['fold'],
+      steps: [
+        { say: 'The stairs are across a gap you can\'t walk over.' },
+        { say: 'Drag across the board: the outline shows where every tile will land before you let go.', code: 'fh1b', preview: true },
+        { say: 'That leaves the gap. Drag off the board to cancel.', cancel: true },
+        { say: 'Fold paper onto yourself and you\'re pinned under it: you can\'t move.', code: 'fv2b', lane: 4 },
+        { say: 'Undo takes back your last fold for free, charge and all.', code: 'z' },
+        { say: 'Fold the far side over the gap: the stairs land in front of you.', code: 'fh2b', lane: 2 },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Fold the stairs over to you.',
+    }],
+  },
+  {
+    id: 'lift',
+    title: 'Ride and lift',
+    hints: ['lift-flap'],
+    after: 'puzzles',
+    parts: [{
+      rows: [
+        'E . o . .',
+        '. . o . .',
+        'o o o o o',
+        '. . o . @',
+      ],
+      charges: 3,
+      goal: 'exit',
+      needs: ['fold', 'lift'],
+      steps: [
+        { say: 'Anything standing on paper rides along when it folds.' },
+        { say: 'Fold the left side over: it lands next to you.', code: 'fv2b', lane: 3 },
+        { say: 'Step onto the flap.', code: 'l' },
+        { say: 'Fold the same line from the other side: only the flap lifts back, and you ride back with it (the ↺ tag).', code: 'fv2a', lane: 3 },
+        { say: 'Now fold your row up and walk to the stairs.', code: 'fh3a', lane: 1 },
+        { code: 'u' },
+        { code: 'u' },
+      ],
+      try: 'Ride the flap over and back, then reach the stairs.',
+    }],
+  },
+]);
+
+/**
+ * All ten lessons in order, built or not (the Tutorial screen lists the
+ * rest as coming soon until TU2 and TU3 add them to LESSONS).
+ */
+export const LESSON_PLAN = Object.freeze([
+  { id: 'walk', title: 'Walking' },
+  { id: 'fold', title: 'Your first fold' },
+  { id: 'lift', title: 'Ride and lift' },
+  { id: 'keys', title: 'Keys, plates and gates' },
+  { id: 'mites', title: 'Mites: bump and pin' },
+  { id: 'drop', title: 'Drop through a void' },
+  { id: 'ink', title: 'Ink and tacks' },
+  { id: 'materials', title: 'Foil and card' },
+  { id: 'crane', title: 'The Great Crane' },
+  { id: 'mantis', title: 'The Grand Mantis' },
+]);
+
+/** The built lesson with `id`, or null. */
+export function lessonById(id) {
+  return LESSONS.find((l) => l.id === id) || null;
+}
+
+/** A lesson's number in the plan (1-10), or 0. */
+export function lessonNumber(id) {
+  return LESSON_PLAN.findIndex((l) => l.id === id) + 1;
+}
+
+/** The next built lesson after `id`, or null. */
+export function nextLesson(id) {
+  const i = LESSONS.findIndex((l) => l.id === id);
+  return i >= 0 ? LESSONS[i + 1] || null : null;
+}
+
+/** The lesson that shows hint `hintId` being done, or null (TU3: Show me). */
+export function lessonFor(hintId) {
+  return LESSONS.find((l) => l.hints.includes(hintId)) || null;
+}
+
+/** createFloorState() options for a part: its board, charges and material rules. */
+export function lessonSetup(part) {
+  const { board, player, enemies } = parseMap(part.rows, { under: part.under || [], on: part.on || null });
+  const rules = part.material ? materialRules(part.material, part.scores || null) : null;
+  return { board, player, enemies, charges: part.charges, ...(rules ? { rules } : {}) };
+}
+
+/** The action a step plays (decoded), or null for a caption or a cancel. */
+export function stepAction(step) {
+  return step.code ? decodeAction(step.code) : null;
+}
+
+/** What a step asks of the input, for howText: an action, or { type: 'preview' | 'cancel' | 'none' }. */
+export function stepKind(step) {
+  if (step.cancel) return { type: 'cancel' };
+  if (!step.code) return { type: 'none' };
+  const action = stepAction(step);
+  return step.preview ? { ...action, type: 'preview' } : action;
+}
+
+/** The player's HP in `state` (0 once off the board). */
+function playerHp(state) {
+  const me = findCreature(state.board, PLAYER_ID);
+  return me ? me.creature.hp : 0;
+}
+
+/** Each boss's HP in `state`: Map id → hp. */
+function bossHp(state) {
+  const out = new Map();
+  for (const id of bossIds(state.board)) out.set(id, findCreature(state.board, id).creature.hp);
+  return out;
+}
+
+/**
+ * Part goals: (state, events, start) → bool, on the state after an
+ * action (`events` are that action's; `start` the part's first state).
+ *   exit    the floor is won
+ *   unhurt  won with the HP it started with
+ *   dodge   a boss's own fold or cut resolved and the player's HP is
+ *           unchanged
+ *   hit     a boss has lost HP (or left the board)
+ */
+export const LESSON_GOALS = Object.freeze({
+  exit: (state) => state.status === 'won',
+  unhurt: (state, events, start) => state.status === 'won' && playerHp(state) === playerHp(start),
+  dodge: (state, events, start) => state.status === 'playing'
+    && events.some((e) => (e.type === 'fold' && e.by) || e.type === 'cut')
+    && playerHp(state) === playerHp(start),
+  hit: (state, events, start) => {
+    const now = bossHp(state);
+    for (const [id, hp] of bossHp(start)) {
+      if (!now.has(id) || now.get(id) < hp) return true;
+    }
+    return false;
+  },
+});
+
+/** Whether `part`'s goal is met by the state after an action. */
+export function goalMet(part, state, events, start) {
+  const goal = LESSON_GOALS[part.goal];
+  return !!goal && goal(state, events || [], start);
+}
+
+// --- The generated how line (input parity) ----------------------------------
+
+const ARROWS = { up: '↑', down: '↓', left: '←', right: '→' };
+const WASD = { up: 'W', down: 'S', left: 'A', right: 'D' };
+const WHERE = { up: 'above you', down: 'below you', left: 'to your left', right: 'to your right' };
+/** Key names (KeyboardEvent.key, as ui/foldGesture.js keysFor gives them) → the glyph a key cap shows. */
+export const KEY_GLYPHS = Object.freeze({
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Escape: 'Esc', ' ': 'Space', f: 'F', F: 'F', r: 'R', R: 'R', u: 'U', U: 'U',
+});
+
+/** The input family a source belongs to: 'key' or 'pointer'. */
+export function inputFamily(source) {
+  return source === 'key' ? 'key' : 'pointer';
+}
+
+/**
+ * The line that says how to do `action` (stepKind: move, wait, undo,
+ * fold, preview, cancel) with `source` ('touch', 'pen', 'mouse', 'key').
+ * Folds by key list `keys` (ui/foldGesture.js keysFor: 'F', arrows, 'F'
+ * flips, 'R' turns, 'Enter'); without them the line is generic. Null for
+ * a caption-only step.
+ */
+export function howText(action, source, { keys = null } = {}) {
+  if (!action || action.type === 'none') return null;
+  const key = source === 'key';
+  const tap = source === 'mouse' ? 'Click' : 'Tap';
+  switch (action.type) {
+    case 'move':
+      return key
+        ? `Press ${ARROWS[action.dir]} (or ${WASD[action.dir]}) to step ${action.dir}.`
+        : `${tap} the tile ${WHERE[action.dir]}.`;
+    case 'wait':
+      return key ? 'Press Space to wait.' : `${tap} Wait.`;
+    case 'undo':
+      return key ? 'Press U to undo.' : `${tap} Undo.`;
+    case 'cancel':
+      return key ? 'Press Esc to cancel.' : 'Drag off the board to cancel.';
+    case 'preview':
+      return key
+        ? `${foldKeysText(keys, false)} Nothing folds until Enter.`
+        : 'Drag across the board and hold: nothing folds until you let go.';
+    case 'fold':
+      return key ? foldKeysText(keys, true) : 'Drag the side that folds over to where it lands, then let go.';
+    default:
+      return null;
+  }
+}
+
+/** "Press F, then ↑ ↑ to move the line, F to flip the side, Enter to fold." */
+function foldKeysText(keys, confirm) {
+  if (!keys) return confirm ? 'Press F, then the arrows to move the line, F to flip the side, Enter to fold.' : 'Press F, then the arrows to move the line.';
+  const body = keys.slice(1).filter((k) => k !== 'Enter');
+  const moves = body.filter((k) => /^Arrow/.test(k)).map((k) => KEY_GLYPHS[k]);
+  const flips = body.filter((k) => k === 'f' || k === 'F').length;
+  const turns = body.filter((k) => k === 'r' || k === 'R').length;
+  const parts = [];
+  if (turns) parts.push(`${Array(turns).fill('R').join(' ')} to turn the line`);
+  if (moves.length) parts.push(`${moves.join(' ')} to move the line`);
+  if (flips) parts.push('F to flip the side');
+  if (confirm) parts.push('Enter to fold');
+  if (!parts.length) return 'Press F.';
+  return `Press F, then ${parts.join(', ')}.`;
+}

@@ -1091,7 +1091,7 @@ isn't needed (the boards are fixed and small).
 No LOGIC_VERSION or save code change: lessons add no rule, no action
 type and nothing to a run.
 
-### TU1 build checklist (3.1.0): the engine and the first three lessons
+### TU1 build checklist (3.1.0): the engine and the first three lessons (done in PR 100, OPEN-QUESTIONS "Tutorial engine (TU1)")
 1. `core/lessons.js` with lessons 1-3, `LESSON_GOALS`, `lessonSetup`,
    `goalMet`, `howText`; `parseMap` `on` option; `solve` `goal` option.
 2. `ui/foldGesture.js` `dragFor` / `keysFor`; `demoTiming`.

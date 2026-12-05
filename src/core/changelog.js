@@ -25,6 +25,16 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.1.0', date: '2026-12-05', pr: 100,
+    title: 'Tutorial',
+    notes: [
+      'A new Tutorial on the title screen: short lessons that show you how to play. Watch a hand do it on a small board, with a line saying what happens and why, then try it yourself. Any way that reaches the goal passes.',
+      'The first three lessons are here: walking, your first fold (the preview, cancelling, undo, bridging a gap) and riding a flap over and lifting it back. More are coming.',
+      'Pause, step through or replay the demo any time. It shows the touch or mouse way, or the keys, whichever you used last, and always tells you the other one too. With reduced motion on, the demo is still pictures you step through.',
+      'Play data now counts which lessons are finished, skipped ahead of or retried (see Privacy).',
+    ],
+  },
+  {
     version: '3.0.0', date: '2026-12-05', pr: 99,
     title: 'Long Fold',
     notes: [

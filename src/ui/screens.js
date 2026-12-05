@@ -28,6 +28,7 @@ import { SPIRIT_DEFS, spiritDef } from '../core/spirits.js';
 import { HINTS } from '../core/hints.js';
 import { saveSeenHints } from './hintStore.js';
 import { puzzlesNote, potdNote, playPotd, todaysPuzzle } from './puzzles.js';
+import { tutorialNote } from './lessons.js';
 
 /**
  * Title menu rows (OPEN-QUESTIONS "Menu redesign"): { id, label, show(c),
@@ -92,6 +93,9 @@ export const TITLE_ROWS = [
   // Puzzle of the Day (2.0, L5): beside the daily run; the note is its
   // date, spirit and stars so far.
   { id: 'potd', label: 'Puzzle of the Day', show: () => !!todaysPuzzle(), note: (c) => potdNote(c.meta), go: (ctx) => playPotd(ctx) },
+  // The Tutorial (D4, ui/lessons.js): short lessons that show each idea
+  // being done, then let you try it. The note counts the lessons done.
+  { id: 'tutorial', label: 'Tutorial', note: () => tutorialNote(), go: (ctx) => ctx.router.go('lessons') },
   {
     id: 'unlocks',
     label: 'Unlocks',

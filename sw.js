@@ -16,7 +16,7 @@
 // index.html and src/main.js. `node tools/shell-files.js` prints it;
 // tests/offline.test.js fails when it's out of date.
 
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const CACHE_PREFIX = 'foldwork-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -50,6 +50,7 @@ const SHELL = [
   'src/core/hintLine.js',
   'src/core/hints.js',
   'src/core/layouts.js',
+  'src/core/lessons.js',
   'src/core/level.js',
   'src/core/materials.js',
   'src/core/maps.js',
@@ -101,6 +102,9 @@ const SHELL = [
   'src/ui/hintWorker.js',
   'src/ui/hud.js',
   'src/ui/input.js',
+  'src/ui/lessonPlayer.js',
+  'src/ui/lessons.js',
+  'src/ui/lessonStore.js',
   'src/ui/levelLink.js',
   'src/ui/levelStore.js',
   'src/ui/metaStore.js',

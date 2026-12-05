@@ -1,5 +1,5 @@
 // The floor screen: a run floor, a dev floor, a level's test play, a
-// shared level or a puzzle. Registered with the router in main.js.
+// shared level, a puzzle or a lesson. Registered with the router in main.js.
 
 import { el } from './dom.js';
 import { createHud } from './hud.js';
@@ -54,6 +54,11 @@ import { editLevel } from './editor.js';
 import { puzzleEntry, nextCampaignEntry, playPuzzle, POTD_ID, streakText } from './puzzles.js';
 import { starLines, starCount, starMarks, puzzleRecord, puzzleKey } from '../core/puzzles.js';
 import { settingsPanel, saveCodePanel, challengePanel, cleanText, howToPanel } from './screens.js';
+import {
+  lessonById, lessonSetup, lessonNumber, nextLesson, LESSON_PLAN,
+} from '../core/lessons.js';
+import { createLessonPlayer } from './lessonPlayer.js';
+import { markLessonDone } from './lessonStore.js';
 
 export const floorScreen = {
   mount(root, ctx, routeParams) {
@@ -78,20 +83,32 @@ export const floorScreen = {
     // The Puzzle of the Day opened on its own day (P1): a win counts toward
     // the streak, even if it lands after midnight (Play again re-checks).
     const potdToday = !!(campaign && params.puzzle === POTD_ID && params.date === dailyDate());
-    if (testLevel) ctx = Object.create(ctx, { telemetry: { value: QUIET_TELEMETRY } });
+    // A lesson (D4: `params.lesson`, its id, and `params.part`, from 1;
+    // core/lessons.js): watch its demo, then try it (ui/lessonPlayer.js).
+    // Outside any run like test play; it ends on the lesson's own panel.
+    const lesson = params.lesson ? lessonById(params.lesson) : null;
+    const partNo = lesson ? Math.min(lesson.parts.length, Math.max(1, Math.floor(Number(params.part) || 1))) : 0;
+    const lessonPart = lesson ? lesson.parts[partNo - 1] : null;
+    // Outside any run (test play, shared levels, puzzles, lessons): no run
+    // is started or touched, nothing is saved, floor telemetry is quiet.
+    const outsideRun = !!(testLevel || lesson);
+    const lessonTelemetry = ctx.telemetry; // lesson.end still counts (with Share play data on)
+    if (outsideRun) ctx = Object.create(ctx, { telemetry: { value: QUIET_TELEMETRY } });
     else if (!ctx.run) ctx.startRun();
     // A run on its loop screen (endless) that reaches a floor has begun it.
     // (Only reached off the usual path: the loop screen begins loops. It
     // takes the first twist offered, so the run can't stay on the gate.)
-    if (!testLevel && atGate(ctx.run)) ctx.run = beginLoop(ctx.run, loopTwists(ctx.run)[0] ?? null);
+    if (!outsideRun && atGate(ctx.run)) ctx.run = beginLoop(ctx.run, loopTwists(ctx.run)[0] ?? null);
     // Likewise a Long Fold run between acts (core/acts.js): the act begins
     // (an untaken between-acts offer is passed up).
-    if (!testLevel && atActGate(ctx.run)) ctx.run = beginAct({ ...ctx.run, offer: null });
+    if (!outsideRun && atActGate(ctx.run)) ctx.run = beginAct({ ...ctx.run, offer: null });
     // A test play's stand-in run: the level's spirit (shown in the tray), no relics.
-    const run = testLevel ? { spirit: testLevel.spirit, relics: [], lastFloor: null, seed: null } : ctx.run;
+    const run = outsideRun ? { spirit: testLevel ? testLevel.spirit : null, relics: [], lastFloor: null, seed: null } : ctx.run;
     const loop = loopOf(run);
     const actNo = actOf(run); // Long Fold (core/acts.js), else 0
-    const { setup: base, info } = floorSetup(floorNo, params, ctx.seed, loop, actNo);
+    const { setup: base, info } = lessonPart
+      ? { setup: lessonSetup(lessonPart), info: { source: 'lesson', hints: [], search: false } }
+      : floorSetup(floorNo, params, ctx.seed, loop, actNo);
     // A template floor at the run's floor is part of the run: its result
     // moves the run on. Dev floors get the run's relics and HP but leave
     // the run alone.
@@ -99,7 +116,7 @@ export const floorScreen = {
     // Checked twists (endless, E4: Swarm, Foil) are on only where the
     // floor was proven winnable with them (core/twistCheck.js).
     // A level's setup already has its spirit's HP and rules (core/level.js).
-    const { setup, checked } = applyCheckedTwists(testLevel ? base : floorSetupFor(run, base), inRun ? twistsOf(run) : [], info);
+    const { setup, checked } = applyCheckedTwists(outsideRun ? base : floorSetupFor(run, base), inRun ? twistsOf(run) : [], info);
     let state = createFloorState(setup);
     const floorStart = state; // the floor as it began (fold history rewinds from it)
     // Run floors are saved after every action (core/save.js): the floor is
@@ -119,7 +136,11 @@ export const floorScreen = {
     let shownBoard = state.board; // what the renderer shows (lags during playback)
     let newLayout = false; // tagged "New layout" until the first action (set once the HUD exists)
     let preview = null;
+    let ghost = null; // a lesson demo's ghost hand (render pass drawGhost)
     let queued = null; // one action pressed during playback (docs/04 input buffer)
+    let lastEvents = []; // the latest action's events (a lesson's goal reads them)
+    let lessonPlayer = null;
+    let resetting = false; // a lesson's board reset: the playback it cuts short settles nothing
 
     // Telemetry: the action log replays this floor exactly (core/replay.js),
     // given the seed and the floor description in floor.start.
@@ -202,7 +223,7 @@ export const floorScreen = {
         creases = buildCreaseMarks(state.board, foldsInEffect(actionLog), state.rules);
       }
       ctx.renderer.setScene({
-        board: shownBoard, preview, hint: hintMark, creases, traps: state.traps, compass: !!state.rules.compass, scores: state.rules.scores,
+        board: shownBoard, preview, hint: hintMark, creases, traps: state.traps, compass: !!state.rules.compass, scores: state.rules.scores, ghost,
       });
       if (newLayout && actionLog.length) {
         newLayout = false;
@@ -233,15 +254,17 @@ export const floorScreen = {
       floor: floorNo,
       // A shared level shows its title (else "Shared level").
       // A Long Fold floor reads "Act 2 · Floor 3" (core/acts.js).
-      label: testLevel ? levelLabel() : inRun && actNo ? actLabel(actNo, floorNo) : null,
+      // A lesson reads "Lesson 2 · Your first fold".
+      label: lesson ? `Lesson ${lessonNumber(lesson.id)} · ${lesson.title}` : testLevel ? levelLabel() : inRun && actNo ? actLabel(actNo, floorNo) : null,
       lastFloor: inRun ? run.lastFloor : null,
       loop: inRun ? loop : 1,
       onMenu: () => openPause(),
-      onUndo: () => dispatch({ type: 'undo' }),
-      onWait: () => dispatch({ type: 'wait' }),
+      onUndo: () => play({ type: 'undo' }),
+      onWait: () => play({ type: 'wait' }),
       onCancel: () => input.cancel(),
-      // Quiet Spirits (an endless twist) turns the Hint button off.
-      onHint: state.rules.noHints ? null : () => askHint(),
+      // Quiet Spirits (an endless twist) turns the Hint button off. In a
+      // lesson it replays the demo (the step search only knows the exit).
+      onHint: lesson ? () => lessonPlayer?.hint() : state.rules.noHints ? null : () => askHint(),
       onConfirmFold: () => input.confirmPending(),
       onPocket: state.rules.pocket ? () => togglePocket() : null,
       onReserve: (reserve) => ctx.renderer.setReserve(reserve),
@@ -289,7 +312,7 @@ export const floorScreen = {
       clearHelp();
       hud.hideOutcome();
       ctx.music.duck(false);
-      input.setEnabled(true);
+      input.setEnabled(boardInput());
       sync();
       hud.notify('Rewind Charm: your last turn is undone.', { info: true });
     }
@@ -316,11 +339,13 @@ export const floorScreen = {
     // Runs one action through the turn engine, then plays its events back.
     // Logic is final before playback starts; input pressed meanwhile is
     // buffered (one action, the latest wins) and runs when playback ends.
+    // Returns whether the action was taken (a lesson demo waits for its
+    // playback to settle).
     function dispatch(action) {
-      if (state.status !== 'playing') return;
+      if (state.status !== 'playing') return false;
       if (playback.busy) {
         queued = action;
-        return;
+        return false;
       }
       if (input.active) input.cancel(); // a held or dragged fold was for this board
       const before = state;
@@ -329,10 +354,11 @@ export const floorScreen = {
       if (!result.ok) {
         recorder.action(action, src, { ok: false, reason: result.reason });
         refuse(result.reason);
-        return;
+        return false;
       }
       recorder.action(action, src, { ok: true, tookTurn: action.type !== 'undo' });
       state = result.state;
+      lastEvents = result.events;
       actionLog.push(encodeAction(action));
       persist();
       preview = null;
@@ -342,12 +368,35 @@ export const floorScreen = {
       input.setBusy(true);
       const endSfx = [];
       playback.play(buildClips(before.board, result.events, ctx.motion(), endSfx), state.board, settle, endSfx);
+      return true;
+    }
+
+    /** The player's own actions (HUD, board, keys): while a lesson demo plays, they pause it instead. */
+    function play(action) {
+      if (lessonPlayer && !lessonPlayer.trying) {
+        lessonPlayer.interrupt();
+        return;
+      }
+      dispatch(action);
+    }
+
+    /** Whether the board takes the player's input (in a lesson, only while trying). */
+    function boardInput() {
+      return !lessonPlayer || lessonPlayer.trying;
     }
 
     function settle() {
       input.setBusy(false);
       sync();
-      if (state.status !== 'playing') {
+      if (resetting) return;
+      if (lessonPlayer) {
+        // The lesson checks its goal; a part that is over takes no queued action.
+        if (lessonPlayer.settled(lastEvents)) {
+          queued = null;
+          if (lessonPlayer.mode === 'try') lessonMissed();
+          return;
+        }
+      } else if (state.status !== 'playing') {
         queued = null;
         endFloor();
         return;
@@ -515,13 +564,17 @@ export const floorScreen = {
     // be undone.
     let leaving = null; // floor.end outcome when this screen is left on purpose
     function confirmRestart() {
+      if (lessonPlayer) {
+        lessonRetry();
+        return;
+      }
       if (state.status !== 'playing') return;
       input.cancel();
       input.setEnabled(false);
       const close = () => {
         hud.hideOutcome();
         ctx.music.duck(false);
-        input.setEnabled(true);
+        input.setEnabled(boardInput());
       };
       hud.showOutcome({
         title: 'Restart floor?',
@@ -545,6 +598,10 @@ export const floorScreen = {
     // after every action, so Save & Quit just leaves.
     let abandoning = false;
     function openPause() {
+      if (lesson) {
+        openLessonPause();
+        return;
+      }
       if (state.status !== 'playing') return;
       input.cancel();
       input.setEnabled(false);
@@ -579,7 +636,129 @@ export const floorScreen = {
     function resumePlay() {
       hud.hideOutcome();
       ctx.music.duck(false);
-      input.setEnabled(true);
+      input.setEnabled(boardInput());
+    }
+
+    // --- Lessons (D4) ---------------------------------------------------------
+
+    /** A lesson's pause menu: the demo pauses while it shows. */
+    function openLessonPause() {
+      if (!live()) return;
+      lessonPlayer.pause();
+      input.cancel();
+      input.setEnabled(false);
+      ctx.music.duck(true);
+      hud.showOutcome({
+        title: 'Paused',
+        text: `Lesson ${lessonNumber(lesson.id)}: ${lesson.title}${lesson.parts.length > 1 ? ` · Part ${partNo} of ${lesson.parts.length}` : ''}`,
+        actions: [
+          { label: 'Resume', primary: true, onclick: resumePlay },
+          lessonPlayer.trying ? { label: 'Reset', onclick: lessonRetry } : null,
+          { label: 'Watch again', onclick: () => { resumePlay(); lessonPlayer.watch(); } },
+          { label: 'How to Play', onclick: () => hud.showSheet(howToPanel(openPause), { onEscape: openPause }) },
+          { label: 'Send feedback', onclick: () => openFeedback(openPause, 'pause') },
+          { label: 'Settings', onclick: openSettings },
+          { label: 'Lessons', onclick: toLessons },
+          { label: 'Quit to Title', onclick: () => ctx.router.go('title') },
+        ].filter(Boolean),
+        onEscape: resumePlay,
+      });
+    }
+
+    /** The lesson's board back to how the part began (no playback). */
+    function resetBoard() {
+      resetting = true;
+      queued = null;
+      playback.finish();
+      resetting = false;
+      if (input.active) input.cancel();
+      state = floorStart;
+      actionLog = [];
+      creasesFor = -1;
+      shownBoard = state.board;
+      preview = null;
+      ghost = null;
+      hud.hideOutcome();
+      ctx.music.duck(false);
+      sync();
+    }
+
+    function lessonRetry() {
+      hud.hideOutcome();
+      ctx.music.duck(false);
+      lessonPlayer.retry();
+    }
+
+    function toLessons() {
+      ctx.router.go('lessons', { from: lesson.id });
+    }
+
+    const lessonStarted = Date.now();
+    let lessonReported = false;
+    /** lesson.end, once per part: passed, or left. */
+    function reportLesson(outcome) {
+      if (lessonReported || !lesson) return;
+      lessonReported = true;
+      const { stats } = lessonPlayer;
+      lessonTelemetry.track('lesson.end', {
+        id: lesson.id,
+        part: partNo,
+        outcome,
+        watched: stats.watched,
+        skipped: stats.skipped,
+        tries: stats.tries,
+        turns: lessonPlayer.mode === 'try' || lessonPlayer.mode === 'done' ? state.turn : 0,
+        ms: Date.now() - lessonStarted,
+        input: ctx.inputSource(),
+        from: LESSON_FROM.includes(params.from) ? params.from : 'title',
+      });
+    }
+
+    /** The part's goal is met: its panel, and the lesson ticked when it was the last part. */
+    function lessonPassed() {
+      reportLesson('passed');
+      const last = partNo === lesson.parts.length;
+      if (last) markLessonDone(lesson.id);
+      const next = last ? nextLesson(lesson.id) : null;
+      const n = lessonNumber(lesson.id);
+      const more = LESSON_PLAN.length > n;
+      const suggest = lesson.after === 'puzzles'
+        ? ' The Puzzles are hand-made floors that use what you just learned.'
+        : lesson.after === 'run' ? ' You\'ve seen it all: try a run.' : '';
+      const text = last
+        ? `Lesson ${n}: ${lesson.title}. ✓ Done.${next ? ` Next: ${next.title}.` : more ? ' More lessons are coming soon.' : ''}${suggest}`
+        : `Part ${partNo} of ${lesson.parts.length} passed. Next, part ${partNo + 1}.`;
+      hud.showOutcome({
+        title: last ? 'Lesson done' : 'Part done',
+        text,
+        actions: [
+          !last ? { label: 'Next part', primary: true, onclick: () => ctx.router.go('floor', { lesson: lesson.id, part: partNo + 1, from: 'next' }) } : null,
+          next ? { label: 'Next lesson', primary: true, onclick: () => ctx.router.go('floor', { lesson: next.id, part: 1, from: 'next' }) } : null,
+          last && lesson.after === 'puzzles' ? { label: 'Puzzles', primary: !next, onclick: () => ctx.router.go('puzzles') } : null,
+          last && lesson.after === 'run' ? { label: 'New Run', primary: !next, onclick: () => ctx.router.go('title') } : null,
+          { label: 'Lessons', primary: last && !next && !lesson.after, onclick: toLessons },
+        ].filter(Boolean),
+        onEscape: toLessons,
+      });
+    }
+
+    /** The try ended without the goal (lost, or won hurt): try again. */
+    function lessonMissed() {
+      if (state.status === 'playing' || lessonPlayer.mode !== 'try') return;
+      const cause = state.outcome && state.outcome.cause;
+      const lost = state.status === 'lost';
+      hud.showOutcome({
+        title: lost ? 'Torn' : 'Not quite',
+        text: lost
+          ? `${cause === 'fall' ? 'You fell through the paper.' : 'Out of HP.'} It's only a lesson: try again.`
+          : `Close! ${lessonPart.try}`,
+        actions: [
+          { label: 'Try again', primary: true, onclick: lessonRetry },
+          { label: 'Watch again', onclick: () => { hud.hideOutcome(); lessonPlayer.watch(); } },
+          { label: 'Lessons', onclick: toLessons },
+        ],
+        onEscape: lessonRetry,
+      });
     }
 
     function openSettings() {
@@ -746,6 +925,7 @@ export const floorScreen = {
 
     function endFloor() {
       input.setEnabled(false);
+      if (lessonPlayer) return; // the lesson player ends a lesson's floor
       hud.hideHint();
       if (state.status === 'lost' && canTakeBack(state)) {
         offerTakeBack();
@@ -898,48 +1078,82 @@ export const floorScreen = {
           return false;
         }
         preview = null;
-        dispatch({ type: 'fold', fold: crease });
+        play({ type: 'fold', fold: crease });
         return true;
       },
       onInvalid() {
         fx.playShake({ reducedMotion: ctx.motion().reducedMotion });
       },
-      onUndo: () => dispatch({ type: 'undo' }),
-      onWait: () => dispatch({ type: 'wait' }),
-      onHint: state.rules.noHints ? null : () => askHint(),
+      onUndo: () => play({ type: 'undo' }),
+      onWait: () => play({ type: 'wait' }),
+      onHint: lesson ? () => lessonPlayer?.hint() : state.rules.noHints ? null : () => askHint(),
       onRestart: () => confirmRestart(),
       onPocket: () => togglePocket(),
-      onMove: (dir) => dispatch({ type: 'move', dir }),
+      onMove: (dir) => play({ type: 'move', dir }),
       onTap(cell) {
         // Tap an adjacent tile to step (or bump) there. Measured from where
         // the player will be once any running playback is done.
         const me = findCreature(state.board, PLAYER_ID);
         const dir = me && dirToward(me, cell);
-        if (dir) dispatch({ type: 'move', dir });
+        if (dir) play({ type: 'move', dir });
       },
     });
 
     // Esc opens the pause menu, once a fold preview has had its turn to
     // cancel (input.js marks the key handled). Open panels handle their
     // own Esc while focus is in them; this covers focus elsewhere.
+    // A lesson pauses while its demo plays or ends, and while a try goes on.
+    const live = () => (lessonPlayer
+      ? lessonPlayer.mode === 'watch' || lessonPlayer.mode === 'ended' || (lessonPlayer.mode === 'try' && state.status === 'playing')
+      : state.status === 'playing');
     const onEscape = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.repeat) return;
       if (hud.overlayShown) {
-        if (state.status === 'playing') {
+        if (live()) {
           e.preventDefault();
           openPause();
         }
         return;
       }
-      if (state.status !== 'playing' || input.active) return;
+      if (!live() || input.active) return;
       e.preventDefault();
       openPause();
     };
     window.addEventListener('keydown', onEscape);
 
+    if (lesson) {
+      lessonPlayer = createLessonPlayer({
+        hud,
+        part: lessonPart,
+        partNo,
+        parts: lesson.parts.length,
+        lessonTitle: lesson.title,
+        motion: () => ctx.motion(),
+        inputSource: () => ctx.inputSource(),
+        hooks: {
+          canvas,
+          state: () => state,
+          start: () => floorStart,
+          reset: resetBoard,
+          dispatch,
+          preview(crease) {
+            preview = crease ? foldPreview(state, crease) : null;
+            sync();
+          },
+          ghost(g) {
+            ghost = g;
+            sync();
+          },
+          inputEnabled: (on) => input.setEnabled(on && !hud.overlayShown),
+          pressButton: (id, ms) => hud.pressButton(id, ms),
+        },
+        onPassed: lessonPassed,
+      });
+    }
     sync();
     persist();
-    if (state.status === 'lost') endFloor(); // continued on a loss the charm can take back
+    if (lessonPlayer) lessonPlayer.start();
+    else if (state.status === 'lost') endFloor(); // continued on a loss the charm can take back
     else if (restartHints != null) hud.notify('Floor restarted.', { info: true });
     else if (actionLog.length) hud.notify('Run continued where you left off.', { info: true });
     else if (restarted) hud.notify('This floor changed in an update, so it starts over.', { info: true });
@@ -950,6 +1164,10 @@ export const floorScreen = {
       // title screen picks it up. An unsaved one (dev overrides) ends it.
       const keep = saving && (state.status === 'playing' || canTakeBack(state));
       report(leaving || (keep ? 'left' : 'abandoned'));
+      if (lessonPlayer) {
+        reportLesson('left');
+        lessonPlayer.destroy();
+      }
       gone = true;
       window.removeEventListener('keydown', onEscape);
       search.destroy();
@@ -1085,6 +1303,9 @@ function baseFoldStatus(pv) {
 }
 
 const DEV_MITES = 2;
+
+/** Where a lesson was opened from (lesson.end `from`): the title's Tutorial, the first-launch offer, a hint card's or How to Play's Show me, or the previous part's panel. */
+const LESSON_FROM = Object.freeze(['title', 'offer', 'hint', 'howto', 'next']);
 
 /** Telemetry for a level's test play: it isn't a game floor, so nothing is recorded. */
 const QUIET_TELEMETRY = Object.freeze({ track: () => false, flush() {} });

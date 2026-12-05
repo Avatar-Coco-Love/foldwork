@@ -13,28 +13,21 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-Long Fold shipped as 3.0.0 (PR 99): the acts mode (docs/08-roadmap.md
-"Acts (D3)", "Act 3 boss (B0)") is on the title screen after the first
-Great Crane win. D4 (PR 98) designed the tutorial (docs/08-roadmap.md
-"Tutorial (D4)"). Releases are `3.<m>.<p>` (header of
-`src/core/changelog.js`). Try acts: `?mode=long&screen=act&act=3`
-(`&screen=floor&act=3&floor=7` for the Mantis), or the title row with a
-Crane win in the meta (`?unlocks=all` opens it for the session).
-1. **TU1 Tutorial engine** (3.1.0): the roadmap's TU1 build checklist
-   (docs/08-roadmap.md "Tutorial (D4)"): `core/lessons.js` with lessons
-   1-3 (`LESSON_GOALS`, `lessonSetup`, `goalMet`, `howText`; `parseMap`
-   `on`; `solve` `goal`), `dragFor` / `keysFor` and `demoTiming`, the
-   floor screen's lesson mode and `ui/lessonPlayer.js` (watch, then
-   try), the `drawGhost` pass, the Tutorial screen (`ui/lessons.js`,
-   `ui/lessonStore.js`) and title row `tutorial`, `lesson.end` (docs/07,
-   Privacy), `tests/lessons.test.js`, Playwright at phone and desktop
-   sizes, portrait and landscape, motion on and reduced, keys only.
-2. **TU2** (3.2.0): lessons 4-6 (keys, plates and gates; Mites; void
-   drop).
-3. **TU3** (3.3.0): lessons 7-10 (ink and tacks; foil and card; the two
-   bosses), Show me on hint cards and How to Play, the first-launch
-   offer and `lesson.offer`.
-4. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
+The Tutorial's engine shipped as 3.1.0 (PR 100): `core/lessons.js`
+(lessons 1-3), `ui/lessonPlayer.js`, the `drawGhost` pass, the Tutorial
+screen and title row (docs/08-roadmap.md "Tutorial (D4)"; seams in
+CONVENTIONS "Tutorial (D4)"). Try one: `?screen=lesson&lesson=fold`
+(`&motion=on` for the still frames), or `?screen=lessons`.
+1. **TU2** (3.2.0): the roadmap's TU2 checklist: lessons 4-6 (keys,
+   plates and gates with thick rows; Mites: bump and pin; void drop) in
+   `LESSONS` with captions and `needs`, the `wait` need, the Wait step
+   in the demo (the ghost lights the HUD's Wait button, keys show Space:
+   `hud.pressButton` and `howText` already handle it), tests extended,
+   Playwright pass of the three.
+2. **TU3** (3.3.0): lessons 7-10 (ink and tacks; foil and card; the two
+   bosses), Show me on hint cards and How to Play, passing a lesson marks
+   its hints seen, the first-launch offer and `lesson.offer`.
+3. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
    layouts (A3b)" says how they were found), and card-only ones.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
@@ -99,23 +92,11 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] 3.0.0 Long Fold: title row, unlock, stats, telemetry (PR 99)
 - [ ] **Tutorial** (D4; docs/08-roadmap.md "Tutorial (D4)")
   - [x] D4 Design round: the tutorial (2.16.1) (PR 98)
-  - [ ] TU1 Tutorial engine, lesson player, lessons 1-3, title row (3.1.0)
+  - [x] TU1 Tutorial engine, lesson player, lessons 1-3, title row (3.1.0) (PR 100)
   - [ ] TU2 Lessons 4-6 (3.2.0)
   - [ ] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 97: A3b Foil-only layouts (2.16.0)
-- Two foil templates made for foil (no `layout`): `f4-perch` (make room:
-  fold the middle rows down onto your side, then the top rows, and the
-  thick exit lands at your feet) and `f5-hem` (fold the bottom row up
-  onto the next before bridging, so the bridge leaves the key clear). As
-  paper each one's shortest line lifts a flap; a new test holds every
-  foil-only template to that. Found with a scratch mutation/random search
-  over layouts (paper line lifts, foil line differs, no fold-free win).
-- Fair openings and tip lines; twist table rows; par table re-run (they
-  join the Puzzle of the Day pool). Decisions: OPEN-QUESTIONS "Foil-only
-  layouts (A3b)". Changelog 2.16.0.
 
 ### PR 98: D4 Design round: the tutorial (2.16.1)
 - docs/08-roadmap.md "Tutorial (D4)": a Tutorial of ten short lessons
@@ -145,3 +126,18 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   (core/acts.js); `run.start` dv 2 `mode`, `run.end` dv 3 `mode` and
   `act: { act, bosses }`; docs/07 and Privacy updated. Decisions:
   OPEN-QUESTIONS "Long Fold (3.0.0)". Changelog 3.0.0.
+
+### PR 100: TU1 Tutorial engine (3.1.0)
+- A Tutorial (title row after Puzzle of the Day; screen `lessons`):
+  lessons 1-3 (walking, your first fold, ride and lift) play on the floor
+  screen's lesson mode. Watch: the demo line runs through the real
+  dispatch with a ghost hand (drag, tap, press ring, trail) or key caps,
+  captions and generated how lines for both inputs; Pause, Step, Replay,
+  Your turn; reduced motion gives still frames stepped by Next. Try: any
+  line reaching the goal passes; Torn just retries.
+- `core/lessons.js` (LESSONS, LESSON_PLAN, LESSON_GOALS, goalMet,
+  lessonSetup, howText), `parseMap` `on`, `solve` `goal`, `dragFor` /
+  `keysFor` / `demoTiming`, `drawGhost`, `hud.setDock` / `pressButton`,
+  `ui/lessonStore.js`, `lesson.end` (docs/07, Privacy). The floor
+  screen's `outsideRun` covers test play, puzzles and lessons. Decisions:
+  OPEN-QUESTIONS "Tutorial engine (TU1)". Changelog 3.1.0.
