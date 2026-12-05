@@ -157,6 +157,7 @@ export function createHud(root, {
   let noteTimer = 0;
   let overlay = null;
   let hintCard = null;
+  let dock = null; // a lesson's caption bar (ui/lessonPlayer.js), in the hint card's slot
 
   // The hint card sits above the action bar in portrait; report its height
   // (plus its gap) so the board moves up instead of being covered. In
@@ -168,9 +169,16 @@ export function createHud(root, {
     reserved = bottom;
     onReserve?.({ bottom });
   }
+  const slotHeight = () => Math.max(hintCard ? hintCard.getBoundingClientRect().height : 0, dock ? dock.getBoundingClientRect().height : 0);
   const sizer = onReserve && typeof ResizeObserver === 'function'
-    ? new ResizeObserver(() => report(hintCard ? hintCard.getBoundingClientRect().height : 0))
+    ? new ResizeObserver(() => report(slotHeight()))
     : null;
+  function observeSlot() {
+    sizer?.disconnect();
+    if (hintCard) sizer?.observe(hintCard);
+    if (dock) sizer?.observe(dock);
+    if (!hintCard && !dock) report(0);
+  }
 
   function show(node, onEscape) {
     overlay?.remove();
@@ -330,14 +338,32 @@ export function createHud(root, {
         ),
       );
       hud.insertBefore(hintCard, actions);
-      sizer?.disconnect();
-      sizer?.observe(hintCard);
+      observeSlot();
     },
     hideHint() {
       hintCard?.remove();
       hintCard = null;
-      sizer?.disconnect();
-      report(0);
+      observeSlot();
+    },
+    /**
+     * A lesson's caption bar (ui/lessonPlayer.js) in the hint card's slot:
+     * above the action bar in portrait (the board makes room, as for the
+     * card), in the side panel in landscape. Null removes it.
+     */
+    setDock(node) {
+      dock?.remove();
+      dock = node;
+      if (node) hud.insertBefore(node, actions);
+      hud.classList.toggle('hud-docked', !!node);
+      observeSlot();
+    },
+    /** Lights a HUD button as if pressed, for `ms` (a lesson demo's tap on 'undo' or 'wait'); 0 puts it out. */
+    pressButton(id, ms = 400) {
+      const b = { undo: undoBtn, wait: waitBtn }[id];
+      if (!b) return;
+      clearTimeout(b.pressTimer);
+      b.classList.toggle('btn-ghost-press', ms > 0);
+      if (ms > 0) b.pressTimer = setTimeout(() => b.classList.remove('btn-ghost-press'), ms);
     },
     destroy() {
       clearTimeout(noteTimer);
@@ -345,6 +371,7 @@ export function createHud(root, {
       report(0);
       overlay?.remove();
       hintCard?.remove();
+      dock?.remove();
       hud.remove();
     },
   };

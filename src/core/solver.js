@@ -26,6 +26,10 @@
 //              them (held back with diagonals, for the same reason)
 //   onProgress called with (explored, maxStates) every PROGRESS_STEP
 //              expanded states (the editor's proof shows it, L3); null: never
+//   goal       (state, events, start) → bool: what counts as solved (the
+//              lessons' goals, core/lessons.js LESSON_GOALS: exit, unhurt,
+//              dodge, hit); null: the floor is won. A state that ends the
+//              floor without meeting it is a dead end.
 //
 // The search skips undo (it only returns to a state already seen) and
 // dedupes states by stateKey() without the player's HP: a state reached
@@ -37,7 +41,7 @@ import { act, PLAYER_ID } from './turn.js';
 import { DIRS, findCreature } from './board.js';
 import { AXES, SIDES, axesFor, pocketLanes } from './fold.js';
 
-export const SOLVER_DEFAULTS = Object.freeze({ maxStates: 20000, maxTurns: 40, noFolds: false, noPins: false, noDamage: false, noDiagonal: false, noPocket: false, onProgress: null });
+export const SOLVER_DEFAULTS = Object.freeze({ maxStates: 20000, maxTurns: 40, noFolds: false, noPins: false, noDamage: false, noDiagonal: false, noPocket: false, onProgress: null, goal: null });
 /** How often (in expanded states) solve() calls onProgress: rare enough to cost nothing. */
 export const PROGRESS_STEP = 1000;
 
@@ -149,14 +153,14 @@ function playerHp(state) {
 
 export function solve(start, options = {}) {
   const {
-    maxStates, maxTurns, noFolds, noPins, noDamage, noDiagonal, noPocket, onProgress,
+    maxStates, maxTurns, noFolds, noPins, noDamage, noDiagonal, noPocket, onProgress, goal,
   } = { ...SOLVER_DEFAULTS, ...options };
   const diagonal = !noDiagonal && !!(start.rules && start.rules.diagonal);
   const pocket = !noPocket && !!(start.rules && start.rules.pocket);
   const scores = searchScores(start);
   const actions = candidateActions(start.board, { noFolds, diagonal, pocket, scores, noDiagonal });
   const fail = (explored, capped) => ({ solvable: false, actions: null, turns: null, folds: null, explored, capped });
-  if (start.status === 'won') return { solvable: true, actions: [], turns: 0, folds: 0, explored: 0, capped: false };
+  if (!goal && start.status === 'won') return { solvable: true, actions: [], turns: 0, folds: 0, explored: 0, capped: false };
   if (start.status !== 'playing') return fail(0, false);
 
   // Nodes: { state, parent, action, depth }. Parent links rebuild the line.
@@ -183,7 +187,8 @@ export function solve(start, options = {}) {
       if (noPins && action.type === 'fold' && result.events.some(isPinEvent)) continue;
       if (noDamage && playerHp(result.state) < startHp) continue;
       const child = { state: result.state, parent: node, action, depth: node.depth + 1 };
-      if (result.state.status === 'won') return found(child, q + 1);
+      if (goal ? goal(result.state, result.events, start) : result.state.status === 'won') return found(child, q + 1);
+      if (result.state.status !== 'playing') continue;
       const key = stateKey(result.state, { playerHp: false });
       const hp = playerHp(result.state);
       const best = seen.get(key); // one lookup: hashing the long key is the search's biggest cost

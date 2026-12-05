@@ -1,0 +1,309 @@
+// The Tutorial's lessons (D4, TU1): every part's board, demo line, goal and
+// needs, the ghost's drag and key scripts, the generated how lines, and
+// the saved progress. Fast: every board is tiny.
+import assert from 'node:assert/strict';
+import { test } from './harness.js';
+import {
+  LESSONS, LESSON_PLAN, LESSON_GOALS, lessonSetup, goalMet, stepAction, stepKind, howText, lessonById,
+  lessonNumber, nextLesson, lessonFor,
+} from '../src/core/lessons.js';
+import { createFloorState, act, foldCheck, playerOf } from '../src/core/turn.js';
+import { findCreature } from '../src/core/board.js';
+import { parseMap } from '../src/core/maps.js';
+import { TILE } from '../src/core/tiles.js';
+import { solve } from '../src/core/solver.js';
+import { PROVE_CAPS } from '../src/core/prove.js';
+import { HINTS } from '../src/core/hints.js';
+import {
+  dragFor, keysFor, demoTiming, creaseFromDrag, defaultCrease, stepCrease, sameCrease,
+} from '../src/ui/foldGesture.js';
+import { loadLessons, saveLessons, markLessonDone, LESSONS_KEY } from '../src/ui/lessonStore.js';
+import { tutorialNote } from '../src/ui/lessons.js';
+import { TITLE_ROWS } from '../src/ui/screens.js';
+
+const parts = () => LESSONS.flatMap((l) => l.parts.map((part, i) => ({ lesson: l, part, name: `${l.id} part ${i + 1}` })));
+const startOf = (part) => createFloorState(lessonSetup(part));
+const SOURCES = ['touch', 'pen', 'mouse', 'key'];
+
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => data.set(k, String(v)),
+    removeItem: (k) => data.delete(k),
+  };
+}
+
+/** Plays a part's demo; calls `onStep(step, before, result)` for each step. */
+function playDemo(part, onStep = () => {}) {
+  const start = startOf(part);
+  let state = start;
+  let met = [];
+  for (const step of part.steps) {
+    const action = stepAction(step);
+    if (!action || step.preview) {
+      onStep(step, state, null);
+      continue;
+    }
+    const result = act(state, action);
+    onStep(step, state, result);
+    if (result.ok) {
+      state = result.state;
+      met.push(goalMet(part, state, result.events, start));
+    }
+  }
+  return { start, state, met };
+}
+
+test('lessons: TU1 builds lessons 1-3 in plan order, ids unique, hints real', () => {
+  assert.deepEqual(LESSONS.map((l) => l.id), ['walk', 'fold', 'lift']);
+  assert.equal(LESSON_PLAN.length, 10);
+  assert.equal(new Set(LESSON_PLAN.map((l) => l.id)).size, 10);
+  LESSONS.forEach((l, i) => {
+    assert.equal(LESSON_PLAN[i].id, l.id, 'built lessons are the plan\'s first ones');
+    assert.equal(LESSON_PLAN[i].title, l.title);
+    assert.equal(lessonById(l.id), l);
+    assert.equal(lessonNumber(l.id), i + 1);
+    for (const id of l.hints) assert.ok(HINTS[id], `${l.id}: hint ${id}`);
+  });
+  assert.equal(nextLesson('walk').id, 'fold');
+  assert.equal(nextLesson('lift'), null, 'lesson 4 comes in TU2');
+  assert.equal(lessonFor('undo').id, 'fold');
+  assert.equal(lessonFor('lift-flap').id, 'lift');
+  assert.equal(lessonFor('strand'), null);
+  // Each hint belongs to one lesson only.
+  const all = LESSONS.flatMap((l) => l.hints);
+  assert.equal(new Set(all).size, all.length);
+});
+
+test('lessons: each part is a board with a player and an exit, a known goal and a try prompt', () => {
+  for (const { part, name } of parts()) {
+    const s = startOf(part);
+    assert.ok(playerOf(s), `${name}: player`);
+    const exit = s.board.cells.some((c) => c.layers.some((l) => l.tile === TILE.EXIT));
+    assert.ok(exit || s.board.cells.some((c) => c.layers.some((l) => l.creature && l.creature.kind === 'crane')), `${name}: exit or boss`);
+    assert.ok(LESSON_GOALS[part.goal], `${name}: goal ${part.goal}`);
+    assert.equal(s.charges, part.charges);
+    assert.ok(typeof part.try === 'string' && part.try.length > 5, `${name}: try`);
+    assert.ok(part.steps[0].say, `${name}: the first step has a caption`);
+  }
+});
+
+test('lessons: every demo line is accepted step by step and meets its goal at the last step, not before', () => {
+  for (const { part, name } of parts()) {
+    let held = null;
+    const { met } = playDemo(part, (step, before, result) => {
+      if (step.preview) {
+        const action = stepAction(step);
+        assert.equal(action.type, 'fold', `${name}: a preview is a fold`);
+        assert.ok(foldCheck(before, action.fold).ok, `${name}: preview ${step.code} is a valid fold`);
+        held = step;
+        return;
+      }
+      if (step.cancel) {
+        assert.ok(held, `${name}: a cancel follows a preview`);
+        held = null;
+        return;
+      }
+      if (!result) return;
+      if (step.refused) assert.equal(result.reason, step.refused, `${name}: ${step.code} refused`);
+      else assert.ok(result.ok, `${name}: ${step.code} accepted (${result.reason})`);
+    });
+    assert.equal(held, null, `${name}: no preview left held`);
+    assert.equal(met[met.length - 1], true, `${name}: goal met at the end`);
+    assert.ok(met.slice(0, -1).every((m) => !m), `${name}: goal not met before the end`);
+  }
+});
+
+test('lessons: the solver finds a goal line from every start, within the proof caps', () => {
+  for (const { part, name } of parts()) {
+    const start = startOf(part);
+    const goal = LESSON_GOALS[part.goal];
+    const clean = part.goal === 'unhurt' || part.goal === 'dodge';
+    const r = solve(start, { ...PROVE_CAPS, goal, noDamage: clean });
+    assert.ok(r.solvable, `${name}: goal line`);
+    let s = start;
+    let events = [];
+    for (const a of r.actions) {
+      const res = act(s, a);
+      assert.ok(res.ok);
+      s = res.state;
+      events = res.events;
+    }
+    assert.ok(goalMet(part, s, events, start), `${name}: the line meets the goal`);
+  }
+});
+
+test('lessons: each part\'s needs hold (fold: no line without folds; lift: none on foil rules)', () => {
+  const needs = { fold: 0, lift: 0 };
+  for (const { part, name } of parts()) {
+    const start = startOf(part);
+    const goal = LESSON_GOALS[part.goal];
+    for (const need of part.needs) {
+      if (need === 'fold') {
+        assert.equal(solve(start, { ...PROVE_CAPS, goal, noFolds: true }).solvable, false, `${name}: needs a fold`);
+      } else if (need === 'lift') {
+        const r = solve({ ...start, rules: { ...start.rules, noLifts: true } }, { ...PROVE_CAPS, goal });
+        assert.equal(r.solvable, false, `${name}: needs a lift`);
+        assert.equal(r.capped, false);
+      } else assert.fail(`${name}: unknown need ${need}`);
+      needs[need] += 1;
+    }
+  }
+  // D4: lessons 2 and 3 need a fold, 3 a lift; walking needs neither.
+  assert.deepEqual(lessonById('walk').parts[0].needs, []);
+  assert.ok(needs.fold >= 2 && needs.lift >= 1);
+});
+
+test('lessons: dragFor and keysFor round-trip every demo fold', () => {
+  for (const { part, name } of parts()) {
+    playDemo(part, (step, before) => {
+      const action = stepAction(step);
+      if (!action || action.type !== 'fold') return;
+      const opts = { diagonal: !!before.rules.diagonal, scores: before.rules.scores || null };
+      const board = before.board;
+      const drag = dragFor(board, action.fold, { ...opts, lane: step.lane });
+      assert.ok(drag, `${name}: a drag for ${step.code}`);
+      const layout = { boardX: 0, boardY: 0, cellSize: 1, cols: board.w, rows: board.h };
+      assert.ok(sameCrease(creaseFromDrag(layout, drag.from, drag.to, opts), action.fold), `${name}: drag gives ${step.code}`);
+      for (const p of [drag.from, drag.to]) {
+        assert.ok(p.x > 0 && p.y > 0 && p.x < board.w && p.y < board.h, `${name}: the drag stays on the board`);
+      }
+      if (step.lane != null) {
+        const along = action.fold.axis === 'h' ? drag.from.x : drag.from.y;
+        assert.equal(Math.floor(along), step.lane, `${name}: ${step.code} in lane ${step.lane}`);
+      }
+      const keys = keysFor(board, action.fold, opts);
+      assert.ok(keys, `${name}: keys for ${step.code}`);
+      assert.equal(keys[0], 'F');
+      assert.equal(keys[keys.length - 1], 'Enter');
+      let crease = defaultCrease(board, { scores: opts.scores });
+      for (const k of keys.slice(1, -1)) crease = stepCrease(board, crease, k, opts);
+      assert.ok(sameCrease(crease, action.fold), `${name}: keys give ${step.code}`);
+    });
+  }
+  // The keys read well: repeats over changes ("↓ ↓", not "↑ ↓").
+  const lift = lessonById('lift').parts[0];
+  const board = parseMap(['. . . . .', '. . . . .', '. . . . .', '. . . . .']).board;
+  assert.deepEqual(keysFor(board, { axis: 'h', index: 3, side: 'after' }), ['F', 'ArrowDown', 'ArrowDown', 'f', 'Enter']);
+  assert.ok(lift);
+});
+
+test('lessons: howText covers every step for every input source; captions are short and plain', () => {
+  const COLOURS = /\b(red|green|blue|yellow|orange|purple)\b/i;
+  for (const { part, name } of parts()) {
+    const texts = [part.try];
+    for (const step of part.steps) {
+      if (step.say) texts.push(step.say);
+      const kind = stepKind(step);
+      for (const src of SOURCES) {
+        const line = howText(kind, src, { keys: ['F', 'ArrowUp', 'f', 'Enter'] });
+        if (kind.type === 'none') assert.equal(line, null);
+        else {
+          assert.ok(line && line.length > 5, `${name}: how line for ${step.code || 'cancel'} by ${src}`);
+          texts.push(line);
+        }
+      }
+    }
+    for (const t of texts) {
+      assert.ok(t.length <= 140, `${name}: "${t}" is at most 140 characters`);
+      assert.doesNotMatch(t, COLOURS, `${name}: "${t}" names no colour`);
+      assert.doesNotMatch(t, /[<>]/, `${name}: plain text`);
+    }
+  }
+  assert.equal(howText({ type: 'move', dir: 'left' }, 'mouse'), 'Click the tile to your left.');
+  assert.equal(howText({ type: 'move', dir: 'up' }, 'touch'), 'Tap the tile above you.');
+  assert.equal(howText({ type: 'undo' }, 'key'), 'Press U to undo.');
+  assert.equal(howText({ type: 'cancel' }, 'key'), 'Press Esc to cancel.');
+  assert.equal(howText({ type: 'fold' }, 'key', { keys: ['F', 'ArrowUp', 'ArrowUp', 'f', 'Enter'] }), 'Press F, then ↑ ↑ to move the line, F to flip the side, Enter to fold.');
+  assert.equal(howText({ type: 'fold' }, 'key', { keys: ['F', 'Enter'] }), 'Press F, then Enter to fold.');
+  assert.equal(howText({ type: 'none' }, 'key'), null);
+});
+
+test('lessons: goals read the state (exit, unhurt, dodge, hit)', () => {
+  const s = createFloorState(parseMap(['. E .', '. @ .']));
+  const won = act(s, { type: 'move', dir: 'up' });
+  assert.equal(LESSON_GOALS.exit(won.state, won.events, s), true);
+  assert.equal(LESSON_GOALS.exit(s, [], s), false);
+  assert.equal(LESSON_GOALS.unhurt(won.state, won.events, s), true);
+  // A hurt win isn't unhurt.
+  const hurt = { ...won.state, board: structuredClone(won.state.board) };
+  findCreature(hurt.board, 'player').creature.hp -= 1;
+  assert.equal(LESSON_GOALS.unhurt(hurt, [], s), false);
+  assert.equal(LESSON_GOALS.dodge(s, [{ type: 'fold', fold: {}, by: 'crane-0' }], s), true);
+  assert.equal(LESSON_GOALS.dodge(s, [{ type: 'fold', fold: {} }], s), false, 'the player\'s own fold is no dodge');
+  const boss = createFloorState(parseMap(['. G . . .', '. . . . .', '. . . . .', '. . . . .', '. . @ . .']));
+  assert.equal(LESSON_GOALS.hit(boss, [], boss), false);
+  const hit = { ...boss, board: structuredClone(boss.board) };
+  findCreature(hit.board, 'crane-0').creature.hp -= 1;
+  assert.equal(LESSON_GOALS.hit(hit, [], boss), true);
+  assert.equal(goalMet({ goal: 'nope' }, s, [], s), false);
+});
+
+test('solve goal: a custom goal ends the search; a floor ended without it is a dead end', () => {
+  const s = createFloorState(parseMap(['E . .', '. . .', '. . @']));
+  const r = solve(s, { goal: (state) => playerOf(state) && findCreature(state.board, 'player').col === 0 && state.status === 'playing' });
+  assert.ok(r.solvable);
+  assert.equal(r.turns, 2);
+  // Without a goal: still the shortest win.
+  assert.equal(solve(s).turns, 4);
+  // A goal the exit can't meet: nothing found, the won states not searched past.
+  assert.equal(solve(s, { goal: () => false, maxTurns: 6 }).solvable, false);
+});
+
+test('parseMap on: the tile under a creature, the player or a key', () => {
+  const { board, enemies, player } = parseMap(['. m .', '. @ k'], { on: ['_ h _', '_ i 1'] });
+  assert.equal(board.cells[1].layers[0].tile, TILE.TACK);
+  assert.deepEqual(enemies, [{ kind: 'mite', col: 1, row: 0 }]);
+  assert.equal(board.cells[4].layers[0].tile, TILE.INK);
+  assert.deepEqual(player, { col: 1, row: 1 });
+  assert.equal(board.cells[5].layers[0].tile, TILE.PLATE);
+  assert.equal(board.cells[5].layers[0].link, 1);
+  assert.equal(board.cells[5].layers[0].item, 'key');
+  assert.equal(board.cells[0].layers[0].tile, TILE.FLOOR, '_ keeps the cell');
+  assert.throws(() => parseMap(['. .'], { on: ['_'] }), /size/);
+});
+
+test('demoTiming: drag 900, tap 350, key 300, beat 700 at Normal; scaled by speed; none in reduced motion', () => {
+  assert.deepEqual(demoTiming({ speed: 1 }), { drag: 900, tap: 350, key: 300, beat: 700 });
+  assert.deepEqual(demoTiming({ speed: 2 }), { drag: 450, tap: 175, key: 150, beat: 350 });
+  assert.equal(demoTiming({ speed: 0.7 }).drag, 1286);
+  assert.deepEqual(demoTiming({ speed: 1, reducedMotion: true }), { drag: 0, tap: 0, key: 0, beat: 0 });
+});
+
+test('lessonStore: round-trips, survives bad JSON and no storage; the title note counts', () => {
+  const storage = memoryStorage();
+  assert.deepEqual([...loadLessons(storage).done], []);
+  assert.equal(markLessonDone('walk', storage), true);
+  assert.equal(markLessonDone('walk', storage), false);
+  markLessonDone('fold', storage);
+  const store = loadLessons(storage);
+  assert.deepEqual([...store.done].sort(), ['fold', 'walk']);
+  assert.equal(store.offered, false);
+  saveLessons({ done: store.done, offered: true }, storage);
+  assert.equal(loadLessons(storage).offered, true);
+  assert.deepEqual(JSON.parse(storage.getItem(LESSONS_KEY)).v, 1);
+  storage.setItem(LESSONS_KEY, '{not json');
+  assert.deepEqual([...loadLessons(storage).done], []);
+  storage.setItem(LESSONS_KEY, JSON.stringify({ v: 9, done: ['walk'] }));
+  assert.deepEqual([...loadLessons(storage).done], []);
+  assert.deepEqual([...loadLessons(null).done], []);
+  assert.equal(saveLessons({ done: new Set(), offered: false }, null), false);
+  const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('full'); } };
+  assert.deepEqual([...loadLessons(broken).done], []);
+  assert.equal(markLessonDone('walk', broken), false);
+  // Title note: nothing before any lesson, then a count, then all done.
+  assert.equal(tutorialNote({ done: new Set() }), null);
+  assert.equal(tutorialNote({ done: new Set(['walk', 'fold', 'gone']) }), '2 of 10 lessons done');
+  assert.equal(tutorialNote({ done: new Set(LESSON_PLAN.map((l) => l.id)) }), 'All lessons done');
+});
+
+test('title row tutorial: after Puzzle of the Day, before Unlocks; opens the lessons list', () => {
+  const ids = TITLE_ROWS.map((r) => r.id);
+  assert.equal(ids.indexOf('tutorial'), ids.indexOf('potd') + 1);
+  assert.equal(ids.indexOf('unlocks'), ids.indexOf('tutorial') + 1);
+  const row = TITLE_ROWS.find((r) => r.id === 'tutorial');
+  const went = [];
+  row.go({ router: { go: (name, params) => went.push([name, params]) } });
+  assert.deepEqual(went, [['lessons', undefined]]);
+});

@@ -13,13 +13,18 @@
 //   M  Paper Moth (on floor)       N  Grand Mantis (on floor)
 //   ?  enemy anchor (on floor): a spot a floor template may place an enemy
 //
-// parseMap(rows, { under }) → { board, player, enemies, anchors }, ready
+// parseMap(rows, { under, on }) → { board, player, enemies, anchors }, ready
 // for createFloorState (anchors is extra data for core/floors.js).
 // `rows` is the top layer, the one you see. `under` lists extra layer
 // grids (same size), bottom first, laid beneath it: `_` adds nothing to
 // that cell, any other symbol adds a layer, so a map can start with
 // stacked paper. A 3-high stack can't take a landing or move onto a
 // non-empty cell, which anchors a piece of the puzzle in place.
+// `on` (same size, as tools/puzzle-campaign.js and the lessons,
+// core/lessons.js) gives the tile under a creature, the player or a key:
+// `_` leaves the cell as `rows` says, any other symbol swaps the top
+// layer's tile for that symbol's (a Mite standing on a tack: `m` in
+// `rows`, `h` in `on`).
 
 import { createBoard, createLayer, getCell } from './board.js';
 import { TILE, ITEM } from './tiles.js';
@@ -51,7 +56,7 @@ export const MAP_LEGEND = Object.freeze({
   ...Object.fromEntries(Object.entries(GATES).map(([ch, link]) => [ch, { tile: TILE.GATE, link }])),
 });
 
-export function parseMap(rows, { under = [], legend = MAP_LEGEND } = {}) {
+export function parseMap(rows, { under = [], on = null, legend = MAP_LEGEND } = {}) {
   const grid = toGrid(rows);
   const h = grid.length;
   const w = h ? grid[0].length : 0;
@@ -64,6 +69,10 @@ export function parseMap(rows, { under = [], legend = MAP_LEGEND } = {}) {
   const lower = under.map(toGrid);
   if (lower.some((g) => g.length !== h || g.some((r) => r.length !== w))) {
     throw new Error('Under grids must match the map size');
+  }
+  const onGrid = on && toGrid(on);
+  if (onGrid && (onGrid.length !== h || onGrid.some((r) => r.length !== w))) {
+    throw new Error('The on grid must match the map size');
   }
   const board = createBoard(w, h);
   let player = null;
@@ -80,6 +89,13 @@ export function parseMap(rows, { under = [], legend = MAP_LEGEND } = {}) {
         if (entry.link != null) layer.link = entry.link;
         return layer;
       });
+      const under = onGrid && onGrid[row][col];
+      if (under && under !== '_') {
+        const entry = lookup(under, col, row);
+        const layer = getCell(board, col, row).layers.at(-1);
+        layer.tile = entry.tile;
+        if (entry.link != null) layer.link = entry.link;
+      }
       if (top.player) player = { col, row };
       if (top.enemy) enemies.push({ kind: top.enemy, col, row });
       if (top.anchor) anchors.push({ col, row });

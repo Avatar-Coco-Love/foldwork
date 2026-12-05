@@ -4,6 +4,18 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 97: A3b Foil-only layouts (2.16.0)
+- Two foil templates made for foil (no `layout`): `f4-perch` (make room:
+  fold the middle rows down onto your side, then the top rows, and the
+  thick exit lands at your feet) and `f5-hem` (fold the bottom row up
+  onto the next before bridging, so the bridge leaves the key clear). As
+  paper each one's shortest line lifts a flap; a new test holds every
+  foil-only template to that. Found with a scratch mutation/random search
+  over layouts (paper line lifts, foil line differs, no fold-free win).
+- Fair openings and tip lines; twist table rows; par table re-run (they
+  join the Puzzle of the Day pool). Decisions: OPEN-QUESTIONS "Foil-only
+  layouts (A3b)". Changelog 2.16.0.
+
 ### PR 96: B1 The Grand Mantis (2.15.0)
 - Act 3's boss: `CREATURE_DEFS.mantis` (`boss.cut`), `planMantis` and
   helpers in core/boss.js (`mantisLine`, `mantisMark`, `threatens`,

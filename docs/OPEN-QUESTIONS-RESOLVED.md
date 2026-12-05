@@ -4,6 +4,44 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Tutorial engine (TU1) (PR 100, 2026-12-05, Claude's choice (creative
+  lead)): settled while building D4's engine and lessons 1-3 (spec:
+  docs/08-roadmap.md "Tutorial (D4)").
+  - **Step kinds:** a preview and its cancel are two steps (`preview`,
+    then `cancel`), so each has its own caption and Step stops between
+    them; a step with no `code` is a caption on its own (read time
+    scales with its length). Lesson 2's pinned-self caption reads as a
+    lead-in ("Fold paper onto yourself and you're pinned under it")
+    because captions show before their input; each lesson also gets a
+    caption for its last move where D4 had none ("Step onto the
+    stairs.").
+  - **The ghost's drag** grabs the farthest folding-side cell whose
+    landing is on the board (the paper metaphor: pull the far side
+    over), in a lane the step names (`lane`) so the hand avoids the
+    player and the stairs read as the thing moved; the hand lifts away
+    after every release, so the turn plays in full view. A tap on Undo
+    or Wait lights the HUD button (ink ring) instead of drawing a hand
+    over the DOM. Key demos show caps over the board's top edge (above it
+    when there's room); `keysFor` prefers repeats ("↓ ↓" over "↑ ↓").
+  - **How lines** are prefixed with the input ("Touch:", "Mouse:",
+    "Keys:"); the pointer fold line says "Drag the side that folds over
+    to where it lands" (D4's "across the dashed line" didn't match the
+    solid preview line). While trying, both lines give the general
+    controls (step, and fold when the part has charges).
+  - **Bar height:** in portrait the caption bar keeps its tallest step's
+    height (measured on mount and on resize) so the board doesn't jump;
+    in landscape the words scroll inside the bar, the controls stay in
+    view, and the lesson's HUD actions sit in one row.
+  - **Ending:** a lost try shows "Torn ... It's only a lesson" with Try
+    again (counts in `tries`), Watch again and Lessons; a demo's end shows
+    "That's how it's done. Now you try." with Your turn and Replay. The
+    pause menu in a lesson: Resume, Reset (while trying), Watch again,
+    How to Play, Send feedback, Settings, Lessons, Quit to Title.
+  - **Lesson 3's done panel** suggests the Puzzles; with lesson 4 not
+    built yet it says more lessons are coming. The Tutorial list shows
+    lessons 4-10 as "Coming soon" (disabled) until TU2 / TU3.
+  - **Hints seen on passing** (TU3's checklist) waits for TU3 with Show
+    me; the lessons' `hints` lists are in place now.
 - Long Fold (3.0.0) (PR 99, 2026-12-05, Claude's choice (creative
   lead)): settled while making the acts mode a real mode (spec:
   docs/08-roadmap.md "Acts (D3)").

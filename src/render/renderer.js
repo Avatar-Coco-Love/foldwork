@@ -35,7 +35,7 @@ export function createRenderer(canvas, { paletteId = DEFAULT_PALETTE_ID } = {}) 
     leftHanded: false,
     reserve: null, // portrait HUD room beyond its bars (layout.js)
     palette: getPalette(paletteId),
-    scene: null, // { board, preview?, hint?, creases?, traps?, compass?, scores? } — extended by later phases
+    scene: null, // { board, preview?, hint?, creases?, traps?, compass?, scores?, ghost? } — extended by later phases
     fx: null, // fx player (render/fx.js): foldAnim, actor, shake
     layout: null,
     frameRequested: false,
@@ -141,7 +141,7 @@ export function createRenderer(canvas, { paletteId = DEFAULT_PALETTE_ID } = {}) 
 
 // Passes 1-2 (the board sheet and its tiles) are painted through the
 // static board cache (drawBoardCached), so draw() runs them from there.
-const PASSES = [drawBackground, drawBoardBase, drawTiles, drawScoreMarks, drawTraps, drawCreaseMarks, drawSightLanes, drawSpawnMarks, drawTelegraph, drawSlashMarks, drawFoldPreview, drawHintStep, drawFoldAnim, drawActor, drawFlash];
+const PASSES = [drawBackground, drawBoardBase, drawTiles, drawScoreMarks, drawTraps, drawCreaseMarks, drawSightLanes, drawSpawnMarks, drawTelegraph, drawSlashMarks, drawFoldPreview, drawHintStep, drawGhost, drawFoldAnim, drawActor, drawFlash];
 
 function draw(r) {
   const { ctx } = r;
@@ -788,6 +788,154 @@ function drawHintStep(r, ctx) {
     drawArrow(ctx, a.x, a.y, b.x, b.y, lineW * 1.4, p.accent, p.tileFace);
   }
   ctx.restore();
+}
+
+// A lesson demo's ghost hand (D4, scene.ghost from ui/lessonPlayer.js), in
+// cell units: { x, y } the fingertip, `down` pressed (a ring under it),
+// `from` a dashed trail back to where the drag began, `arrow` { from, to }
+// a solid arrow (reduced motion's still frames), `keys` key caps
+// [{ label, state: 'next' | 'lit' | 'done' }] for keyboard demos. The hand
+// is an outline in glyph ink with a tile-face fill, so it reads on paper,
+// voids and every palette; pressed and passed key caps differ by fill and
+// outline, never by color alone. Drawn with paths: no image.
+function drawGhost(r, ctx) {
+  const L = r.layout;
+  const g = r.scene && r.scene.ghost;
+  if (!L || !g) return;
+  const p = r.palette;
+  const size = L.cellSize;
+  const px = (x) => L.boardX + x * size;
+  const py = (y) => L.boardY + y * size;
+  const lineW = Math.max(2, Math.round(size * 0.05));
+  ctx.save();
+  if (g.arrow) {
+    drawArrow(ctx, px(g.arrow.from.x), py(g.arrow.from.y), px(g.arrow.to.x), py(g.arrow.to.y), lineW * 1.4, p.accent, p.tileFace);
+  }
+  if (g.from && g.x != null) {
+    ctx.strokeStyle = p.glyph;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = lineW;
+    ctx.setLineDash([lineW * 2, lineW * 2]);
+    ctx.beginPath();
+    ctx.moveTo(px(g.from.x), py(g.from.y));
+    ctx.lineTo(px(g.x), py(g.y));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+  if (g.x != null) {
+    const x = px(g.x);
+    const y = py(g.y);
+    if (g.down) {
+      // The press: a ring under the fingertip, ink over a paper halo.
+      const rad = Math.max(10, size * 0.24);
+      ctx.lineWidth = lineW + 3;
+      ctx.strokeStyle = p.tileFace;
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = lineW;
+      ctx.strokeStyle = p.glyph;
+      ctx.stroke();
+    }
+    drawHand(ctx, p, x, y, Math.min(84, Math.max(34, size * 0.95)), g.down);
+  }
+  if (g.keys && g.keys.length) drawKeyCaps(ctx, p, L, g.keys);
+  ctx.restore();
+}
+
+// A pointing hand, fingertip at (x, y), `h` tall. Pressed, it sits a
+// little lower and smaller, as if pushed into the paper.
+function drawHand(ctx, p, x, y, h, down) {
+  const s = h * (down ? 0.92 : 1);
+  ctx.save();
+  ctx.translate(x, y + (down ? s * 0.02 : 0));
+  ctx.rotate(-0.32);
+  ctx.scale(s, s);
+  const shapes = () => {
+    ctx.beginPath();
+    // Index finger, then the palm, the folded fingers' knuckles, the thumb.
+    pathRound(ctx, -0.085, 0, 0.17, 0.5, 0.085);
+    pathRound(ctx, -0.13, 0.36, 0.5, 0.42, 0.12);
+    ctx.moveTo(0.2 + 0.075, 0.4);
+    ctx.arc(0.2, 0.4, 0.075, 0, Math.PI * 2);
+    ctx.moveTo(0.33 + 0.07, 0.43);
+    ctx.arc(0.33, 0.43, 0.07, 0, Math.PI * 2);
+    ctx.moveTo(-0.07 + 0.08, 0.6);
+    ctx.ellipse(-0.14, 0.56, 0.08, 0.15, -0.6, 0, Math.PI * 2);
+    pathRound(ctx, -0.05, 0.76, 0.36, 0.16, 0.04);
+  };
+  // Outline: every piece stroked wide in ink, then filled in paper, so
+  // the pieces merge into one silhouette.
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = p.glyph;
+  ctx.lineWidth = 0.09;
+  shapes();
+  ctx.stroke();
+  ctx.fillStyle = p.tileFace;
+  shapes();
+  ctx.fill();
+  // Finger and cuff lines.
+  ctx.lineWidth = 0.035;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0.13, 0.45);
+  ctx.lineTo(0.13, 0.56);
+  ctx.moveTo(0.265, 0.47);
+  ctx.lineTo(0.265, 0.58);
+  ctx.moveTo(-0.04, 0.78);
+  ctx.lineTo(0.3, 0.78);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function pathRound(ctx, x, y, w, h, rad) {
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+// Key caps for a keyboard demo, in a row centred over the board's top
+// edge (above it when there's room, else just inside it). Lit: filled in
+// ink, the label in paper, pressed down; done: outlined and faded;
+// next: a dashed outline.
+function drawKeyCaps(ctx, p, L, keys) {
+  const capH = Math.round(Math.min(40, Math.max(28, L.cellSize * 0.42)));
+  const gap = Math.round(capH * 0.22);
+  ctx.font = `700 ${Math.round(capH * 0.5)}px system-ui, sans-serif`;
+  const widths = keys.map((k) => Math.max(capH, Math.ceil(ctx.measureText(k.label).width + capH * 0.6)));
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (keys.length - 1);
+  const room = L.boardY - L.region.y;
+  const y = room >= capH + 10 ? L.boardY - capH - 8 : L.boardY + 6;
+  let x = Math.round(L.boardX + (L.boardW - total) / 2);
+  const lineW = Math.max(1.5, capH * 0.06);
+  // A paper backing, so caps over tiles still read.
+  ctx.fillStyle = p.uiSurface;
+  roundRect(ctx, x - gap, y - gap * 0.6, total + gap * 2, capH + gap * 1.4, capH * 0.3);
+  ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  keys.forEach((k, i) => {
+    const w = widths[i];
+    const lit = k.state === 'lit';
+    const dy = lit ? lineW : 0;
+    ctx.globalAlpha = k.state === 'done' ? 0.5 : 1;
+    ctx.lineWidth = lineW;
+    ctx.setLineDash(k.state === 'next' ? [lineW * 2, lineW * 1.5] : []);
+    roundRect(ctx, x, y + dy, w, capH, capH * 0.22);
+    ctx.fillStyle = lit ? p.glyph : p.tileFace;
+    ctx.fill();
+    ctx.strokeStyle = p.glyph;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = lit ? p.tileFace : p.glyph;
+    ctx.fillText(k.label, x + w / 2, y + dy + capH / 2 + 1);
+    x += w + gap;
+  });
+  ctx.globalAlpha = 1;
 }
 
 // An arrow with a contrasting outline, so it reads on any tile.

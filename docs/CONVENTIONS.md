@@ -6,7 +6,7 @@ working. Read this at the start of every conversation (after
 
 ## Everywhere
 
-- Dev URL params: `?mode=long&screen=act&act=2` (`&screen=floor&act=3&floor=7`), `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
+- Dev URL params: `?screen=lesson&lesson=fold&part=1` (a Tutorial lesson; `?screen=lessons` the list), `?mode=long&screen=act&act=2` (`&screen=floor&act=3&floor=7`), `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
 - Rule change that alters replays → bump `LOGIC_VERSION` (`src/config.js`).
   A telemetry event's changed `data` shape → bump its `dv`.
 - New random streams → `fork(runRng, 'label')`; never use `Math.random` in logic.
@@ -252,7 +252,8 @@ working. Read this at the start of every conversation (after
 - Test play → `router.go('floor', { floor: 1, level })`: the floor screen
   runs outside any run (stand-in run, quiet telemetry, no save) and ends
   back on the editor. Anything new the floor screen does for runs must
-  stay off when `testLevel` is set.
+  stay off when `outsideRun` is set (test play, shared levels, puzzles and
+  lessons; `testLevel` alone means "a level is playing").
 - Prove & share (L3) → `core/prove.js` (pure): `proveLevel` (solve with
   `PROVE_CAPS`, the level's own HP and rules; a line is only kept if it
   survives encode/decode and `checkLine` wins), `levelStatus(level,
@@ -333,6 +334,41 @@ working. Read this at the start of every conversation (after
   and list the file in `sw.js` `SHELL` (`tests/offline.test.js` checks).
 - Settings: a choice field goes in `DEFAULT_SETTINGS` + `CHOICES` (`ui/settings.js`), its row in `SETTINGS_GROUPS`; side effects in `applySettings` (main.js). Title rows → `TITLE_ROWS` (`ui/screens.js`).
 - HUD sizes live only in `HUD_METRICS` (layout.js); CSS reads them as variables.
+
+## Tutorial (D4)
+
+- Lessons (TU1) → `LESSONS` in `core/lessons.js` (pure data: `{ id, title,
+  hints, after?, parts }`; a part is map rows (`parseMap` with `under` /
+  `on`), `charges`, `material` / `scores`, `goal` (a `LESSON_GOALS` id:
+  exit, unhurt, dodge, hit), `needs` ('fold', 'lift'; tests prove them),
+  `steps` ({ say, code, preview, cancel, refused, lane }) and `try`).
+  `LESSON_PLAN` lists all ten (the list shows unbuilt ones as Coming
+  soon); a new lesson goes in both, in plan order. `tests/lessons.test.js`
+  replays every demo line, solves every goal (`solve`'s `goal` option)
+  and round-trips every demo fold.
+- The how lines are generated, never written per lesson: `howText(kind,
+  source, { keys })` (core/lessons.js, `stepKind(step)`). A new step kind
+  needs a case there, in the player's `playStep` / `stillFrame`, and a
+  `howText` test.
+- Ghost scripts (ui/foldGesture.js): `dragFor(board, crease, opts)` (the
+  inverse of `creaseFromDrag`; `lane` picks the row or column) and
+  `keysFor(board, crease, opts)` (fewest presses from `defaultCrease`);
+  `demoTiming(motion)` holds every demo duration.
+- The floor screen's lesson mode is `params.lesson` + `part` (from 1) and
+  `from`; `ui/lessonPlayer.js` drives it through hooks (`state`, `start`,
+  `reset`, `dispatch` (true if taken), `preview`, `ghost`,
+  `inputEnabled`, `pressButton`, `canvas`) and the floor screen calls its
+  `settled(events)` after each playback. The player's own HUD / board
+  actions go through `play()` (a demo in progress pauses instead).
+  Caption bar: `hud.setDock(node)` (the hint card's slot, reserved in
+  portrait); a demo's tap on a HUD button: `hud.pressButton(id, ms)`.
+- Render pass `drawGhost` reads `scene.ghost` (`{ x, y, down, from,
+  arrow, keys }` in cell units): hand, press ring, trail, arrow, key caps;
+  glyph and tileFace tokens only.
+- Progress → `ui/lessonStore.js` (`foldwork.lessons`: `{ v, done,
+  offered }`, guarded; kept through Reset progress). Screen
+  `ui/lessons.js` (route `lessons`, title row `tutorial`, `playLesson`).
+  Telemetry `lesson.end` (real telemetry, while the floor's is quiet).
 
 ## Telemetry and feedback
 
