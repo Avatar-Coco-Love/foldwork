@@ -4,6 +4,49 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Tutorial (D4, PR 98, 2026-12-05, Claude's choice (creative lead)): the
+  user asked for a tutorial mode that shows how to do things, with the
+  visuals and words to match; the direction (title button, first-launch
+  offer, Show me on hint cards, watch-then-try lessons on real boards
+  with a ghost hand) was agreed with them. Spec: docs/08-roadmap.md
+  "Tutorial (D4)". Decided here:
+  - **Ten lessons, fifteen parts:** walking; first fold (preview,
+    cancel, pinned self, undo, bridging); ride and lift; keys, plates
+    and gates; Mites (bump, pin); void drop (Brute); ink and tacks; foil
+    and card; the Great Crane (dodge its fold, drop a void on it); the
+    Grand Mantis. Every lesson is open from the start (How to Play
+    already shows the boss cards). Strand, key-fold and the newer
+    creatures get no lesson: their cards explain them well enough.
+  - **Boards are map rows** (core/maps.js letters, plus `under` and an
+    `on` option for parseMap), not level codes: levels can't hold the
+    bosses, and rows are reviewable. Each board, demo line and goal was
+    replayed in D4 with a scratch breadth-first search (goals: exit,
+    unhurt, dodge, hit); none copies a campaign level (lesson 3 shares
+    LIFT THE FLAP's idea on another board, riding the lifted flap back).
+  - **Pass by goal, not by moves;** goals are state checks
+    (`LESSON_GOALS`). The solver gets an optional `goal` so tests can
+    prove each part; parts carry `needs` (fold, lift, tack, wait) proven
+    like floor needs.
+  - **It plays on the floor screen** in an outside-run lesson mode (like
+    test play), with `ui/lessonPlayer.js` driving it through a few hooks;
+    demos go through the real `dispatch`, so rules, clips, sounds and
+    refusals are the game's own. Not a separate screen: the floor screen
+    already has the HUD, input, preview and playback a lesson needs.
+  - **Ghost hand** is a renderer pass; drags come from `dragFor` (the
+    inverse of `creaseFromDrag`) and keys from `keysFor` (search over
+    `stepCrease`), both round-trip tested. The how-to line is generated
+    per input source, with the other input's line always shown small.
+    Reduced motion: still frames with arrows, advanced by Step.
+  - **Progress** in `foldwork.lessons` (done ids, offered), kept through
+    Reset progress like hints; passing a lesson marks its hints seen.
+  - **Hint button in a lesson replays the demo** (the step search only
+    knows "reach the exit").
+  - **Telemetry:** `lesson.end` and `lesson.offer` only; floor events
+    stay quiet in lessons.
+  - **Split:** TU1 (3.1.0) engine, player, ghost, Tutorial screen and
+    title row, lessons 1-3; TU2 (3.2.0) lessons 4-6; TU3 (3.3.0)
+    lessons 7-10, Show me links, the first-launch offer. After 3.0.0
+    Long Fold, before fold verbs.
 - Foil-only layouts (A3b, PR 97, 2026-12-04, Claude's choice (creative
   lead)): the foil layouts A3 deferred.
   - **The bar:** as paper, the shortest 1 HP line lifts a flap back (a

@@ -18,14 +18,24 @@ first; search it, don't read it whole).
 materials, A3 (PR 93) the Foil act, A4 (PR 94) the Card act, B0 (PR 95)
 designed act 3's boss and B1 (PR 96) built it: the Grand Mantis
 (docs/08-roadmap.md "Acts (D3)" and "Act 3 boss (B0)"); A3b (PR 97)
-added two foil-only layouts, `f4-perch` and `f5-hem`. Releases are
+added two foil-only layouts, `f4-perch` and `f5-hem`; D4 (PR 98)
+designed the tutorial (docs/08-roadmap.md "Tutorial (D4)"). Releases are
 `2.<m>.<p>` (header of `src/core/changelog.js`). Try acts:
 `?mode=long&screen=act&act=3` (`&screen=floor&act=3&floor=7` for the
 Mantis).
 1. **3.0.0 Long Fold**: the title row, unlock (first Crane win),
    stats (best act reached), telemetry (`run.start` / `run.end` carry
    the mode; dv bump; Privacy page), How to Play lines.
-2. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
+2. **TU1 Tutorial engine** (3.1.0): `core/lessons.js` with lessons 1-3,
+   the floor screen's lesson mode and `ui/lessonPlayer.js` (watch, then
+   try), the ghost hand pass, `dragFor` / `keysFor`, the Tutorial screen
+   and title row, `lesson.end` (the roadmap's TU1 checklist).
+3. **TU2** (3.2.0): lessons 4-6 (keys, plates and gates; Mites; void
+   drop).
+4. **TU3** (3.3.0): lessons 7-10 (ink and tacks; foil and card; the two
+   bosses), Show me on hint cards and How to Play, the first-launch
+   offer and `lesson.offer`.
+5. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
    layouts (A3b)" says how they were found), and card-only ones.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
@@ -88,18 +98,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] B0 Design round: the act 3 boss (2.14.1) (PR 95)
   - [x] B1 The Grand Mantis (act 3's boss) (2.15.0) (PR 96)
   - [ ] 3.0.0 Long Fold
+- [ ] **Tutorial** (D4; docs/08-roadmap.md "Tutorial (D4)")
+  - [x] D4 Design round: the tutorial (2.16.1) (PR 98)
+  - [ ] TU1 Tutorial engine, lesson player, lessons 1-3, title row (3.1.0)
+  - [ ] TU2 Lessons 4-6 (3.2.0)
+  - [ ] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 95: B0 Design round: the act 3 boss (2.14.1)
-- docs/08-roadmap.md "Act 3 boss (B0)": the Grand Mantis, a card mantis
-  that never folds. It marks the line between you and it and cuts it
-  next beat (1 damage to anything touching it); a cut is a scored line,
-  and only a fold along its own cut that lands on it hurts it (2 HP).
-  6 HP, 3 phases (smooths a threatening cut; then cuts every turn),
-  fresh sheet, a parry on bumps, wake of 2. Two card arenas, proven by
-  the arena tests made boss-generic. B1's checklist.
-- Decisions: OPEN-QUESTIONS "Act 3 boss (B0)". Changelog 2.14.1.
 
 ### PR 96: B1 The Grand Mantis (2.15.0)
 - Act 3's boss: `CREATURE_DEFS.mantis` (`boss.cut`), `planMantis` and
@@ -128,3 +133,16 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - Fair openings and tip lines; twist table rows; par table re-run (they
   join the Puzzle of the Day pool). Decisions: OPEN-QUESTIONS "Foil-only
   layouts (A3b)". Changelog 2.16.0.
+
+### PR 98: D4 Design round: the tutorial (2.16.1)
+- docs/08-roadmap.md "Tutorial (D4)": a Tutorial of ten short lessons
+  (fifteen parts), each watch-then-try on a small map-rows board: the
+  demo line plays through the real rules with a ghost hand (drag, tap,
+  key caps) and captions, then the player passes by reaching the part's
+  goal (exit, unhurt, dodge, hit) any way. Boards, demo lines, captions,
+  goals and `needs` for every part, each replayed in D4.
+- Seams: `core/lessons.js`, the floor screen's lesson mode +
+  `ui/lessonPlayer.js`, `drawGhost`, `dragFor` / `keysFor`, `solve`'s
+  `goal`, `foldwork.lessons`, `lesson.end` / `lesson.offer`; TU1-TU3
+  checklists. Decisions: OPEN-QUESTIONS "Tutorial (D4)". Changelog
+  2.16.1.
