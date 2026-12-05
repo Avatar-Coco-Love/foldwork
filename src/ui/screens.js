@@ -26,9 +26,11 @@ import { dailyTitle, dailyName, isPractice } from '../core/daily.js';
 import { parseStats, actReachedText, longFoldOpen } from '../core/stats.js';
 import { SPIRIT_DEFS, spiritDef } from '../core/spirits.js';
 import { HINTS } from '../core/hints.js';
-import { saveSeenHints } from './hintStore.js';
+import { saveSeenHints, loadSeenHints } from './hintStore.js';
 import { puzzlesNote, potdNote, playPotd, todaysPuzzle } from './puzzles.js';
-import { tutorialNote } from './lessons.js';
+import { tutorialNote, playLesson, shouldOffer } from './lessons.js';
+import { lessonFor } from '../core/lessons.js';
+import { loadLessons, saveLessons } from './lessonStore.js';
 
 /**
  * Title menu rows (OPEN-QUESTIONS "Menu redesign"): { id, label, show(c),
@@ -148,13 +150,18 @@ export const titleScreen = {
     const rows = TITLE_ROWS.filter((r) => !r.show || r.show(c));
     // A challenge link (playtest P6) puts its card first, as the primary button.
     const challenge = ctx.challenge ? challengeCard() : null;
+    // A new player's first visit (D4, TU3): the tutorial offer, once.
+    const lessonStore = loadLessons();
+    const offer = !challenge && shouldOffer(ctx.meta, save, lessonStore, { link: !!ctx.entryLink, hintsSeen: loadSeenHints().size })
+      ? offerCard() : null;
+    const card = challenge || offer;
     const buttons = el('div', { class: 'menu-buttons' },
-      challenge,
+      card,
       rows.flatMap((r, i) => {
         const note = r.note && r.note(c);
         return [
           el('button', {
-            class: `btn ${i === 0 && !challenge ? 'btn-primary' : 'btn-secondary'}`,
+            class: `btn ${i === 0 && !card ? 'btn-primary' : 'btn-secondary'}`,
             type: 'button',
             'data-row': r.id,
             'aria-label': note ? `${r.label}. ${note}` : null,
@@ -190,6 +197,38 @@ export const titleScreen = {
       });
       buttons.replaceWith(panel);
       keep.focus({ preventScroll: true });
+    }
+
+    /**
+     * The first-launch offer: Start opens lesson 1; Not now drops the card.
+     * Either answer is saved (`offered`), so it never shows again; the
+     * Tutorial row stays.
+     */
+    function offerCard() {
+      const answer = (taken) => {
+        saveLessons({ done: lessonStore.done, offered: true });
+        ctx.telemetry.track('lesson.offer', { taken });
+      };
+      const card = el('section', { class: 'challenge-card offer-card', 'aria-labelledby': 'offer-title' },
+        el('h2', { class: 'challenge-title', id: 'offer-title', text: 'New to Foldwork?' }),
+        el('p', { class: 'save-summary', text: 'A short tutorial shows you how to fold.' }),
+        el('button', {
+          class: 'btn btn-primary', type: 'button', 'data-row': 'offer',
+          onclick: () => {
+            answer(true);
+            playLesson(ctx, 'walk', 'offer');
+          },
+        }, 'Start the tutorial'),
+        el('button', {
+          class: 'btn btn-secondary', type: 'button',
+          onclick: () => {
+            answer(false);
+            card.remove();
+            buttons.querySelector('.btn')?.classList.replace('btn-secondary', 'btn-primary');
+            buttons.querySelector('.btn')?.focus({ preventScroll: true });
+          },
+        }, 'Not now'));
+      return card;
     }
 
     /**
@@ -290,13 +329,24 @@ export const HOWTO_MODES = Object.freeze([
 /**
  * How to Play (docs/04): every tutorial hint, re-viewable any time. A
  * screen from the title, a sheet over the board from the pause menu.
+ * `showMe(lessonId)` (D4, TU3) puts a Show me button by each hint a
+ * lesson shows being done (core/lessons.js lessonFor); without it, none.
  */
-export function howToPanel(onBack) {
+export function howToPanel(onBack, { showMe = null } = {}) {
   const item = (h) => el('li', {}, el('strong', { text: h.title }), h.text);
+  const hint = ([id, h]) => {
+    const teach = showMe ? lessonFor(id) : null;
+    if (!teach) return item(h);
+    return el('li', { class: 'howto-teach' },
+      el('span', {}, el('strong', { text: h.title }), h.text),
+      el('button', {
+        class: 'btn howto-show', type: 'button', 'aria-label': `Show me ${h.title}: the ${teach.title} lesson`, onclick: () => showMe(teach.id),
+      }, 'Show me'));
+  };
   return el('div', { class: 'menu howto' },
     el('h2', { class: 'outcome-title', text: 'How to Play' }),
-    el('p', { class: 'subtitle', text: 'Reach the stairs on each floor. Folds cost charges; moves are free.' }),
-    el('ul', { class: 'howto-list' }, Object.values(HINTS).map(item)),
+    el('p', { class: 'subtitle', text: 'Reach the stairs on each floor. Folds cost charges; moves are free. To see it done, try the Tutorial, or Show me by a tip.' }),
+    el('ul', { class: 'howto-list' }, Object.entries(HINTS).map(hint)),
     el('h3', { class: 'settings-heading', text: 'Ways to play' }),
     el('ul', { class: 'howto-list', 'aria-label': 'Ways to play' }, HOWTO_MODES.map(item)),
     el('div', { class: 'menu-buttons' },
@@ -308,7 +358,7 @@ export function howToPanel(onBack) {
 export const howToScreen = {
   mount(root, ctx) {
     ctx.renderer.setScene(null);
-    root.append(howToPanel(() => ctx.router.go('title')));
+    root.append(howToPanel(() => ctx.router.go('title'), { showMe: (id) => playLesson(ctx, id, 'howto', { to: 'howto' }) }));
     root.querySelector('.btn-primary')?.focus({ preventScroll: true });
     return escapeTo(() => ctx.router.go('title'));
   },

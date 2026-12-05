@@ -333,7 +333,7 @@ export function createHud(root, {
           el('span', { text }),
         ),
         el('div', { class: 'hud-hint-actions' },
-          ...extra.map((b) => el('button', { class: 'btn', type: 'button', onclick: b.onclick }, b.label)),
+          ...extra.map((b) => el('button', { class: 'btn', type: 'button', onclick: b.onclick, 'aria-label': b.aria || null }, b.label)),
           el('button', { class: 'btn', type: 'button', onclick: onDismiss }, 'Got it'),
         ),
       );

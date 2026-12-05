@@ -185,6 +185,11 @@ const ctx = {
    * readLevelLink: read, or why not), or null.
    */
   levelLink: readLevelLink(params),
+  /**
+   * Whether this visit came from a challenge or shared level link: the
+   * title's first-launch tutorial offer (D4) stays away all session.
+   */
+  entryLink: !!(challengeSeed(params) || readLevelLink(params)),
   /** The run in progress (core/run.js), or null. Screens replace it as it advances. */
   run: null,
   /** The run that just ended, won or lost (run summary screen), or null. */

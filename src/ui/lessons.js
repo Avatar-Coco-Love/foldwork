@@ -1,16 +1,59 @@
 // The Tutorial screen (D4; title row "Tutorial", route 'lessons'): the ten
 // lessons in order, each open from the start, done ones ticked (✓ and
 // words). A lesson plays on the floor screen with `{ lesson: id, part: 1 }`
-// (ui/lessonPlayer.js). Lessons not built yet say "Coming soon". Back (or
-// Esc) returns to the title.
+// (ui/lessonPlayer.js). A lesson in the plan but not built says "Coming
+// soon". Back (or Esc) returns to the title. Also here: Show me's return
+// paths (lessonBack) and the first-launch offer's rule (shouldOffer).
 
 import { el } from './dom.js';
 import { LESSON_PLAN, lessonById } from '../core/lessons.js';
 import { loadLessons } from './lessonStore.js';
 
-/** Play lesson `id` from its first part; `from` is lesson.end's (title, offer, hint, howto). */
-export function playLesson(ctx, id, from = 'title') {
-  ctx.router.go('floor', { lesson: id, part: 1, from });
+/**
+ * Play lesson `id` from its first part; `from` is lesson.end's (title,
+ * offer, hint, howto). `back` (a Show me link's) is where the lesson's
+ * panels offer to return: see lessonBack.
+ */
+export function playLesson(ctx, id, from = 'title', back = null) {
+  ctx.router.go('floor', { lesson: id, part: 1, from, ...(back ? { back } : {}) });
+}
+
+/**
+ * Where a Show me link returns (D4 "How it fits with what's there"):
+ *   { to: 'run' }                       the saved run (ctx.continueRun)
+ *   { to: 'floor', params, kind }       a puzzle, shared level or test play,
+ *                                       started again from the same route
+ *                                       params; kind 'puzzle' | 'level' | 'test'
+ *   { to: 'howto' }                     How to Play (from the title)
+ * Returns { label, go(ctx) }, or null for no return path.
+ */
+export function lessonBack(back) {
+  if (!back || typeof back !== 'object') return null;
+  if (back.to === 'run') return { label: 'Back to the run', go: (ctx) => ctx.continueRun() || ctx.router.go('title') };
+  if (back.to === 'howto') return { label: 'Back to How to Play', go: (ctx) => ctx.router.go('howto') };
+  if (back.to === 'floor' && back.params) {
+    const label = { puzzle: 'Back to the puzzle', level: 'Back to the level', test: 'Back to test play' }[back.kind] || 'Back';
+    return { label, go: (ctx) => ctx.router.go('floor', back.params) };
+  }
+  return null;
+}
+
+/**
+ * Whether the title shows the first-launch offer (D4, TU3): only to a new
+ * player. Pure: `meta` (core/meta.js), `save` (the saved run or null),
+ * `store` (lessonStore: { done, offered }), `entry` ({ link: opened from a
+ * challenge or shared level link, hintsSeen: tutorial hints seen }). Any
+ * sign of play (a run ended or saved, scraps earned, a puzzle won, a hint
+ * seen, a lesson passed) or an answer already given says no.
+ */
+export function shouldOffer(meta, save, store, entry = {}) {
+  if (!store || store.offered || (store.done && store.done.size)) return false;
+  if (save || entry.link || entry.hintsSeen) return false;
+  const m = meta || {};
+  if (m.runs > 0 || m.earned > 0) return false;
+  if (m.stats && m.stats.runs > 0) return false;
+  if (m.puzzles && Object.keys(m.puzzles).length) return false;
+  return true;
 }
 
 /** The title row's note: "3 of 10 lessons done", "All lessons done", or nothing before any. */

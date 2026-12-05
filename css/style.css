@@ -415,6 +415,11 @@ body {
     max-height: 30vh;
     overflow-y: auto;
   }
+  /* Two buttons (Show me, Got it) stack, so the words keep their width. */
+  .hud-hint-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 @media (max-width: 380px) {
   .hud-actions {
@@ -569,7 +574,8 @@ body {
 .feedback-note {
   font-size: calc(14px * var(--text-scale));
 }
-/* A friend's challenge, first on the title screen. */
+/* A friend's challenge, first on the title screen; the first-launch
+   offer (D4) wears the same card. */
 .challenge-card {
   display: flex;
   flex-direction: column;
@@ -761,6 +767,20 @@ body {
 }
 .howto-list strong {
   display: block;
+}
+/* A tip a lesson shows being done: its Show me button beside it (D4). */
+.howto-list .howto-teach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.howto-teach > span {
+  flex: 1 1 220px;
+}
+.howto-show {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 /* End-of-floor panel, over the board. A tall one (the pause menu on a

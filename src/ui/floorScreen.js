@@ -55,10 +55,11 @@ import { puzzleEntry, nextCampaignEntry, playPuzzle, POTD_ID, streakText } from 
 import { starLines, starCount, starMarks, puzzleRecord, puzzleKey } from '../core/puzzles.js';
 import { settingsPanel, saveCodePanel, challengePanel, cleanText, howToPanel } from './screens.js';
 import {
-  lessonById, lessonSetup, lessonNumber, nextLesson, LESSON_PLAN, goalMissed,
+  lessonById, lessonSetup, lessonNumber, nextLesson, goalMissed, lessonFor,
 } from '../core/lessons.js';
 import { createLessonPlayer } from './lessonPlayer.js';
 import { markLessonDone } from './lessonStore.js';
+import { playLesson, lessonBack } from './lessons.js';
 
 export const floorScreen = {
   mount(root, ctx, routeParams) {
@@ -452,9 +453,19 @@ export const floorScreen = {
       recorder.hintShown();
       hintShownAt = recorder.elapsed();
       ctx.telemetry.track('hint.show', { ...floorTag, id, turn: state.turn });
+      const teach = showMeOpen() ? lessonFor(id) : null;
       hud.showHint({
         title: def.title,
         text: def.text,
+        // Show me (D4): the lesson that shows this being done.
+        actions: teach ? [{
+          label: 'Show me',
+          aria: `Show me: the ${teach.title} lesson`,
+          onclick: () => {
+            dismissHint('lesson');
+            showMe(teach.id, 'hint');
+          },
+        }] : [],
         onDismiss() {
           dismissHint('player');
           showNextHint();
@@ -616,7 +627,7 @@ export const floorScreen = {
           { label: 'Resume', primary: true, onclick: resumePlay },
           { label: 'Restart Floor', onclick: confirmRestart },
           canTakeBack(state) ? { label: 'Rewind Charm: take back last turn', onclick: takeBack } : null,
-          { label: 'How to Play', onclick: () => hud.showSheet(howToPanel(openPause), { onEscape: openPause }) },
+          { label: 'How to Play', onclick: () => hud.showSheet(howToPanel(openPause, { showMe: showMeOpen() ? (id) => showMe(id, 'howto') : null }), { onEscape: openPause }) },
           relicList.length ? { label: 'Relics', onclick: openRelics } : null,
           { label: 'Fold history', onclick: openHistory },
           { label: 'Send feedback', onclick: () => openFeedback(openPause, 'pause') },
@@ -641,6 +652,25 @@ export const floorScreen = {
 
     // --- Lessons (D4) ---------------------------------------------------------
 
+    // Show me (hint cards, How to Play): open a lesson, with a way back.
+    // A saved run floor leaves as Save & Quit does (the run is saved after
+    // every action) and comes back through Continue Run; a puzzle, shared
+    // level or test play starts again from the same route params; a
+    // lesson keeps the way back it had. An unsaved run floor (dev
+    // overrides) would end its run on leaving, so it offers no link.
+    const backTo = lesson ? lessonBack(params.back) : null;
+    function showMeOpen() {
+      return !!(lesson || saving || testLevel || !inRun);
+    }
+
+    function showMe(id, from) {
+      const to = lesson ? params.back || null
+        : saving ? { to: 'run' }
+          : testLevel ? { to: 'floor', params: { ...params }, kind: campaign ? 'puzzle' : shared ? 'level' : 'test' }
+            : null;
+      playLesson(ctx, id, from, to);
+    }
+
     /** A lesson's pause menu: the demo pauses while it shows. */
     function openLessonPause() {
       if (!live()) return;
@@ -655,10 +685,11 @@ export const floorScreen = {
           { label: 'Resume', primary: true, onclick: resumePlay },
           lessonPlayer.trying ? { label: 'Reset', onclick: lessonRetry } : null,
           { label: 'Watch again', onclick: () => { resumePlay(); lessonPlayer.watch(); } },
-          { label: 'How to Play', onclick: () => hud.showSheet(howToPanel(openPause), { onEscape: openPause }) },
+          { label: 'How to Play', onclick: () => hud.showSheet(howToPanel(openPause, { showMe: showMeOpen() ? (id) => showMe(id, 'howto') : null }), { onEscape: openPause }) },
           { label: 'Send feedback', onclick: () => openFeedback(openPause, 'pause') },
           { label: 'Settings', onclick: openSettings },
           { label: 'Lessons', onclick: toLessons },
+          backTo ? { label: backTo.label, onclick: () => backTo.go(ctx) } : null,
           { label: 'Quit to Title', onclick: () => ctx.router.go('title') },
         ].filter(Boolean),
         onEscape: resumePlay,
@@ -718,25 +749,36 @@ export const floorScreen = {
     function lessonPassed() {
       reportLesson('passed');
       const last = partNo === lesson.parts.length;
-      if (last) markLessonDone(lesson.id);
+      if (last) {
+        markLessonDone(lesson.id);
+        // A run won't explain again what the player just did (D4 "Saved progress").
+        if (lesson.hints.length) {
+          const seen = loadSeenHints();
+          for (const id of lesson.hints) seen.add(id);
+          saveSeenHints(seen);
+        }
+      }
       const next = last ? nextLesson(lesson.id) : null;
       const n = lessonNumber(lesson.id);
-      const more = LESSON_PLAN.length > n;
-      const suggest = lesson.after === 'puzzles'
+      // Back from a Show me link: going back is the main way on.
+      const home = last && backTo;
+      const suggest = home ? '' : lesson.after === 'puzzles'
         ? ' The Puzzles are hand-made floors that use what you just learned.'
         : lesson.after === 'run' ? ' You\'ve seen it all: try a run.' : '';
       const text = last
-        ? `Lesson ${n}: ${lesson.title}. ✓ Done.${next ? ` Next: ${next.title}.` : more ? ' More lessons are coming soon.' : ''}${suggest}`
+        ? `Lesson ${n}: ${lesson.title}. ✓ Done.${next && !home ? ` Next: ${next.title}.` : ''}${suggest}`
         : `Part ${partNo} of ${lesson.parts.length} passed. Next, part ${partNo + 1}.`;
+      const keep = params.back ? { back: params.back } : {};
       hud.showOutcome({
         title: last ? 'Lesson done' : 'Part done',
         text,
         actions: [
-          !last ? { label: 'Next part', primary: true, onclick: () => ctx.router.go('floor', { lesson: lesson.id, part: partNo + 1, from: 'next' }) } : null,
-          next ? { label: 'Next lesson', primary: true, onclick: () => ctx.router.go('floor', { lesson: next.id, part: 1, from: 'next' }) } : null,
-          last && lesson.after === 'puzzles' ? { label: 'Puzzles', primary: !next, onclick: () => ctx.router.go('puzzles') } : null,
-          last && lesson.after === 'run' ? { label: 'New Run', primary: !next, onclick: () => ctx.router.go('title') } : null,
-          { label: 'Lessons', primary: last && !next && !lesson.after, onclick: toLessons },
+          !last ? { label: 'Next part', primary: true, onclick: () => ctx.router.go('floor', { lesson: lesson.id, part: partNo + 1, from: 'next', ...keep }) } : null,
+          home ? { label: backTo.label, primary: true, onclick: () => backTo.go(ctx) } : null,
+          next ? { label: 'Next lesson', primary: !home, onclick: () => ctx.router.go('floor', { lesson: next.id, part: 1, from: 'next', ...keep }) } : null,
+          last && !home && lesson.after === 'puzzles' ? { label: 'Puzzles', primary: !next, onclick: () => ctx.router.go('puzzles') } : null,
+          last && !home && lesson.after === 'run' ? { label: 'New Run', primary: !next, onclick: () => ctx.router.go('title') } : null,
+          { label: 'Lessons', primary: last && !next && !home && !lesson.after, onclick: toLessons },
         ].filter(Boolean),
         onEscape: toLessons,
       });
