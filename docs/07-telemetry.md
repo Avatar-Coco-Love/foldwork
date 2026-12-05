@@ -95,7 +95,7 @@ the oldest within a tier. Tiers are data (`TRIM_TIERS` in
 |---|---|
 | 0 (first to go) | `session.hide`, `screen.view`, `hint.dismiss` |
 | 1 | `hint.show`, `hint.ask`, `floor.start`, `floor.rewind`, `floor.takeback`, `relic.offer`, `settings.change`, `share`, `error` |
-| 2 (default) | everything else: `session.start`, `run.start`, `run.resume`, `run.endless`, `twist.pick`, `run.load`, `spirit.pick`, `relic.pick`, `unlock.buy`, `progress.reset`, `lesson.end` |
+| 2 (default) | everything else: `session.start`, `run.start`, `run.resume`, `run.endless`, `twist.pick`, `run.load`, `spirit.pick`, `relic.pick`, `unlock.buy`, `progress.reset`, `lesson.end`, `lesson.offer` |
 | 3 | `floor.end`, `run.end` |
 | never (`NEVER_TRIM`) | `feedback` (9j) |
 
@@ -253,9 +253,10 @@ Run events share a run tag: `seed`, `floor`, `hp`, `maxHp`, `relics`,
 | `floor.rewind` | "Rewind to here" in the fold history (free; the floor goes on, no new `floor.start`) | floor tag, `fold` (its number on the paper), `to` (accepted actions kept, counting `resumedFrom`), `turn` (after the rewind) |
 | `floor.takeback` | Rewind Charm used: the last turn taken back (once per run; the action log carries it as `k`) | floor tag, `turn` (before the take-back), `lost` (taken from the defeat panel) |
 | `hint.show` | Tutorial hint shown | floor tag, `id`, `turn` |
-| `hint.dismiss` | Hint closed | floor tag, `id`, `by` (`player` / `replaced`), `ms` shown |
+| `hint.dismiss` | Hint closed | floor tag, `id`, `by` (`player` / `replaced` / `lesson`: its Show me opened a lesson, 3.3.0), `ms` shown |
 | `hint.ask` | Hint button pressed (free, unlimited) | floor tag, `level` (1 the floor's tip, 2 a next step or "can't be won from here"), `count` (presses on this floor so far, kept through Restart Floor), `turn` |
 | `lesson.end` | A Tutorial lesson part passed, or left (3.1.0, TU1; its floor events stay quiet, as in test play) | `id` (core/lessons.js), `part` (from 1), `outcome` (`passed`, `left`), `watched` (demo plays, Replay and Watch again included), `skipped` (Your turn pressed before the demo ended), `tries` (resets and losses), `turns` (of the try; 0 if never tried), `ms`, `input` (the last source), `from` (`title`, `offer`, `hint`, `howto`, `next`) |
+| `lesson.offer` | The title's first-launch tutorial offer answered (3.3.0, TU3; shown once, to a new player: ui/lessons.js `shouldOffer`) | `taken` (Start the tutorial: true; Not now: false) |
 | `settings.change` | Any setting changed | `patch`, `settings` |
 | `unlock.buy` | Something bought in the Unlocks shop | `kind`, `id`, `cost`, `scraps` (left after), `owned` (that kind owned now, starters included) |
 | `progress.reset` | Settings > Data > Reset progress confirmed (title screen) | `before` (the `meta` summary as in `session.start`), `saved` (a saved run was erased too) |

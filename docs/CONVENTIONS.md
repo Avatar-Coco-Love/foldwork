@@ -376,6 +376,23 @@ working. Read this at the start of every conversation (after
   offered }`, guarded; kept through Reset progress). Screen
   `ui/lessons.js` (route `lessons`, title row `tutorial`, `playLesson`).
   Telemetry `lesson.end` (real telemetry, while the floor's is quiet).
+- Show me (TU3) → a hint card's or How to Play's button for any hint a
+  lesson lists (`lessonFor`); `howToPanel(onBack, { showMe })` takes the
+  opener (none: no buttons). A lesson's route params carry `back` (ui/lessons.js
+  `lessonBack`: `{ to: 'run' }`, `{ to: 'floor', params, kind }`, `{ to:
+  'howto' }`), kept through Next part / Next lesson; its done panel and
+  pause menu offer the way back. A new hint with a lesson: add its id to
+  that lesson's `hints` (one lesson per hint; tests hold it). Passing a
+  lesson's last part marks its `hints` seen.
+- First-launch offer → `shouldOffer(meta, save, store, entry)` (ui/lessons.js,
+  pure; `entry` `{ link, hintsSeen }`, `ctx.entryLink`); the title shows
+  the card above its rows, either answer saves `offered` and sends
+  `lesson.offer`. Anything a new kind of progress adds that means "has
+  played" belongs in `shouldOffer`.
+- A demo step the rules refuse: `refused: '<reason>'` (the demo test
+  checks the reason); the player dispatches it, the floor's refusal note
+  shows, and the ghost's hand springs back. Proven need `tack`: the demo
+  misses with the part's tacks as plain floor.
 
 ## Telemetry and feedback
 

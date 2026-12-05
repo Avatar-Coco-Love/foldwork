@@ -796,7 +796,7 @@ Designed in D4 (PR 98, 2026-12-05, OPEN-QUESTIONS "Tutorial (D4)",
 Claude's choice as creative lead), from the user's ask: a tutorial mode
 that walks you through each thing the game asks of you and shows it
 being done, with the visuals and words to match. Built in three PRs,
-TU1-TU3 (checklists below).
+TU1-TU3 (checklists below); all done in PR 102 (3.3.0).
 
 **What it is.** A **Tutorial** row on the title screen opens a list of
 ten short **lessons** (about 20-40 seconds each; two to four minutes
@@ -1117,7 +1117,7 @@ type and nothing to a run.
    the ghost taps the HUD's Wait button, keys show Space).
 3. Tests extended; Playwright pass of the three.
 
-### TU3 build checklist (3.3.0): lessons 7-10, Show me, first launch
+### TU3 build checklist (3.3.0): lessons 7-10, Show me, first launch (done in PR 102, OPEN-QUESTIONS "Lessons 7-10 and Show me (TU3)")
 1. Lessons 7 (ink; tack with `on`), 8 (foil with the refused lift; card
    with its score), 9 (Crane dodge and drop) and 10 (Mantis).
 2. **Show me** on hint cards and in How to Play (`lessonFor`), with the

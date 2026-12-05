@@ -31,7 +31,7 @@ You are a paper spirit descending through a living origami dungeon. The floor is
 | Boss | The Great Crane (refolds the arena, 3 phases) |
 | Relics | 24 at launch (12 unlocked from start) |
 | Spirits | Fox, Frog, Turtle (2 more later) |
-| Tutorial | Guided floors 1–2, no separate mode |
+| Tutorial | Guided floors 1–2, plus an optional Tutorial of ten short watch-then-try lessons (title screen; Show me on tips; offered once to new players) |
 | Audio | Synthesized SFX + soft generative ambient loop |
 | Generation | Handcrafted templates + seeded variation, solver-validated |
 | Modes | Short Run (standard) + daily seed; endless after a Crane win (1.1); Long Fold, three acts (3.0.0) |

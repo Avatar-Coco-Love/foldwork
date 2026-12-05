@@ -4,6 +4,22 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 99: 3.0.0 Long Fold
+- Long Fold is a real mode: title row `long-fold` after New Run (shown
+  once `longFoldOpen(meta)`: a counted Crane win or any won run, so
+  older players have it; `?unlocks=all` too); New Run's note says
+  "Short Run" once it shows. The spirit screen takes `long` (its note
+  says what the mode is), `ctx.startRun({ long })`; a Long Fold
+  summary's New run / Retry stay Long Fold, no challenge link (a
+  challenge is a Short Run). The first Crane win's summary says "Now
+  open" (`lastScraps.longFold`). `?mode=long` still forces it.
+- Stats `long: { runs, won, best }` (best act reached) and a Long Fold
+  section; RunRecord `act`, recent runs "Torn on act 2, floor 3".
+  How to Play "Ways to play" (`HOWTO_MODES`). Telemetry: `runMode(run)`
+  (core/acts.js); `run.start` dv 2 `mode`, `run.end` dv 3 `mode` and
+  `act: { act, bosses }`; docs/07 and Privacy updated. Decisions:
+  OPEN-QUESTIONS "Long Fold (3.0.0)". Changelog 3.0.0.
+
 ### PR 98: D4 Design round: the tutorial (2.16.1)
 - docs/08-roadmap.md "Tutorial (D4)": a Tutorial of ten short lessons
   (fifteen parts), each watch-then-try on a small map-rows board: the

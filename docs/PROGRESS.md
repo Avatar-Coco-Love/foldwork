@@ -13,21 +13,17 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-The Tutorial has lessons 1-6 (3.2.0, PR 101): `core/lessons.js`,
-`ui/lessonPlayer.js`, the Tutorial screen (docs/08-roadmap.md "Tutorial
-(D4)"; seams in CONVENTIONS "Tutorial (D4)"). Try one:
-`?screen=lesson&lesson=mites&part=1` (`&motion=on` for the still
-frames), or `?screen=lessons`.
-1. **TU3** (3.3.0): the roadmap's TU3 checklist: lessons 7-10 (ink and
-   tacks with `on` and the `tack` need; foil with the refused lift and
-   card with its score; the Crane's dodge and drop, with 9a's
-   wait-in-place line swatted; the Mantis), any new cue they need (a
-   `refused` step's caption and ghost), Show me on hint cards and in
-   How to Play (`lessonFor`) with the return paths, passing a lesson
-   marks its hints seen, the first-launch offer and `lesson.offer`
-   (`shouldOffer` pure), docs/01 and docs/04 lines, Playwright pass.
+The Tutorial is complete (3.3.0, PR 102): ten lessons, Show me links,
+the first-launch offer (docs/08-roadmap.md "Tutorial (D4)"; seams in
+CONVENTIONS "Tutorial (D4)"). Try one: `?screen=lesson&lesson=crane&part=2`
+(`&motion=on` for the still frames), or `?screen=lessons`.
+1. **H4 Health check after 3.x** (PR 103, 3.3.1): audit Long Fold and
+   the Tutorial (lesson player, Show me paths, offer) for bugs, dead
+   code, docs drift and test gaps; fix what turns up.
 2. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
    layouts (A3b)" says how they were found), and card-only ones.
+3. Later, optional: Stage 4 fold verbs design round (docs/08-roadmap.md
+   "Stage 4 — Origami fold verbs").
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -89,29 +85,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] B0 Design round: the act 3 boss (2.14.1) (PR 95)
   - [x] B1 The Grand Mantis (act 3's boss) (2.15.0) (PR 96)
   - [x] 3.0.0 Long Fold: title row, unlock, stats, telemetry (PR 99)
-- [ ] **Tutorial** (D4; docs/08-roadmap.md "Tutorial (D4)")
+- [x] **Tutorial** (D4; docs/08-roadmap.md "Tutorial (D4)")
   - [x] D4 Design round: the tutorial (2.16.1) (PR 98)
   - [x] TU1 Tutorial engine, lesson player, lessons 1-3, title row (3.1.0) (PR 100)
   - [x] TU2 Lessons 4-6 (3.2.0) (PR 101)
-  - [ ] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0)
+  - [x] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0) (PR 102)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 99: 3.0.0 Long Fold
-- Long Fold is a real mode: title row `long-fold` after New Run (shown
-  once `longFoldOpen(meta)`: a counted Crane win or any won run, so
-  older players have it; `?unlocks=all` too); New Run's note says
-  "Short Run" once it shows. The spirit screen takes `long` (its note
-  says what the mode is), `ctx.startRun({ long })`; a Long Fold
-  summary's New run / Retry stay Long Fold, no challenge link (a
-  challenge is a Short Run). The first Crane win's summary says "Now
-  open" (`lastScraps.longFold`). `?mode=long` still forces it.
-- Stats `long: { runs, won, best }` (best act reached) and a Long Fold
-  section; RunRecord `act`, recent runs "Torn on act 2, floor 3".
-  How to Play "Ways to play" (`HOWTO_MODES`). Telemetry: `runMode(run)`
-  (core/acts.js); `run.start` dv 2 `mode`, `run.end` dv 3 `mode` and
-  `act: { act, bosses }`; docs/07 and Privacy updated. Decisions:
-  OPEN-QUESTIONS "Long Fold (3.0.0)". Changelog 3.0.0.
 
 ### PR 100: TU1 Tutorial engine (3.1.0)
 - A Tutorial (title row after Puzzle of the Day; screen `lessons`):
@@ -143,3 +123,18 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   in one row and tighter type, so 640x360 and 844x390 fit every step
   without a scroll. Decisions: OPEN-QUESTIONS "Lessons 4-6 (TU2)".
   Changelog 3.2.0.
+
+### PR 102: TU3 Last lessons, Show me, first-launch offer (3.3.0)
+- Lessons 7-10 in `LESSONS` (all ten built): ink (a: the stairs cover
+  ink; b: a Mite on a tack, `on`, the new `tack` need), materials (a:
+  foil, with a `refused` lift step whose drag springs back; b: card,
+  score `h3`), crane (a: dodge, `w w` swatted; b: two folds drop a void
+  on it), mantis (card with no scores: dodge the cut, fold over it).
+- Show me on hint cards (`hud.showHint` actions, `aria`) and How to Play
+  (`howToPanel(onBack, { showMe })`) for every hint a lesson lists; the
+  lesson's route `back` (ui/lessons.js `lessonBack`: run, floor params,
+  How to Play) is offered on its done panel and pause menu. Passing a
+  lesson marks its hints seen. First-launch offer on the title
+  (`shouldOffer`, `ctx.entryLink`), `lesson.offer` (docs/07, Privacy).
+  docs/01 and docs/04 lines. Decisions: OPEN-QUESTIONS "Lessons 7-10 and
+  Show me (TU3)". Changelog 3.3.0.

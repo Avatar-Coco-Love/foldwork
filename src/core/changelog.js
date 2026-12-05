@@ -25,6 +25,18 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.3.0', date: '2026-12-05', pr: 102,
+    title: 'The whole Tutorial',
+    notes: [
+      'The last four Tutorial lessons are here, so all ten are open. Ink and tacks: cover ink with the stairs, and fold around a Mite standing on a tack. Foil and card: see foil refuse to lift a flap back, then fold card along its only score. The Great Crane: step off its marked crease, then drop a void on it. The Grand Mantis: step away from its cut, then fold over the cut onto it.',
+      'Tips in a run now have a Show me button when a lesson shows that idea being done. It opens the lesson, and Back to the run takes you straight back to where you were. Puzzles and test play come back the same way.',
+      'How to Play has Show me buttons beside those tips too.',
+      'Passing a lesson counts its tips as seen, so a run doesn\'t explain again what you just did.',
+      'New players are asked once, on the title screen, whether they\'d like the tutorial. Not now hides it for good; the Tutorial row stays.',
+      'Play data now counts whether that first offer was taken (see Privacy).',
+    ],
+  },
+  {
     version: '3.2.0', date: '2026-12-05', pr: 101,
     title: 'More lessons',
     notes: [
