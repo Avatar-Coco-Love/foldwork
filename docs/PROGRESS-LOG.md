@@ -4,6 +4,16 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 95: B0 Design round: the act 3 boss (2.14.1)
+- docs/08-roadmap.md "Act 3 boss (B0)": the Grand Mantis, a card mantis
+  that never folds. It marks the line between you and it and cuts it
+  next beat (1 damage to anything touching it); a cut is a scored line,
+  and only a fold along its own cut that lands on it hurts it (2 HP).
+  6 HP, 3 phases (smooths a threatening cut; then cuts every turn),
+  fresh sheet, a parry on bumps, wake of 2. Two card arenas, proven by
+  the arena tests made boss-generic. B1's checklist.
+- Decisions: OPEN-QUESTIONS "Act 3 boss (B0)". Changelog 2.14.1.
+
 ### PR 94: A4 Card act (2.14.0)
 - Act 3 is card: 18 card copies (`<id>-card`, `CARD_COPIES` paper id →
   scores, `materialCopy` in core/floors.js) of the F5-F8 layouts with a

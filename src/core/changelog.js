@@ -21,6 +21,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '2.16.1', date: '2026-12-05', pr: 98,
+    title: 'Planning a tutorial',
+    notes: [
+      'No change to play yet: this update plans a Tutorial, ten short lessons that show each part of the game being done on a small board (a hand drags the fold, a caption says why), then let you try it yourself.',
+      'It will start from the title screen, be offered once to new players, and every tip card will get a "Show me" link to its lesson. It arrives in three updates after Long Fold.',
+    ],
+  },
+  {
     version: '2.16.0', date: '2026-12-04', pr: 97,
     title: 'Made for foil',
     notes: [

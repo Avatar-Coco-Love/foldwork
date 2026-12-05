@@ -790,6 +790,344 @@ slash comes sooner; stand far and you can't fold far enough.
    Play pass can extend it); docs/03-content.md gets a "Boss: The Grand
    Mantis" section; CONVENTIONS line for the seams.
 
+## Tutorial (D4)
+Designed in D4 (PR 98, 2026-12-05, OPEN-QUESTIONS "Tutorial (D4)",
+Claude's choice as creative lead), from the user's ask: a tutorial mode
+that walks you through each thing the game asks of you and shows it
+being done, with the visuals and words to match. Built in three PRs,
+TU1-TU3 (checklists below).
+
+**What it is.** A **Tutorial** row on the title screen opens a list of
+ten short **lessons** (about 20-40 seconds each; two to four minutes
+for the first six). Each lesson is one idea on a small purpose-built
+board, in two beats: **watch, then try.**
+1. **Watch:** the lesson's demo line plays on the real board, through
+   the real rules and the real turn animations, with a **ghost hand**
+   drawn on the canvas doing each input (a tap, a drag, key presses)
+   and a caption saying what it does and why. Controls: Pause / Play,
+   Step (one action), Replay, and **Your turn** (skip ahead).
+2. **Try:** the board resets and the player does it. **Any line that
+   reaches the part's goal passes** (the goal is checked on the game
+   state after each action, never by matching the demo's moves). Undo
+   works as on any floor; **Watch again** replays the demo; **Reset**
+   starts the board over; losing all HP just resets it ("Try again").
+   The Hint button replays the demo (the step search answers "reach the
+   exit", which some goals aren't).
+
+A lesson may have up to two **parts** (two boards, each watched then
+tried). Passing a lesson ticks it in the list and offers **Next lesson**.
+Lessons are open in any order; none is required, ever.
+
+**Nothing else changes:** floors 1-2 keep their guided hints, the hint
+cards stay, Short Run starts as before. The tutorial is the place to
+*see* the rules done; hint cards stay the place they're *told* in play.
+
+### The lessons
+Boards are `core/maps.js` map rows (the same letters as `parseMap` and
+`tools/puzzle-campaign.js`), not level codes: a level can't hold a Great
+Crane or a Grand Mantis, rows read at a glance in review, and parsing is
+deterministic (no seed: no part has randomness). Extra fields: `under`
+(layer grids, as maps), `on` (the tile under a creature or key, as the
+campaign tool; `_` floor), `charges`, `material` / `scores`. HP is the
+player's default (3). Demo lines are replay codes (core/replay.js);
+every one below was replayed in D4 and reaches its goal at full HP, and
+the solver finds a goal line from each start. Captions are plain and
+short, and name things by shape and words, never by colour alone ("the
+dashed line", "the hatched tiles", "the ↺ tag"). The *how* line of
+each step (drag, tap, keys) is generated, not written per lesson (see
+"Input parity").
+
+| # | Lesson (id) | Part: board rows (top first) | Charges | Demo line | Goal |
+|---|---|---|---|---|---|
+| 1 | Walking (`walk`) | `. . E .` / `. # # .` / `. . . .` / `. @ . .` | 0 | `u l u u r r` | exit |
+| 2 | Your first fold (`fold`) | `. . E .` / `. . . .` / `o o o o` / `. . . .` / `. . @ .` | 1 | preview `fh1b`, cancel; `fv2b z fh2b u` | exit |
+| 3 | Ride and lift (`lift`) | `E . o . .` / `. . o . .` / `o o o o o` / `. . o . @` | 3 | `fv2b l fv2a fh3a u u` | exit |
+| 4 | Keys, plates and gates (`keys`) | a) `# E # #` / `# L # #` / `. . . k` / `. @ . .` | 0 | `u r r l l u u` | exit |
+| | | b) `# E # #` / `# a # #` / `. . . .` / `. 1 @ .`, rows 0-1 3 sheets thick (`under` two `. . . .` grids there) | 1 | `l fh3a u u` | exit |
+| 5 | Mites: bump and pin (`mites`) | a) `# E # #` / `. . . .` / `. m . .` / `. . . .` / `. @ . .` | 0 | `w u u u u u` | exit, unhurt |
+| | | b) `. . E .` / `. . m .` / `o o o o` / `. . . .` / `. . @ .` | 1 | `fh3a u` | exit |
+| 6 | Drop through a void (`drop`) | `# E # #` / `# . # #` / `# B # #` / `. o . .` / `@ . . .` | 1 | `r fh3a u` | exit |
+| 7 | Ink and tacks (`ink`) | a) `. . E .` / `i i i i` / `. . . .` / `. @ . .` | 1 | `u r fh1b u` | exit, unhurt |
+| | | b) `# m E #` / `o o o o` / `o o o o` / `. . . .` / `. @ . .`, the Mite on a tack (`on`) | 1 | `u fh2b r` | exit, unhurt |
+| 8 | Foil and card (`materials`) | a) foil: `. . E .` / `. . . .` / `o o o o` / `. . . .` / `. . @ .` | 1 | `fh2a`, `fh2b` (refused: no lift), `z fh2b u` | exit |
+| | | b) card, score `h3`: the same rows | 1 | `fh3a u` | exit |
+| 9 | The Great Crane (`crane`) | a) `o o . o o` / `o . G . o` / `. . . . .` / `. . . . .` / `. . . . .` / `. . @ . .` | 0 | `u u` | dodge |
+| | | b) `. . G . .` / `. . . . .` / `o o o o o` / `. . . . .` / `. . @ . .` | 2 | `fh1b fh2a` | hit the boss |
+| 10 | The Grand Mantis (`mantis`) | card, no scores: `. . N . .` / `. . . . .` / `. . . . .` / `. . . . .` / `. . @ . .` | 2 | `u u u d fh1a` | hit the boss |
+
+What each teaches, and its captions (watch steps; then the try prompt):
+1. **Walking.** "You are the paper figure. Reach the stairs to clear a
+   floor." / "Walls block you; walk around." / "Moves are free: only
+   folds cost charges." Try: "Walk to the stairs."
+2. **Your first fold.** "The stairs are across a gap you can't walk
+   over." / (`fh1b` held, preview shown) "Drag across the board: the
+   outline shows where every tile will land before you let go." / (drag
+   off the board) "That leaves the gap. Drag off the board to cancel."
+   / (`fv2b`, which lands on the player) "This fold landed on you:
+   you're pinned under the paper." / "Undo takes back your last fold
+   for free, charge and all." / "Fold the far side over the gap: the
+   stairs land in front of you." Try: "Fold the stairs over to you."
+   (Teaches drag, preview, cancel, confirm, pinned self, undo, bridging
+   a void.)
+3. **Ride and lift.** "Anything standing on paper rides along when it
+   folds." / "Fold the left side over: it lands next to you." / "Step
+   onto the flap." / "Fold the same line from the other side: only the
+   flap lifts back, and you ride back with it (the ↺ tag)." / "Now fold
+   your row up and walk to the stairs." Try: "Ride the flap over and
+   back, then reach the stairs."
+4. **Keys, plates and gates.** a) "Walk onto a key to pick it up, then
+   walk into a lock to open it." Try: "Open the lock." b) "A gate opens
+   while someone stands on the plate with the same mark." / "Stand on
+   the plate and fold your row up to the gate: you ride the plate
+   along." / "Step into the gate: it can't close on you." / "Thick card
+   (three sheets) can't be folded onto." Try: "Get through the gate."
+5. **Mites: bump and pin.** a) "A Mite steps toward you each turn and
+   bites when it's next to you." / "Wait a turn (Space, or the Wait
+   button): it steps up to you." / "Walk into it to hit it first." Try:
+   "Get past the Mite without getting bitten." b) "Paper folded onto a
+   creature pins it: it can't move or bite." / "Ride your side over and
+   land on it." Try: "Pin the Mite and reach the stairs."
+6. **Drop through a void.** "A Card Brute is too heavy to pin, and it
+   blocks the hall." / "But a void folded onto a creature drops it
+   through the floor." / "Fold the gap up onto it, riding along." Try:
+   "Drop the Brute and reach the stairs."
+7. **Ink and tacks.** a) "Stepping onto ink costs 1 HP." / "Plain paper
+   folded onto ink soaks it up; a tile like the stairs covers it." Try:
+   "Reach the stairs without stepping on ink." b) "A tack (the pin)
+   holds its tile, and whatever stands on it, while the rest folds." /
+   "Fold the stairs down: the Mite on the tack stays behind." Try:
+   "Reach the stairs without getting bitten."
+8. **Foil and card.** a) "Foil keeps its creases: a flap can't be
+   lifted back." / (the lift refused) "That's a lift: foil says no." /
+   "Undo still takes back your last fold." Try: "Reach the stairs on
+   foil." b) "Card bends only along its scored lines, the dashed ones."
+   / "The only score is on your side: fold your bank up." Try: "Reach
+   the stairs on card."
+9. **The Great Crane.** a) "The Crane folds the floor too. It marks a
+   crease (the dashed line and hatched tiles), then folds it next
+   turn." / "Step off the hatched tiles before it folds." Try: "Let it
+   fold without hitting you." b) "Only folds hurt it: drop a void on
+   it." / "Fold it to your side, then fold the gap onto it." Try: "Hurt
+   the Crane once."
+10. **The Grand Mantis.** "The Mantis never folds: its blades cut the
+   card." / "It marks the line between you (the sawtooth line), and cuts
+   it next turn. Step away from the line." / "Its cut is a scored line
+   now: fold your side over the cut onto it." Try: "Hurt the Mantis
+   once."
+
+**Goals** (`LESSON_GOALS`, core/lessons.js; each `(state, events,
+start) → bool`, pure): `exit` (the floor is won), `unhurt` (won with
+the HP it started with), `dodge` (a boss's own fold or cut resolved and
+the player's HP is unchanged), `hit` (a boss has lost HP). A part's
+`needs` (proven by tests, like floor `needs`): `fold` (no goal line
+without folds: parts 2, 3, 4b, 5b, 6, 7, 8, 9b, 10), `lift` (none with
+`rules.noLifts`: part 3), `tack` (the demo line misses the goal with the
+tack as plain floor: 7b), `wait` (5a: the line without its wait gets
+bitten). Part 9a is only fair if waiting in place gets swatted (`w w`
+does: a test asserts it).
+
+**Order and length.** 1-3 are the core (folding is the game); 4-6 the
+first floors' tools and foes; 7-8 the 2.x tiles and materials; 9-10 the
+bosses. Every lesson is open from the start: How to Play already lists
+both bosses' cards, so a boss lesson spoils nothing the game doesn't
+show, and a gate would only hide help from someone stuck on a boss.
+
+### How a lesson plays (modules and seams)
+- **`core/lessons.js`** (pure, no DOM): `LESSONS` (ordered list:
+  `{ id, title, parts: [{ rows, under?, on?, charges, material?,
+  scores?, goal, needs, steps, try }], hints: [ids] }`); a step is
+  `{ code, say }` (`code` a replay code; `preview: true` shows the drag
+  and cancels it; `refused: '<reason>'` expects act() to refuse it),
+  `lessonSetup(part)` (createFloorState options: parseMap with `under`
+  and `on`, the material's rules), `LESSON_GOALS`, `goalMet(part,
+  state, events, start)`, `lessonFor(hintId)` (from the lessons'
+  `hints`), `howText(action, source)` (the generated input line).
+  `parseMap` gains the `on` option (as the campaign tool's).
+- **Where it plays:** the floor screen, in a new outside-run mode
+  `params.lesson` (`{ lesson: id, part }`), like test play: no run is
+  touched, nothing saved, quiet floor telemetry, no relics; the HUD
+  label reads "Lesson 2 · Your first fold". The floor screen's own hint
+  cards stay off (the captions are the lesson). Its end panel is the
+  lesson's (Next part / Next lesson / Lessons). CONVENTIONS' rule
+  ("anything new the floor screen does for runs must stay off when
+  `testLevel` is set") extends to lessons: TU1 names the shared flag
+  (`outsideRun`) and uses it at each `testLevel` check that means "not
+  a run".
+- **`ui/lessonPlayer.js`**: the watch / try controller the floor screen
+  mounts in lesson mode. It owns the caption bar and the controls (DOM,
+  44 px targets, in the hint card's slot: `layout.js` `reserve`), and
+  drives the board only through hooks the floor screen hands it:
+  `{ state(), reset(), dispatch(action), preview(crease|null),
+  ghost(g|null), busy(), onSettled(fn), inputEnabled(bool) }`. The demo
+  feeds actions through the same `dispatch` as the player, so the
+  turn's real clips, sounds and refusals play; input is off while
+  watching (any board press, key or tap pauses the demo and offers
+  Your turn).
+- **Ghost hand** (`render/` pass `drawGhost`, added to `PASSES` after
+  `drawHintStep`): reads `scene.ghost = { x, y, down, from?, keys? }` in
+  cell units: a pointing hand outline (ink stroke, paper fill, so it
+  reads on every palette; drawn with Canvas paths), pressed when `down`
+  (a ring under the fingertip), a dashed trail from `from`. Keyboard
+  demos draw no hand: key caps (rounded boxes with the key's glyph) in
+  the board's top corner, each lit as it's "pressed", while the crease
+  preview steps exactly as the real keys step it.
+- **Drag and key scripts** (pure, in `ui/foldGesture.js` next to the
+  maths they invert, unit tested): `dragFor(board, crease, opts)` → a
+  drag `{ from, to }` in cell units, starting in the middle of a
+  folding-side cell next to the crease and ending mirrored across it,
+  such that `creaseFromDrag` gives back the same crease (the test
+  round-trips every fold in every demo, card scores included);
+  `keysFor(board, crease, opts)` → the shortest key list from
+  `defaultCrease` (breadth-first over `stepCrease`), plus Enter (the
+  test replays it through `stepCrease`). A tap is the target cell's
+  centre; a move by key is its arrow.
+- **Timing** (`demoTiming(motion)`, pure): a drag glides over 900 ms,
+  a tap 350 ms, a key cap 300 ms, then the turn's own clips play, then
+  a 700 ms beat before the next step; all divided by `motion.speed`
+  (Slow / Normal / Fast) like every fx duration. The caption for a
+  step shows before its input starts and stays until the next.
+- **Reduced motion** (`ctx.motion().reducedMotion`): no gliding hand.
+  Each step is a still frame: the hand at the drag's start, a solid
+  arrow to its end (or to the tapped tile), the fold preview drawn in
+  full, the caption; the turn then plays as reduced motion already does
+  (the board jumps). The demo doesn't auto-advance: Step (or Space /
+  Enter on the focused button) moves to the next frame.
+
+### Input parity
+The *how* line under each caption and the ghost follow the player's
+last input (`ctx.inputSource()`: `touch` / `pen` / `mouse` / `key`;
+before any input, `touch` on a coarse pointer, else `mouse`):
+- **Touch / mouse:** "Drag from the far side across the dashed line,
+  then let go." / "Tap the tile next to you." (mouse: "Click").
+  Cancel: "Drag off the board to cancel." Undo: "Tap Undo."
+- **Keys** (from `keysFor`): "Press F, then ↑ ↑ to move the line, F to
+  flip the side, Enter to fold." / "Arrow keys or WASD to step." Wait:
+  "Space." Undo: "U." Cancel: "Esc."
+Every caption also carries the other line in small type (on a pointer
+device the key line; on keys the touch line), so either way is always
+told. The lesson controls are buttons in tab order with keys:
+Space Pause/Play, → or N Step, R Replay, Enter Your turn (while
+watching only; while trying, the floor's keys are the game's).
+Captions are live-region text (`aria-live="polite"`), so a screen reader
+reads each step.
+
+### Saved progress
+`ui/lessonStore.js`, key `foldwork.lessons`: `{ v: 1, done: [ids],
+offered: bool }`, every access guarded as in `hintStore.js`. Kept
+through Settings > Data > Reset progress, like tutorial hints (it's
+learning, not progress to earn). Passing a lesson also marks its
+`hints` seen (`hintStore`), so a run doesn't explain again what the
+player just did. Not in the save code.
+
+### How it fits with what's there
+- **Hint cards** (`core/hints.js`): each card whose id a lesson lists
+  gets a **Show me** button (hud `showHint` `actions`) that opens that
+  lesson. From a run floor the run is already saved after every action,
+  so Show me leaves through the same path as Save & Quit and the
+  lesson's end panel offers **Back to the run** (`ctx.continueRun()`);
+  from a puzzle or test play it goes back to the same route params.
+  How to Play lists Show me next to the same hints. Mapping: `fold-drag`
+  `fold-bridge` `undo` → fold; `lift-flap` → lift; `key-lock`
+  `plate-gate` `thick-stack` → keys; `mite-bump` `pin` `pinned-self`
+  `fold-enemies` → mites; `brute-heavy` → drop; `ink` `tack` → ink;
+  `foil` `card` → materials; `crane-*` → crane; `mantis-*` → mantis.
+  Hints with no lesson (strand, key-fold, the other creatures) get no
+  link; a test holds every listed id to a real hint, and each to one
+  lesson only.
+- **First launch:** a new player (no runs in the meta, no saved run, no
+  lesson done, `offered` false, and not opened from a challenge or
+  level link) sees a card above the title rows: "New to Foldwork? A
+  short tutorial shows you how to fold." **Start the tutorial** /
+  **Not now**. Either answer sets `offered`; it never shows again (the
+  Tutorial row stays). Start opens lesson 1 directly.
+- **Puzzles chapter 1** (core/puzzleCampaign.js) stays as it is: lesson
+  boards are their own (none is a campaign level; 3 shares chapter 1's
+  ride-and-lift idea on a different board, so LIFT THE FLAP is still a
+  puzzle). After lesson 3 and lesson 6 the done panel suggests
+  Puzzles; after the last, New Run.
+- **Title row:** `tutorial`, after Puzzle of the Day and before
+  Unlocks; note "3 of 10 lessons" (nothing when none is done; "All
+  lessons done" at the end). Dev URL `?screen=lesson&lesson=fold`
+  (`&part=2`), added to `DEV_RUN_PARAMS`. The existing `demo=1` dev
+  param is unrelated (a seeded test board for the tile painters); the
+  lesson code says "demo line" for its scripted steps and never reads
+  that param.
+- **docs/01-overview.md** "Tutorial: guided floors 1-2, no separate
+  mode" becomes "guided floors 1-2, plus an optional Tutorial of short
+  lessons"; docs/04 "Tutorial" gains the lesson flow.
+
+### Telemetry
+Two events, `dv` 1, both counted with "Share play data" on only, listed
+on the Privacy page:
+- `lesson.end`: a lesson part left or passed: `id`, `part`, `outcome`
+  (`passed`, `left`), `watched` (demo plays, Replay included),
+  `skipped` (Your turn before the demo ended), `tries` (resets plus
+  losses), `turns`, `ms`, `input` (the last source), `from` (`title`,
+  `offer`, `hint`, `howto`, `next`).
+- `lesson.offer`: the first-launch card answered: `taken` (bool).
+Floor events stay quiet in lessons (as test play), and `hint.show`
+isn't sent (no hint cards there). Enough to see which lessons people
+finish, skip or retry, and whether the offer is taken; the action log
+isn't needed (the boards are fixed and small).
+
+### Proofs (tests)
+`tests/lessons.test.js`, fast (every board is tiny):
+- each part parses and lints as a board (player, exit or boss present);
+  its demo line replays: every step accepted except those marked
+  `refused` (with that reason), `preview` steps are valid folds, and
+  the goal is met at the last step and not before;
+- the solver finds a goal line from the start (`solve` takes an
+  optional `goal(state, events, start)`, default "won": one small seam
+  in core/solver.js, used only here), within `PROVE_CAPS`, at full HP
+  for the `unhurt` / `dodge` goals;
+- each part's `needs` holds (above), 9a's wait-in-place line is swatted;
+- `dragFor` / `keysFor` round-trip every demo fold; `howText` covers
+  every action type in every lesson for each input source;
+- captions: plain text, at most 140 characters each, no colour words
+  ("red", "green", "blue", "yellow", "orange", "purple");
+- hint mapping as above; lesson ids unique; `lessonStore` round-trips and
+  survives bad JSON.
+No LOGIC_VERSION or save code change: lessons add no rule, no action
+type and nothing to a run.
+
+### TU1 build checklist (3.1.0): the engine and the first three lessons
+1. `core/lessons.js` with lessons 1-3, `LESSON_GOALS`, `lessonSetup`,
+   `goalMet`, `howText`; `parseMap` `on` option; `solve` `goal` option.
+2. `ui/foldGesture.js` `dragFor` / `keysFor`; `demoTiming`.
+3. Floor screen lesson mode (`params.lesson`, the `outsideRun` flag,
+   HUD label, end panel); `ui/lessonPlayer.js` (watch / try, controls,
+   caption bar with the generated how line and the other input's line,
+   reduced-motion frames, input pause on any press).
+4. Render pass `drawGhost` (hand, press ring, trail, arrow, key caps);
+   checked on every palette (contrast test if the hand gets tokens).
+5. Tutorial screen (`ui/lessons.js`, route `lessons`): the ten lessons
+   listed (later ones "Coming soon" until built, hidden is fine too),
+   done ticks; `ui/lessonStore.js`; title row `tutorial`; routes in
+   main.js, files in `sw.js` SHELL; dev params.
+6. Telemetry `lesson.end` (+ docs/07 row, Privacy page line).
+7. `tests/lessons.test.js` (all of "Proofs" for lessons 1-3).
+8. Playwright check at phone and desktop sizes, portrait and landscape,
+   with motion on and reduced, and by keys only.
+
+### TU2 build checklist (3.2.0): lessons 4-6
+1. Lessons 4 (keys; plates with thick rows), 5 (bump, pin) and 6 (drop)
+   in `LESSONS`, with their captions and `needs`; the `wait` need.
+2. Any new step kind the player meets (the Wait button in the demo:
+   the ghost taps the HUD's Wait button, keys show Space).
+3. Tests extended; Playwright pass of the three.
+
+### TU3 build checklist (3.3.0): lessons 7-10, Show me, first launch
+1. Lessons 7 (ink; tack with `on`), 8 (foil with the refused lift; card
+   with its score), 9 (Crane dodge and drop) and 10 (Mantis).
+2. **Show me** on hint cards and in How to Play (`lessonFor`), with the
+   return paths (run: Back to the run; puzzle / test play: same route);
+   passing a lesson marks its hints seen.
+3. The first-launch offer card and `lesson.offer`.
+4. docs/01 and docs/04 tutorial lines; How to Play subtitle mentions
+   the Tutorial.
+5. Tests extended (hint mapping, offer conditions as a pure function
+   `shouldOffer(meta, save, store, entry)`); Playwright pass.
+
 ## Stage 3 — Materials and acts
 A run becomes three acts, each on a material that changes the fold
 rules. Data-driven: material rules are entries like tile defs and the
@@ -850,5 +1188,6 @@ on Sheets. Kept here for if that changes.
 ## Suggested order
 1.0 → 1.1 endless → solver speed → 2.0 editor and puzzle mode → 2.x
 tiles, relics, enemies → chapter 4, health check → materials (Paper,
-Foil, Card) → acts → fold verbs. Leaderboards
+Foil, Card) → acts → 3.0.0 Long Fold → the tutorial (D4: TU1-TU3) →
+fold verbs. Leaderboards
 parked (see "After 1.0: the plan").
