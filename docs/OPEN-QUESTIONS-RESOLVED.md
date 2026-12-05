@@ -27,7 +27,14 @@ Search this file for the entry you need; don't read it whole.
   - **Found and fixed:** the act/loop gate didn't scroll (Act 2's Menu
     cut at 568x280 with large text): it scrolls like the title. A paused
     lesson demo ticked requestAnimationFrame every frame: it sleeps on
-    the pause waiters now.
+    the pause waiters now. The new audit screens found two more: at
+    320x568 the Grand Mantis lesson's bar (it keeps its tallest step's
+    height) left 26px cells, so short portrait (max-height 600px) gets
+    short landscape's one-row controls and tighter type (about 35px cells
+    with large text); at 1024x768 large text's "Menu" overflowed the
+    docked four-column HUD row, so that row is short landscape only.
+  - **Layout audit:** 1232/1232 clean on all 15 devices (run a device
+    group at a time).
   - **Audit tool:** `tools/layout-audit.js` gains the act gate, a Long
     Fold act 3 floor, the lesson list and two lesson screens.
   - **Checked, nothing to change:** no dead exports, unused imports or

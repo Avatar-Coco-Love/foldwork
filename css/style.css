@@ -1015,8 +1015,11 @@ body {
     min-width: 0;
     padding: 0 6px;
   }
-  /* A lesson's HUD actions (Undo, Wait or Cancel, Hint, Menu) in one row,
-     leaving the panel's height to the caption bar. */
+}
+/* A lesson's HUD actions (Undo, Wait or Cancel, Hint, Menu) in one row,
+   leaving a short panel's height to the caption bar (a tall one has room:
+   H4 found large text's "Menu" overflowing four columns at 1024x768). */
+@media (orientation: landscape) and (max-height: 500px) {
   .hud-docked .hud-actions {
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
@@ -1070,6 +1073,37 @@ body {
   }
   .lesson-badge {
     padding: 0 8px;
+  }
+}
+/* Short portrait phones (320x568): the controls in one row and tighter
+   type, as short landscape, so the bar leaves the board 32px cells (H4:
+   the Grand Mantis lesson's board fell to 26px). */
+@media (orientation: portrait) and (max-height: 600px) {
+  .lesson-controls {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .lesson-controls .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: calc(13.5px * var(--text-scale));
+    line-height: 1.1;
+    white-space: normal;
+  }
+  .lesson-bar {
+    gap: 2px;
+    padding: 6px 10px;
+  }
+  .lesson-say {
+    font-size: calc(14.5px * var(--text-scale));
+    line-height: 1.22;
+  }
+  .lesson-how {
+    font-size: calc(12.5px * var(--text-scale));
+  }
+  .lesson-alt {
+    font-size: calc(11.5px * var(--text-scale));
   }
 }
 /* The smallest landscape phones (568x320): the other input's line steps

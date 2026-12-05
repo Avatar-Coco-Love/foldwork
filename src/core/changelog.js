@@ -30,7 +30,7 @@ export const CHANGELOG = Object.freeze([
     notes: [
       'On narrow phones a lesson\'s name now fits at the top of the screen instead of being cut short.',
       'On big screens the board no longer runs off the top or bottom edge: tall stacks of paper and the board\'s frame stay in view.',
-      'On the smallest phones held sideways, every lesson caption now fits without scrolling.',
+      'On the smallest phones, upright or sideways, lesson captions fit without scrolling and leave the board a sensible size.',
       'The screen between Long Fold acts scrolls on short screens with large text, so its buttons can always be reached.',
       'A paused lesson demo no longer keeps the screen busy while it waits.',
     ],

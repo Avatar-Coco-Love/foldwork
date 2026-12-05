@@ -129,13 +129,14 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   on narrow portrait and short landscape; tall landscape wraps it); big
   boards keep their frame and a tall top-row stack on screen
   (`BOARD_EXTENT` in `computeLayout`); 568x320 captions fit unscrolled
-  (all 102 demo steps); the act/loop gate scrolls on short screens; a
-  paused demo stops ticking frames. CLAUDE.md version scheme `3.x`.
+  (all 102 demo steps); short portrait (320x568) lesson bars compact;
+  the docked HUD row is 4 columns only in short landscape; the act/loop
+  gate scrolls on short screens; a paused demo stops ticking frames. CLAUDE.md version scheme `3.x`.
 - Audit: no dead code or unused imports; CONVENTIONS paths and symbols
   all real; telemetry types documented; lesson store and Long Fold stats
   safe with junk and older saves. Docs 02/03/04/05 caught up (materials,
   Long Fold, the Tutorial row, `foldwork.lessons`). Layout audit gains
-  Long Fold and Tutorial screens. Playwright smoke (title, lesson, Short
+  Long Fold and Tutorial screens: 1232/1232 clean. Playwright smoke (title, lesson, Short
   Run, Long Fold, puzzles, editor) at 390x844 and 1440x900: no console
-  errors. Full suite 1276+ tests in ~2.5 min on 4 cores.
+  errors. Full suite 1278 tests in ~2.6 min on 4 cores.
   Decisions: OPEN-QUESTIONS "Health check (H4)". Changelog 3.3.1.
