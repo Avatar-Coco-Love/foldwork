@@ -343,11 +343,37 @@ export function createLessonPlayer({
       setPreview(action.fold);
       return; // held: the next step plays it or cancels it
     }
+    if (step.refused) {
+      // Let go and the rules say no: the floor's refusal note shows, and
+      // the paper springs back with the hand (a still frame: at once).
+      releaseHeld();
+      await turn(token, action);
+      await springBack(token, still);
+      return;
+    }
     // Let go: the hand lifts away, so the turn plays in full view.
     releaseHeld();
     setPreview(null);
     setGhost(null);
     await turn(token, action);
+  }
+
+  /** A refused fold: the preview goes and the hand slides back to where the drag began. */
+  async function springBack(token, still) {
+    setPreview(null);
+    const g = ghost;
+    if (still || !g || g.x == null || !g.from) {
+      setGhost(null);
+      return;
+    }
+    const from = { x: g.x, y: g.y };
+    const to = g.from;
+    await animate(token, timing().tap * 1.4, (u) => {
+      const e = ease(u);
+      setGhost({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, down: u < 0.85 });
+    });
+    await wait(token, timing().tap);
+    setGhost(null);
   }
 
   /** Dispatch `action` and wait until its playback ends (or it's refused). */
