@@ -334,6 +334,13 @@ working. Read this at the start of every conversation (after
   and list the file in `sw.js` `SHELL` (`tests/offline.test.js` checks).
 - Settings: a choice field goes in `DEFAULT_SETTINGS` + `CHOICES` (`ui/settings.js`), its row in `SETTINGS_GROUPS`; side effects in `applySettings` (main.js). Title rows → `TITLE_ROWS` (`ui/screens.js`).
 - HUD sizes live only in `HUD_METRICS` (layout.js); CSS reads them as variables.
+- How far the board's drawing reaches past its cells (frame, a 4-sheet
+  stack's top face, the frame's shadow) is `BOARD_EXTENT` (layout.js,
+  H4); `computeLayout` keeps it on screen. Drawing that reaches further
+  (a taller stack, a bigger frame) updates it (`tests/layout.test.js`).
+- A HUD label too long for a phone: `createHud({ label, shortLabel })`;
+  CSS shows `shortLabel` on narrow portrait (≤420px) and short landscape
+  (lessons pass their title alone). Tall landscape wraps the label.
 
 ## Tutorial (D4)
 
@@ -384,6 +391,9 @@ working. Read this at the start of every conversation (after
   pause menu offer the way back. A new hint with a lesson: add its id to
   that lesson's `hints` (one lesson per hint; tests hold it). Passing a
   lesson's last part marks its `hints` seen.
+- Lesson titles stay ≤ 24 characters (the phone HUD shows the title
+  alone; a test holds it). The player's demo clock sleeps while paused
+  (waiters, `release()`), never ticking frames.
 - First-launch offer → `shouldOffer(meta, save, store, entry)` (ui/lessons.js,
   pure; `entry` `{ link, hintsSeen }`, `ctx.entryLink`); the title shows
   the card above its rows, either answer saves `offered` and sends

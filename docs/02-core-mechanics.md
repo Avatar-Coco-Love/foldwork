@@ -43,6 +43,11 @@ Tack tile: built in 2.2 (designed in D1: `08-roadmap.md` "2.x content (D1)"; it 
 - Each fold costs 1 **fold charge**. Charges are per floor (default 3, adjustable by floor and relics).
 - Unfold: the most recent fold can be undone for free, and enemies do not act. Only the latest fold can be undone this way, and only before the player takes another action (move, attack, wait, or a new fold).
 - A fold takes a turn: enemies act after it resolves.
+- **Materials** (2.9; `core/materials.js`): a floor or level is Paper (the
+  rules above), Foil (folded flaps can't be lifted back; free undo still
+  works) or Card (folds only along its dashed scored lines; a scored
+  diagonal needs no diagonal unlock). The Grand Mantis cuts new scored
+  lines into card (docs/03). (H4: added; materials were only in 08.)
 
 ## Turn order
 1. Player acts (move, bump attack, fold, or wait).

@@ -13,17 +13,16 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-The Tutorial is complete (3.3.0, PR 102): ten lessons, Show me links,
-the first-launch offer (docs/08-roadmap.md "Tutorial (D4)"; seams in
-CONVENTIONS "Tutorial (D4)"). Try one: `?screen=lesson&lesson=crane&part=2`
-(`&motion=on` for the still frames), or `?screen=lessons`.
-1. **H4 Health check after 3.x** (PR 103, 3.3.1): audit Long Fold and
-   the Tutorial (lesson player, Show me paths, offer) for bugs, dead
-   code, docs drift and test gaps; fix what turns up.
-2. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
-   layouts (A3b)" says how they were found), and card-only ones.
-3. Later, optional: Stage 4 fold verbs design round (docs/08-roadmap.md
-   "Stage 4 — Origami fold verbs").
+H4 is done (3.3.1, PR 103): Long Fold and the Tutorial audited; seams in
+CONVENTIONS "Rendering and UI" (`BOARD_EXTENT`, `shortLabel`) and
+"Tutorial (D4)". Optional work, Claude's pick of order:
+1. More foil-only layouts (OPEN-QUESTIONS "Foil-only layouts (A3b)" says
+   how they were found), and card-only ones.
+2. Stage 4 fold verbs design round (D5; docs/08-roadmap.md "Stage 4 —
+   Origami fold verbs").
+3. Watch the full suite's time (~2.5 min on 4 cores at H4, mostly the
+   foil and card template proofs): if it passes ~4 min, shard the
+   heaviest template proofs or cache their solves.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -90,23 +89,9 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] TU1 Tutorial engine, lesson player, lessons 1-3, title row (3.1.0) (PR 100)
   - [x] TU2 Lessons 4-6 (3.2.0) (PR 101)
   - [x] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0) (PR 102)
+- [x] **H4 Health check** after 3.x (3.3.1) (PR 103)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 100: TU1 Tutorial engine (3.1.0)
-- A Tutorial (title row after Puzzle of the Day; screen `lessons`):
-  lessons 1-3 (walking, your first fold, ride and lift) play on the floor
-  screen's lesson mode. Watch: the demo line runs through the real
-  dispatch with a ghost hand (drag, tap, press ring, trail) or key caps,
-  captions and generated how lines for both inputs; Pause, Step, Replay,
-  Your turn; reduced motion gives still frames stepped by Next. Try: any
-  line reaching the goal passes; Torn just retries.
-- `core/lessons.js` (LESSONS, LESSON_PLAN, LESSON_GOALS, goalMet,
-  lessonSetup, howText), `parseMap` `on`, `solve` `goal`, `dragFor` /
-  `keysFor` / `demoTiming`, `drawGhost`, `hud.setDock` / `pressButton`,
-  `ui/lessonStore.js`, `lesson.end` (docs/07, Privacy). The floor
-  screen's `outsideRun` covers test play, puzzles and lessons. Decisions:
-  OPEN-QUESTIONS "Tutorial engine (TU1)". Changelog 3.1.0.
 
 ### PR 101: TU2 More lessons (3.2.0)
 - Lessons 4-6 in `LESSONS`: keys (a: key and lock; b: plate and gate
@@ -138,3 +123,19 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   (`shouldOffer`, `ctx.entryLink`), `lesson.offer` (docs/07, Privacy).
   docs/01 and docs/04 lines. Decisions: OPEN-QUESTIONS "Lessons 7-10 and
   Show me (TU3)". Changelog 3.3.0.
+
+### PR 103: H4 Health check after 3.x (3.3.1)
+- Fixes: a lesson's HUD label fits phones (`shortLabel`: the title alone
+  on narrow portrait and short landscape; tall landscape wraps it); big
+  boards keep their frame and a tall top-row stack on screen
+  (`BOARD_EXTENT` in `computeLayout`); 568x320 captions fit unscrolled
+  (all 102 demo steps); the act/loop gate scrolls on short screens; a
+  paused demo stops ticking frames. CLAUDE.md version scheme `3.x`.
+- Audit: no dead code or unused imports; CONVENTIONS paths and symbols
+  all real; telemetry types documented; lesson store and Long Fold stats
+  safe with junk and older saves. Docs 02/03/04/05 caught up (materials,
+  Long Fold, the Tutorial row, `foldwork.lessons`). Layout audit gains
+  Long Fold and Tutorial screens. Playwright smoke (title, lesson, Short
+  Run, Long Fold, puzzles, editor) at 390x844 and 1440x900: no console
+  errors. Full suite 1276+ tests in ~2.5 min on 4 cores.
+  Decisions: OPEN-QUESTIONS "Health check (H4)". Changelog 3.3.1.

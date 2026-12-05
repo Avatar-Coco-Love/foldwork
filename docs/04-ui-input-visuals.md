@@ -65,7 +65,7 @@ Checked on every PR that touches UI, with `tools/layout-audit.js` (15 device siz
 - Controls: master volume, music volume, SFX volume, mute. Saved in settings.
 
 ## Screens
-1. Title (Continue Run, New Run (a Short Run), Long Fold (3.0.0, after the first Great Crane win), Daily Seed, Puzzle of the Day, Unlocks, Stats & History, What's New (after an update), Puzzles, Level editor, How to Play, Settings: `TITLE_ROWS` in `ui/screens.js`; icon corners: Back to Projects top-left, Share top-right)
+1. Title (Continue Run, New Run (a Short Run), Long Fold (3.0.0, after the first Great Crane win), Daily Seed, Puzzle of the Day, Tutorial (3.1.0), Unlocks, Stats & History, What's New (after an update), Puzzles, Level editor, How to Play, Settings: `TITLE_ROWS` in `ui/screens.js`; icon corners: Back to Projects top-left, Share top-right)
 2. Spirit select
 3. Floor (gameplay)
 4. Relic choice (3 cards; 4th rest option on floors 4 and 7)

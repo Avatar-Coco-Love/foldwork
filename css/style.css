@@ -139,6 +139,12 @@ body {
   justify-content: safe center;
   overflow-y: auto;
 }
+/* The act and loop gates too (H4: Act 2's Menu was cut at 568x280 with
+   large text). */
+.loop-gate {
+  justify-content: safe center;
+  overflow-y: auto;
+}
 /* A saved run under Continue, and the new-run confirmation. */
 .save-summary {
   margin: -4px 0 4px;

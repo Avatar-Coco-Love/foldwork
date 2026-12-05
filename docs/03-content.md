@@ -8,6 +8,11 @@ All content is data-driven (plain JS objects). Numbers are starting values for t
 - After each floor (not the boss): choose 1 of 3 relics. Floors 4 and 7 also offer a rest option (heal 2 HP) as a 4th choice.
 - A floor cleared without taking damage heals 1 HP (never over max).
 - Board sizes: F1–2: 5x5, F3–5: 6x6, F6–8: 7x7, Boss: 7x7 special arena.
+- That is a Short Run. Long Fold (3.0.0, open after the first Great Crane
+  win; `core/acts.js`) is three acts of 6 floors and a boss (21 in all): Paper, Foil
+  (the Great Crane again) and Card (the Grand Mantis), each drawing the
+  templates of its material (docs/02 "Materials"; spec docs/08-roadmap.md
+  "Acts (D3)").
 - Fold charges per floor: set by the floor template. Most have 2, f5-press and f5-sink have 3, the boss arenas 7 (H3, 2.8.1: was "starts at 3, 2–4", the pre-launch plan). Editor levels default to 3.
 
 ## Floor progression (introductions)
@@ -110,6 +115,9 @@ A card mantis that never folds: its blades cut new score lines into the card (B1
 ## Tiles and twists (2.x)
 - Ink (2.1) and Tack (2.2) tiles: rules in `docs/02-core-mechanics.md`,
   data in `core/tiles.js`. Floors that use them are in the table above.
+- Materials (2.9): Paper, Foil and Card (docs/02). Puzzle chapter 5 and
+  the Long Fold acts use them; templates carry `material` and `scores`
+  (`core/floors.js`, `core/materials.js`).
 - Endless twists (1.x, 8 of them) are data in `core/twists.js`; their
   design is in `docs/08-roadmap.md` (endless) and OPEN-QUESTIONS-RESOLVED.
 
