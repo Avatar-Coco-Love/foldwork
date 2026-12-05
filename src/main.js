@@ -18,8 +18,9 @@
 //   ?screen=summary&won=1     a won run's summary (Keep folding, endless)
 //   ?screen=loop&loop=3       an endless loop screen (?screen=floor&loop=3
 //                   plays that loop's ?floor=)
-//   ?mode=long      new runs are Long Fold runs (core/acts.js; until
-//                   3.0.0 adds the title row). Not a dev run: they save
+//   ?mode=long      every new non-daily run is a Long Fold run (core/acts.js;
+//                   since 3.0.0 also the title's Long Fold row). Not a dev
+//                   run: they save
 //   ?screen=act&act=2         the screen between acts 1 and 2, its relic
 //                   offer waiting (?screen=floor&act=2 plays that act's
 //                   ?floor=)
@@ -79,7 +80,9 @@ import { createSave } from './core/save.js';
 import { createSaveStore } from './ui/saveStore.js';
 import { createMetaStore } from './ui/metaStore.js';
 import { bankScraps, createMeta } from './core/meta.js';
-import { recordRun, recordEndless, metaSummary } from './core/stats.js';
+import {
+  recordRun, recordEndless, metaSummary, longFoldOpen,
+} from './core/stats.js';
 import { seeLayout } from './core/layouts.js';
 import { recordPuzzle, puzzleRecord, puzzleKey, starCount } from './core/puzzles.js';
 import { recordPotdDay, potdStreak } from './core/potdStreak.js';
@@ -93,7 +96,7 @@ import {
 } from './core/endless.js';
 import { twistsOf, TWIST_DEFS } from './core/twists.js';
 import {
-  atActGate, actDef, clearedBefore, ACT_LENGTH,
+  atActGate, actDef, actOf, bossesBeaten, clearedBefore, isLongRun, runMode, ACT_LENGTH,
 } from './core/acts.js';
 import { claimDaily, finishDaily } from './core/daily.js';
 import { createAudio } from './audio/sfx.js';
@@ -159,7 +162,8 @@ const devSpirit = isSpirit(params.spirit) ? params.spirit : null;
 // Dev params that change how runs start or play. Such runs are never
 // saved, so testing with them can't overwrite the player's run.
 const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks', 'act'];
-// Long Fold (core/acts.js) is reached only through ?mode=long until 3.0.0.
+// ?mode=long: every new run a Long Fold run (core/acts.js), with or
+// without the title row (3.0.0) being open.
 const longMode = params.mode === 'long';
 const devRun = DEV_RUN_PARAMS.some((k) => k in params);
 // core/unlocks.js options: dev ?unlocks=all owns everything.
@@ -310,15 +314,16 @@ const ctx = {
    * a retry of one), so everyone on that seed draws from the same pool.
    * `daily` (a date) starts that day's daily run instead (core/daily.js):
    * the scored run if the day hasn't been played, else practice.
-   * Under ?mode=long, any other run is a Long Fold run (core/acts.js).
+   * `long` (the title's Long Fold row, 3.0.0) starts a Long Fold run
+   * (core/acts.js) instead; under ?mode=long every non-daily run is one.
    */
   startRun({
-    floor = 1, spirit = devSpirit, seed = null, retry = false, openPool = false, daily = null,
+    floor = 1, spirit = devSpirit, seed = null, retry = false, openPool = false, daily = null, long = false,
   } = {}) {
     ctx.seed = daily || seed || newSeed();
     const pool = openPool ? RELIC_POOL_ALL : ctx.relicPool();
     ctx.run = createRun({
-      seed: ctx.seed, relics: devRelics, floor, spirit, pool, daily, long: longMode,
+      seed: ctx.seed, relics: devRelics, floor, spirit, pool, daily, long: long || longMode,
     });
     ctx.claimDaily();
     ctx.runId = newRunId();
@@ -330,7 +335,9 @@ const ctx = {
       challenge: !!seed && !retry && !daily,
       retry,
       lastFloor: ctx.run.lastFloor,
-    });
+      // dv 2 (3.0.0): 'short' or 'long' (Long Fold; lastFloor is then an act's).
+      mode: runMode(ctx.run),
+    }, { dv: 2 });
     ctx.saveRun();
   },
   /** Drop the challenge (taken, or Not now), and its link from the address bar. */
@@ -486,15 +493,18 @@ const ctx = {
       const earned = run.practice ? { lines: [], total: 0 } : runScraps(run);
       scraps = earned.total;
       let unlocks = [];
+      let opened = false;
       if (!devRun) {
         const before = ctx.meta;
         ctx.meta = recordRun(finishDaily(bankScraps(ctx.meta, scraps), run, outcome, scraps), run, outcome, scraps, Date.now());
         metaStore.write(ctx.meta);
         unlocks = newlyAffordable(before, ctx.meta);
+        // The first Crane win opens Long Fold (3.0.0): the summary says so.
+        opened = !longFoldOpen(before) && longFoldOpen(ctx.meta);
       }
       ctx.lastRun = run;
       ctx.lastScraps = {
-        earned, total: ctx.meta.scraps, banked: !devRun, affordable: unlocks, practice: !!run.practice,
+        earned, total: ctx.meta.scraps, banked: !devRun, affordable: unlocks, practice: !!run.practice, longFold: opened,
       };
     } else if (!devRun) {
       ctx.meta = recordRun(finishDaily(ctx.meta, run, outcome), run, outcome, 0, Date.now());
@@ -512,7 +522,11 @@ const ctx = {
       practice: !!run.practice,
       // dv 2 (1.1): endless runs carry how deep they went (core/endless.js).
       endless: run.endless ? { ...endlessReach(run), twists: twistsOf(run).slice() } : null,
-    }, { dv: 2 });
+      // dv 3 (3.0.0): the mode, and for Long Fold the act it ended in and
+      // the bosses beaten (floor and lastFloor count within the act).
+      mode: runMode(run),
+      act: isLongRun(run) ? { act: actOf(run), bosses: bossesBeaten(run) } : null,
+    }, { dv: 3 });
     ctx.telemetry.flush();
     ctx.telemetry.setRun(null);
   },

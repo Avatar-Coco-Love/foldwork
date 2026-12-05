@@ -34,7 +34,7 @@ You are a paper spirit descending through a living origami dungeon. The floor is
 | Tutorial | Guided floors 1–2, no separate mode |
 | Audio | Synthesized SFX + soft generative ambient loop |
 | Generation | Handcrafted templates + seeded variation, solver-validated |
-| Modes | Standard run + daily seed |
+| Modes | Short Run (standard) + daily seed; endless after a Crane win (1.1); Long Fold, three acts (3.0.0) |
 
 ## Doc index
 - `CLAUDE.md` — project rules

@@ -174,8 +174,14 @@ working. Read this at the start of every conversation (after
   (version 8). Floors count within the act (`ACT_LENGTH` 7, the boss
   last); `cleared` is the run total (`clearedBefore`). The act screen
   (`actScreen`, screens.js) comes after the between-acts offer. Code that
-  shows or counts floors for a whole run reads `runFloors(run)`. Behind
-  `?mode=long` until 3.0.0.
+  shows or counts floors for a whole run reads `runFloors(run)`.
+- Long Fold as a mode (3.0.0) → title row `long-fold` (shown while
+  `longFoldOpen(meta)`, core/stats.js), the spirit screen's `long`
+  param → `ctx.startRun({ long })` (`?mode=long` still forces it). A
+  Long Fold summary's New run / Retry pass `long` on. Stats `long: {
+  runs, won, best }` and RunRecord `act`. Telemetry reads
+  `runMode(run)` (core/acts.js) for `run.start` / `run.end` `mode`.
+  How to Play's mode lines are `HOWTO_MODES` (ui/screens.js).
 - Template materials (A2) → a `FLOOR_TEMPLATES` entry's `material` /
   `scores` (scores as the rows are drawn; `floorMaterial(template,
   variant)` maps them by the transform: `transformScores`,

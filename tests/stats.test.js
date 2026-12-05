@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
-  createStats, parseStats, recordRun, recordEndless, dailyStreaks, statsView, metaSummary, RECENT_RUNS,
+  createStats, parseStats, recordRun, recordEndless, dailyStreaks, statsView, metaSummary, RECENT_RUNS, longFoldOpen,
 } from '../src/core/stats.js';
 import { createMeta, parseMeta, bankScraps } from '../src/core/meta.js';
 import { createRun, BOSS_FLOOR } from '../src/core/run.js';
@@ -99,7 +99,7 @@ test('stats: the screen view, in words', () => {
   const empty = statsView(createMeta(), NOW);
   assert.equal(empty.empty, true);
   assert.equal(empty.note, null);
-  assert.deepEqual(empty.sections.map((s) => s.id), ['totals', 'best', 'endless', 'spirits', 'recent', 'daily']);
+  assert.deepEqual(empty.sections.map((s) => s.id), ['totals', 'best', 'long', 'endless', 'spirits', 'recent', 'daily']);
   for (const s of empty.sections.slice(1)) assert.ok(s.empty, `${s.id} says it is empty`);
 
   let meta = createMeta();
@@ -204,4 +204,40 @@ test('stats: the Stats screen shows the deepest endless point, overall and per s
   meta = createMeta();
   view = statsView(meta, NOW);
   assert.deepEqual(view.sections.find((x) => x.id === 'endless').rows, []);
+});
+
+test('stats: Long Fold opens with the first Crane win; best act reached (3.0.0)', () => {
+  const fresh = createMeta();
+  assert.equal(longFoldOpen(fresh), false);
+  // A lost Short Run opens nothing; a won one (it beat the Crane) does.
+  let meta = end(fresh, ended(), 'lost', 5);
+  assert.equal(longFoldOpen(meta), false);
+  assert.equal(statsView(meta, NOW).sections.find((s) => s.id === 'long').empty, 'Beat the Great Crane to open Long Fold.');
+  meta = end(meta, ended({ floor: BOSS_FLOOR, cleared: BOSS_FLOOR, status: 'won' }), 'won', 30);
+  assert.equal(longFoldOpen(meta), true);
+  // Players from before: a counted Crane win, or any won run, keeps it open.
+  assert.equal(longFoldOpen({ ...fresh, stats: { crane: 1 } }), true);
+  assert.equal(longFoldOpen({ ...fresh, stats: { won: 2 } }), true);
+  assert.equal(statsView(meta, NOW).sections.find((s) => s.id === 'long').empty, 'No Long Fold runs yet.');
+
+  // Long Fold runs: torn in act 2, then won.
+  const long = (act, status, floor = 3) => ({
+    ...createRun({ seed: 'L', spirit: 'fox', long: true }), act: { act }, floor, cleared: 9, status,
+  });
+  meta = end(meta, long(2, 'lost'), 'lost', 40);
+  let s = parseStats(meta.stats);
+  assert.deepEqual(s.long, { runs: 1, won: 0, best: 2 });
+  assert.equal(s.recent[0].act, 2);
+  let view = Object.fromEntries(statsView(meta, NOW).sections.map((x) => [x.id, x]));
+  assert.equal(view.long.rows.find((r) => r.label === 'Best act reached').value, 'Act 2 of 3: Foil');
+  assert.equal(view.recent.items[0].title, 'Oct 14 · Long Fold · △ Fox');
+  assert.equal(view.recent.items[0].text, 'Torn on act 2, floor 3 · 9 / 21 floors · 40 scraps');
+  meta = end(meta, long(3, 'won', 7), 'won', 90);
+  s = parseStats(meta.stats);
+  assert.deepEqual(s.long, { runs: 2, won: 1, best: 3 });
+  view = Object.fromEntries(statsView(meta, NOW).sections.map((x) => [x.id, x]));
+  assert.equal(view.long.rows.find((r) => r.label === 'Best act reached').value, 'All 3 acts (won)');
+  // Read back through JSON; broken fields read as zeros.
+  assert.deepEqual(parseMeta(JSON.parse(JSON.stringify(meta))).stats.long, s.long);
+  assert.deepEqual(parseStats({ long: { runs: -1, won: 'x', best: 9 } }).long, { runs: 0, won: 0, best: 3 });
 });

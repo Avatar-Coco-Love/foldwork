@@ -5,37 +5,36 @@ Autonomous mode (CLAUDE.md, since 2026-11-28): up to 3 PRs per
 conversation, each merged by Claude once tests and CI are green. At the end of each
 conversation, update this file in the same PR, and add a player-facing
 entry at the top of `src/core/changelog.js` (that entry is the version
-bump: `1.<m>.<p>` since 1.0.0, see its header; CLAUDE.md's
-`0.<phase>.<n>` was the pre-launch scheme).
+bump: `3.<m>.<p>` since 3.0.0, see its header; `1.<m>.<p>` and
+`2.<m>.<p>` before it, `0.<phase>.<n>` before launch).
 
 This file keeps only the last 3 log entries. When adding one, move the
 oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-2.x content is done; materials shipped as level data (2.9-2.10), D3
-(PR 90) planned acts, A1 (PR 91) built their engine, A2 (PR 92) template
-materials, A3 (PR 93) the Foil act, A4 (PR 94) the Card act, B0 (PR 95)
-designed act 3's boss and B1 (PR 96) built it: the Grand Mantis
-(docs/08-roadmap.md "Acts (D3)" and "Act 3 boss (B0)"); A3b (PR 97)
-added two foil-only layouts, `f4-perch` and `f5-hem`; D4 (PR 98)
-designed the tutorial (docs/08-roadmap.md "Tutorial (D4)"). Releases are
-`2.<m>.<p>` (header of `src/core/changelog.js`). Try acts:
-`?mode=long&screen=act&act=3` (`&screen=floor&act=3&floor=7` for the
-Mantis).
-1. **3.0.0 Long Fold**: the title row, unlock (first Crane win),
-   stats (best act reached), telemetry (`run.start` / `run.end` carry
-   the mode; dv bump; Privacy page), How to Play lines.
-2. **TU1 Tutorial engine** (3.1.0): `core/lessons.js` with lessons 1-3,
-   the floor screen's lesson mode and `ui/lessonPlayer.js` (watch, then
-   try), the ghost hand pass, `dragFor` / `keysFor`, the Tutorial screen
-   and title row, `lesson.end` (the roadmap's TU1 checklist).
-3. **TU2** (3.2.0): lessons 4-6 (keys, plates and gates; Mites; void
+Long Fold shipped as 3.0.0 (PR 99): the acts mode (docs/08-roadmap.md
+"Acts (D3)", "Act 3 boss (B0)") is on the title screen after the first
+Great Crane win. D4 (PR 98) designed the tutorial (docs/08-roadmap.md
+"Tutorial (D4)"). Releases are `3.<m>.<p>` (header of
+`src/core/changelog.js`). Try acts: `?mode=long&screen=act&act=3`
+(`&screen=floor&act=3&floor=7` for the Mantis), or the title row with a
+Crane win in the meta (`?unlocks=all` opens it for the session).
+1. **TU1 Tutorial engine** (3.1.0): the roadmap's TU1 build checklist
+   (docs/08-roadmap.md "Tutorial (D4)"): `core/lessons.js` with lessons
+   1-3 (`LESSON_GOALS`, `lessonSetup`, `goalMet`, `howText`; `parseMap`
+   `on`; `solve` `goal`), `dragFor` / `keysFor` and `demoTiming`, the
+   floor screen's lesson mode and `ui/lessonPlayer.js` (watch, then
+   try), the `drawGhost` pass, the Tutorial screen (`ui/lessons.js`,
+   `ui/lessonStore.js`) and title row `tutorial`, `lesson.end` (docs/07,
+   Privacy), `tests/lessons.test.js`, Playwright at phone and desktop
+   sizes, portrait and landscape, motion on and reduced, keys only.
+2. **TU2** (3.2.0): lessons 4-6 (keys, plates and gates; Mites; void
    drop).
-4. **TU3** (3.3.0): lessons 7-10 (ink and tacks; foil and card; the two
+3. **TU3** (3.3.0): lessons 7-10 (ink and tacks; foil and card; the two
    bosses), Show me on hint cards and How to Play, the first-launch
    offer and `lesson.offer`.
-5. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
+4. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
    layouts (A3b)" says how they were found), and card-only ones.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
@@ -89,7 +88,7 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] X1 Materials engine: Paper, Foil, Card; level code v3; editor (2.9.0) (PR 88)
   - [x] X2 Campaign chapter 5 "Card and Foil" (2.10.0) (PR 89)
   - [x] D3 Design round: acts (PR 90)
-- [ ] **Acts** (D3; docs/08-roadmap.md "Acts (D3)")
+- [x] **Acts** (D3; docs/08-roadmap.md "Acts (D3)"); 3.0.0 shipped in PR 99
   - [x] A1 Acts engine (behind `?mode=long`) (2.11.0) (PR 91)
   - [x] A2 Template materials (2.12.0) (PR 92)
   - [x] A3 Foil act (2.13.0) (PR 93)
@@ -97,7 +96,7 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] A4 Card act (2.14.0) (PR 94)
   - [x] B0 Design round: the act 3 boss (2.14.1) (PR 95)
   - [x] B1 The Grand Mantis (act 3's boss) (2.15.0) (PR 96)
-  - [ ] 3.0.0 Long Fold
+  - [x] 3.0.0 Long Fold: title row, unlock, stats, telemetry (PR 99)
 - [ ] **Tutorial** (D4; docs/08-roadmap.md "Tutorial (D4)")
   - [x] D4 Design round: the tutorial (2.16.1) (PR 98)
   - [ ] TU1 Tutorial engine, lesson player, lessons 1-3, title row (3.1.0)
@@ -105,22 +104,6 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [ ] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 96: B1 The Grand Mantis (2.15.0)
-- Act 3's boss: `CREATURE_DEFS.mantis` (`boss.cut`), `planMantis` and
-  helpers in core/boss.js (`mantisLine`, `mantisMark`, `threatens`,
-  `slashCells`, `boardCuts`); turn.js `mantisCut`, `cutterLanding` (a
-  fold along its cut: `tear` + `bossHit`, shared with `bossDrop`; else
-  slice or pin), parry, cuts heal on a fresh sheet. `liveScores(state)`
-  (rules.scores + its cuts) for foldCheck, the gesture and keys;
-  `searchScores` for the solver; `creatureKey` keeps its fields.
-- Arenas `f9-mantis` (hall) and `f9-thicket` (walls), card, stored BFS
-  lines; arena tests boss-generic (`quickBossWin` by bossIds and `hit`),
-  `mantis.test.js`. Act 3's plan has no paper floor; act screen names it.
-- Drawing (shape + `raised` pose, sawtooth mark with teeth, slit cuts,
-  smooth waves, slash stroke), preview cues and status, sounds `whet`
-  `slit` `parry` `smooth`, six hints, stats `mantis`. Twist table re-run
-  for the arenas. Decisions: OPEN-QUESTIONS "Grand Mantis (B1)".
 
 ### PR 97: A3b Foil-only layouts (2.16.0)
 - Two foil templates made for foil (no `layout`): `f4-perch` (make room:
@@ -146,3 +129,19 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   `goal`, `foldwork.lessons`, `lesson.end` / `lesson.offer`; TU1-TU3
   checklists. Decisions: OPEN-QUESTIONS "Tutorial (D4)". Changelog
   2.16.1.
+
+### PR 99: 3.0.0 Long Fold
+- Long Fold is a real mode: title row `long-fold` after New Run (shown
+  once `longFoldOpen(meta)`: a counted Crane win or any won run, so
+  older players have it; `?unlocks=all` too); New Run's note says
+  "Short Run" once it shows. The spirit screen takes `long` (its note
+  says what the mode is), `ctx.startRun({ long })`; a Long Fold
+  summary's New run / Retry stay Long Fold, no challenge link (a
+  challenge is a Short Run). The first Crane win's summary says "Now
+  open" (`lastScraps.longFold`). `?mode=long` still forces it.
+- Stats `long: { runs, won, best }` (best act reached) and a Long Fold
+  section; RunRecord `act`, recent runs "Torn on act 2, floor 3".
+  How to Play "Ways to play" (`HOWTO_MODES`). Telemetry: `runMode(run)`
+  (core/acts.js); `run.start` dv 2 `mode`, `run.end` dv 3 `mode` and
+  `act: { act, bosses }`; docs/07 and Privacy updated. Decisions:
+  OPEN-QUESTIONS "Long Fold (3.0.0)". Changelog 3.0.0.

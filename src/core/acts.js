@@ -12,8 +12,10 @@
 //
 // absent for a Short Run (older saves, daily runs, endless). An act is a
 // pure function of the run seed and its number (actPlan), so saves and
-// codes need nothing more than `act`. Behind the dev param ?mode=long
-// until 3.0.0 (OPEN-QUESTIONS "Acts engine (A1)").
+// codes need nothing more than `act`. A mode on the title screen since
+// 3.0.0, open after the first Great Crane win (core/stats.js
+// longFoldOpen; OPEN-QUESTIONS "Long Fold (3.0.0)"); ?mode=long still
+// makes every new run one (OPEN-QUESTIONS "Acts engine (A1)").
 //
 // Materials (A2): an act draws the templates made of its material
 // (core/floors.js `material`; their rules come with the floor). A tier
@@ -68,6 +70,14 @@ export function actDef(act) {
 /** Whether `run` is a Long Fold run. */
 export function isLongRun(run) {
   return !!(run && run.act && Number.isInteger(run.act.act));
+}
+
+/**
+ * The run's mode for telemetry (run.start / run.end `mode`, 3.0.0):
+ * 'long' for Long Fold, else 'short' (daily and endless runs included).
+ */
+export function runMode(run) {
+  return isLongRun(run) ? 'long' : 'short';
 }
 
 /** The act `run` is on (0 for a Short Run). */

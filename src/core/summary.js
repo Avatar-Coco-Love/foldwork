@@ -37,10 +37,11 @@ export function runSummary(run, scraps = null) {
   let title;
   let text;
   if (long) {
-    // Long Fold (core/acts.js): every act ends on the Crane until B1.
+    // Long Fold (core/acts.js): acts 1-2 end on the Crane, act 3 on the
+    // Grand Mantis (B1).
     title = won ? 'The Long Fold is done' : 'Torn';
     const say = LOSS_TEXT[run.cause] || ((floor) => `The run ended on floor ${floor}.`);
-    text = won ? 'You folded through all three acts. The run is won.'
+    text = won ? 'You folded through all three acts and cut the Grand Mantis down. The run is won.'
       : say(`${run.floor} of act ${run.act.act}`);
   } else if (won) {
     title = boss ? 'The Crane falls' : 'Run complete';
@@ -67,6 +68,8 @@ export function runSummary(run, scraps = null) {
       { id: 'relics', label: 'Relics', value: relics.length ? String(relics.length) : 'None', items: relics },
       ...(scraps ? [scrapsRow(scraps)] : []),
       ...(scraps && scraps.affordable && scraps.affordable.length ? [unlocksRow(scraps.affordable)] : []),
+      // The first Crane win opens Long Fold (3.0.0; main.js endRun sets it).
+      ...(scraps && scraps.longFold ? [{ id: 'opened', label: 'Now open', value: 'Long Fold, on the title screen: three acts, on paper, foil and card' }] : []),
       { id: 'seed', label: 'Seed', value: run.seed },
     ],
   };

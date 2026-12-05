@@ -143,8 +143,10 @@ export function parseDaily(data) {
 /** How a day's record reads: "Won", "Torn on floor 5", "Given up on floor 3". */
 export function dailyResultText(rec) {
   if (rec.outcome === 'won') return 'Won';
-  if (rec.outcome === 'lost') return `Torn on floor ${rec.floor}`;
-  if (rec.outcome === 'abandoned') return `Given up on floor ${rec.floor}`;
+  // A Long Fold record (core/stats.js) names its act: floors count within it.
+  const where = rec.act ? `act ${rec.act}, floor ${rec.floor}` : `floor ${rec.floor}`;
+  if (rec.outcome === 'lost') return `Torn on ${where}`;
+  if (rec.outcome === 'abandoned') return `Given up on ${where}`;
   if (rec.outcome === 'endless') return `Endless: loop ${rec.loop}, floor ${rec.floor}`;
   return 'Not finished';
 }

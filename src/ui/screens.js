@@ -10,7 +10,7 @@ import {
 } from '../core/endless.js';
 import { twistsOf, twistDef, TWIST_SCRAPS } from '../core/twists.js';
 import {
-  atActGate, beginAct, actDef, actPlan, ACT_COUNT, ACT_FLOORS, ACT_HEAL, ACT_LENGTH,
+  atActGate, beginAct, actDef, actPlan, isLongRun, ACT_COUNT, ACT_FLOORS, ACT_HEAL, ACT_LENGTH,
 } from '../core/acts.js';
 import { materialDef } from '../core/materials.js';
 import { CREATURE_DEFS } from '../core/creatures.js';
@@ -23,7 +23,7 @@ import { relicDef, RARITY_NAMES, GROUP_NAMES } from '../core/relics.js';
 import { affordable, unlockCost } from '../core/unlocks.js';
 import { runSummary } from '../core/summary.js';
 import { dailyTitle, dailyName, isPractice } from '../core/daily.js';
-import { parseStats } from '../core/stats.js';
+import { parseStats, actReachedText, longFoldOpen } from '../core/stats.js';
 import { SPIRIT_DEFS, spiritDef } from '../core/spirits.js';
 import { HINTS } from '../core/hints.js';
 import { saveSeenHints } from './hintStore.js';
@@ -32,7 +32,8 @@ import { puzzlesNote, potdNote, playPotd, todaysPuzzle } from './puzzles.js';
 /**
  * Title menu rows (OPEN-QUESTIONS "Menu redesign"): { id, label, show(c),
  * note(c), go(ctx, c) }, where c is { save, scraps, ready, daily,
- * confirmNewRun(start?) } (ready: shop items the player can buy now;
+ * long, confirmNewRun(start?) } (ready: shop items the player can buy now;
+ * long: Long Fold is open, core/stats.js longFoldOpen;
  * daily: core/daily.js dailyTitle; fresh: core/changelog.js entries the
  * player hasn't seen, newest first). The first row shown is the primary
  * button. Later phases add rows here (Stats & History).
@@ -45,8 +46,32 @@ export const TITLE_ROWS = [
     note: (c) => saveText(c.save),
     go: (ctx) => ctx.continueRun(),
   },
-  // With a saved run, New Run asks before it replaces it.
-  { id: 'new-run', label: 'New Run', go: (ctx, c) => (c.save ? c.confirmNewRun() : startNewRun(ctx)) },
+  // With a saved run, New Run asks before it replaces it. It is a Short
+  // Run; once Long Fold is open the note says so, to tell them apart.
+  {
+    id: 'new-run',
+    label: 'New Run',
+    note: (c) => (c.long ? 'Short Run: 9 floors and the Great Crane' : null),
+    go: (ctx, c) => (c.save ? c.confirmNewRun() : startNewRun(ctx)),
+  },
+  // Long Fold (3.0.0, core/acts.js): three acts, open after the first
+  // Great Crane win (OPEN-QUESTIONS "Long Fold (3.0.0)").
+  {
+    id: 'long-fold',
+    label: 'Long Fold',
+    show: (c) => c.long,
+    note: (c) => {
+      const { long } = c.stats;
+      if (long.won) return `Three acts: paper, foil, card · won ${long.won === 1 ? 'once' : `${long.won} times`}`;
+      if (long.runs) return `Three acts: paper, foil, card · best: ${actReachedText(long.best).toLowerCase()}`;
+      return 'Three acts: paper, foil, card. 21 floors, two bosses';
+    },
+    go: (ctx, c) => {
+      const start = () => startNewRun(ctx, { long: true });
+      if (c.save) c.confirmNewRun(start);
+      else start();
+    },
+  },
   // Today's daily seed (Phase 7d): continues it when the saved run is
   // today's scored daily; otherwise a new daily run (scored or practice),
   // asking first over a saved run.
@@ -112,6 +137,7 @@ export const titleScreen = {
       ready: affordable(ctx.meta, ctx.unlockOpts).length,
       daily: dailyTitle(ctx.meta, save, Date.now()),
       stats: parseStats(ctx.meta.stats),
+      long: ctx.unlockOpts.all || longFoldOpen(ctx.meta),
       fresh: newSince(ctx.seenVersion),
       confirmNewRun: (start = () => startNewRun(ctx)) => confirmNewRun(start),
     };
@@ -246,15 +272,29 @@ function shareGameButton(ctx) {
 }
 
 /**
+ * How to Play's "Ways to play" (3.0.0): the run modes and where they
+ * open, after the hint cards. { title, text } like HINTS.
+ */
+export const HOWTO_MODES = Object.freeze([
+  { title: 'Short Run', text: 'New Run: 9 floors that get harder, then the Great Crane. Pick a relic (or rest) after each floor. About 15 minutes.' },
+  { title: 'Daily Seed', text: 'Everyone gets the same floors and relic offers today, with every spirit and relic open. Your first daily run of the day is the one that counts.' },
+  { title: 'Keep folding', text: 'After you beat the Great Crane in a Short Run, the run can go on as endless loops of harder floors, each loop adding a twist.' },
+  { title: 'Long Fold', text: `Opens after your first Great Crane win. Three acts of ${ACT_FLOORS} floors and a boss: paper, then foil (folds can't be lifted back), then card (only the scored lines fold), ending at the Grand Mantis. Between acts: +${ACT_HEAL} HP and a relic. About 40 minutes, saved as you go.` },
+  { title: 'Puzzles', text: 'Hand-made boards with stars for fewer folds and turns, a Puzzle of the Day, and a Level editor to make and share your own.' },
+]);
+
+/**
  * How to Play (docs/04): every tutorial hint, re-viewable any time. A
  * screen from the title, a sheet over the board from the pause menu.
  */
 export function howToPanel(onBack) {
-  const items = Object.values(HINTS).map((h) => el('li', {}, el('strong', { text: h.title }), h.text));
+  const item = (h) => el('li', {}, el('strong', { text: h.title }), h.text);
   return el('div', { class: 'menu howto' },
     el('h2', { class: 'outcome-title', text: 'How to Play' }),
     el('p', { class: 'subtitle', text: 'Reach the stairs on each floor. Folds cost charges; moves are free.' }),
-    el('ul', { class: 'howto-list' }, items),
+    el('ul', { class: 'howto-list' }, Object.values(HINTS).map(item)),
+    el('h3', { class: 'settings-heading', text: 'Ways to play' }),
+    el('ul', { class: 'howto-list', 'aria-label': 'Ways to play' }, HOWTO_MODES.map(item)),
     el('div', { class: 'menu-buttons' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: onBack }, 'Back'),
     ),
@@ -580,8 +620,8 @@ export function challengePanel(ctx, seed, onBack) {
  * progress (or saved) and starts the new one on its first floor, so Back
  * from it keeps the old run.
  */
-function startNewRun(ctx) {
-  ctx.router.go('spirit');
+function startNewRun(ctx, params = {}) {
+  ctx.router.go('spirit', params);
 }
 
 /**
@@ -602,6 +642,8 @@ export const spiritScreen = {
     // brings its date, which is its seed.
     const daily = params.daily || null;
     const seed = params.challenge || params.retry || null;
+    // Long Fold (title row, or New run / Retry on its summary; 3.0.0).
+    const long = !!params.long && !daily && !params.challenge;
     // Challenge runs offer every relic, so everyone on the seed draws from
     // the same pool; a retry keeps the pool kind of the run it retries.
     const openPool = !!params.challenge
@@ -616,7 +658,7 @@ export const spiritScreen = {
       }
       ctx.abandonRun(); // the title screen already asked
       ctx.startRun({
-        spirit: id, seed, retry: !params.challenge && (!!params.retry || !!fromSummary), openPool, daily,
+        spirit: id, seed, retry: !params.challenge && (!!params.retry || !!fromSummary), openPool, daily, long,
       });
       if (seed) ctx.clearChallenge();
       ctx.telemetry.track('spirit.pick', { ...runTag(ctx.run), index, offered: spirits.map((d) => d.id) });
@@ -655,7 +697,8 @@ export const spiritScreen = {
       if (daily && practice) return `${dailyName(daily)}, practice: you've played today's scored run. Same floors and relic offers, no paper scraps.`;
       if (daily) return `${dailyName(daily)}: everyone gets these floors and relic offers today, with every spirit and relic open. Your first daily run of the day is the one that counts.`;
       if (params.challenge) return 'Challenge run: your friend\'s floors and relic offers.';
-      if (seed) return 'Same seed: the floors and relic offers of your last run.';
+      if (seed) return `Same seed: the floors and relic offers of your last run${long ? ' (Long Fold)' : ''}.`;
+      if (long) return `Long Fold: ${ACT_COUNT} acts of ${ACT_FLOORS} floors and a boss, on paper, then foil, then card. Between acts: +${ACT_HEAL} HP and a relic.`;
       return null;
     }
 
@@ -971,6 +1014,7 @@ export const summaryScreen = {
       return escapeTo(toMenu);
     }
     const summary = runSummary(run, ctx.lastScraps);
+    const long = isLongRun(run);
     let onEscape = toMenu;
 
     const show = (panel, escape) => {
@@ -997,10 +1041,12 @@ export const summaryScreen = {
         el('div', { class: 'menu-buttons' },
           // A won run may go on as endless (core/endless.js); not a daily.
           canKeepFolding(run) ? button('Keep folding', () => ctx.keepFolding(), true) : null,
-          button('New run', () => startNewRun(ctx), !canKeepFolding(run)),
-          button('Retry this seed', () => ctx.router.go('spirit', run.daily ? { daily: run.daily, from: 'summary' } : { retry: run.seed })),
-          // A daily is everyone's run already; only plain seeds make a challenge link.
-          isCodeSeed(run.seed) ? button('Challenge a friend', showChallenge) : null,
+          // A Long Fold run's New run and Retry stay Long Fold (3.0.0).
+          button('New run', () => startNewRun(ctx, long ? { long } : {}), !canKeepFolding(run)),
+          button('Retry this seed', () => ctx.router.go('spirit', run.daily ? { daily: run.daily, from: 'summary' } : { retry: run.seed, long })),
+          // A daily is everyone's run already; only plain seeds make a
+          // challenge link, and a challenge is a Short Run.
+          isCodeSeed(run.seed) && !long ? button('Challenge a friend', showChallenge) : null,
           summary.rows.some((r) => r.id === 'unlocks') ? button('Unlocks', () => ctx.router.go('unlocks', { from: 'summary' })) : null,
           button('Menu', toMenu)),
       );
