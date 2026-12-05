@@ -21,7 +21,8 @@
 //                         by tests/lessons.test.js: 'fold' (no goal line
 //                         without folds), 'lift' (none with rules.noLifts),
 //                         'wait' (the demo line without its waits gets
-//                         bitten)
+//                         bitten), 'tack' (the demo line misses the goal
+//                         with the part's tacks as plain floor)
 //     steps               the demo line, in order (below)
 //     try                 the prompt once it's the player's turn
 //   Step = { say?, code?, preview?, cancel?, refused?, lane? }
@@ -31,13 +32,13 @@
 //     preview   the fold `code` is dragged (or keyed) and held, its
 //               preview shown, not played
 //     cancel    the held fold is cancelled (dragged off the board, or Esc)
-//     refused   the reason act() is expected to refuse `code` with
+//     refused   the reason act() is expected to refuse `code` with (the
+//               ghost's drag springs back, ui/lessonPlayer.js, and the
+//               floor's own refusal note shows)
 //     lane      the row (a 'v' fold) or column (an 'h' fold) the ghost's
 //               drag runs along (ui/foldGesture.js dragFor); default the
 //               middle one
 //   A step with neither `code` nor `cancel` is a caption on its own.
-//
-// Lessons 7-10 (TU3) are listed in LESSON_PLAN until they're built.
 
 import { parseMap } from './maps.js';
 import { decodeAction } from './replay.js';
@@ -246,11 +247,179 @@ export const LESSONS = Object.freeze([
       try: 'Drop the Brute and reach the stairs.',
     }],
   },
+  {
+    id: 'ink',
+    title: 'Ink and tacks',
+    hints: ['ink', 'tack'],
+    parts: [{
+      rows: [
+        '. . E .',
+        'i i i i',
+        '. . . .',
+        '. @ . .',
+      ],
+      charges: 1,
+      goal: 'unhurt',
+      needs: ['fold'],
+      steps: [
+        { say: 'Stepping onto ink costs 1 HP, and this row is all ink.' },
+        { say: 'Step under the stairs.', code: 'u' },
+        { code: 'r' },
+        { say: 'Plain paper folded onto ink just turns to ink, but a tile like the stairs covers it.', code: 'fh1b', lane: 2 },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Reach the stairs without stepping on ink.',
+    }, {
+      rows: [
+        '# m E #',
+        'o o o o',
+        'o o o o',
+        '. . . .',
+        '. @ . .',
+      ],
+      // The Mite stands on a tack.
+      on: [
+        '_ h _ _',
+        '_ _ _ _',
+        '_ _ _ _',
+        '_ _ _ _',
+        '_ _ _ _',
+      ],
+      charges: 1,
+      goal: 'unhurt',
+      needs: ['fold', 'tack'],
+      steps: [
+        { say: 'The Mite stands on a tack (the round pin head under it).' },
+        { say: 'A tack holds its tile, and whatever stands on it, while the rest folds.' },
+        { say: 'Step up, right under the Mite.', code: 'u' },
+        { say: 'Fold the stairs down: the Mite on the tack stays behind.', code: 'fh2b', lane: 2 },
+        { say: 'Step onto the stairs.', code: 'r' },
+      ],
+      try: 'Reach the stairs without getting bitten.',
+    }],
+  },
+  {
+    id: 'materials',
+    title: 'Foil and card',
+    hints: ['foil', 'card'],
+    parts: [{
+      rows: [
+        '. . E .',
+        '. . . .',
+        'o o o o',
+        '. . . .',
+        '. . @ .',
+      ],
+      material: 'foil',
+      charges: 1,
+      goal: 'exit',
+      needs: ['fold'],
+      steps: [
+        { say: 'This board is foil. Foil keeps its creases: a folded flap can\'t be lifted back.' },
+        { say: 'Fold the near side up: oops, it lands on the stairs.', code: 'fh2a', lane: 1 },
+        { say: 'Folding it back off is a lift, and foil says no.', code: 'fh2b', refused: 'no-lift', lane: 1 },
+        { say: 'Undo still takes back your last fold, charge and all.', code: 'z' },
+        { say: 'Fold the far side down instead: the stairs land in front of you.', code: 'fh2b', lane: 2 },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Reach the stairs on foil.',
+    }, {
+      rows: [
+        '. . E .',
+        '. . . .',
+        'o o o o',
+        '. . . .',
+        '. . @ .',
+      ],
+      material: 'card',
+      scores: ['h3'],
+      charges: 1,
+      goal: 'exit',
+      needs: ['fold'],
+      steps: [
+        { say: 'This board is card. Card bends only along its scored lines, the dashed ones.' },
+        { say: 'The only score is on your side: fold your bank up over the gap, riding along.', code: 'fh3a', lane: 3 },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Reach the stairs on card.',
+    }],
+  },
+  {
+    id: 'crane',
+    title: 'The Great Crane',
+    hints: ['crane-telegraph', 'crane-swat', 'crane-lift', 'crane-sheet', 'crane-minions', 'crane-double'],
+    parts: [{
+      rows: [
+        'o o . o o',
+        'o . G . o',
+        '. . . . .',
+        '. . . . .',
+        '. . . . .',
+        '. . @ . .',
+      ],
+      charges: 0,
+      goal: 'dodge',
+      needs: [],
+      steps: [
+        { say: 'The Crane folds the floor too. It marks a crease (the dashed line and hatched tiles), then folds it next turn.' },
+        { say: 'Take a step and watch it mark one.', code: 'u' },
+        { say: 'Step off the hatched tiles before it folds.', code: 'u' },
+      ],
+      try: 'Let it fold without hitting you.',
+    }, {
+      rows: [
+        '. . G . .',
+        '. . . . .',
+        'o o o o o',
+        '. . . . .',
+        '. . @ . .',
+      ],
+      charges: 2,
+      goal: 'hit',
+      needs: ['fold'],
+      steps: [
+        { say: 'Only folds hurt it: drop a void on it.' },
+        { say: 'Fold it to your side of the board first.', code: 'fh1b', lane: 1 },
+        { say: 'Then fold the gap up onto it.', code: 'fh2a', lane: 1 },
+      ],
+      try: 'Hurt the Crane once.',
+    }],
+  },
+  {
+    id: 'mantis',
+    title: 'The Grand Mantis',
+    hints: ['mantis-telegraph', 'mantis-cut', 'mantis-slice', 'mantis-smooth', 'mantis-quick', 'mantis-sheet'],
+    after: 'run',
+    parts: [{
+      rows: [
+        '. . N . .',
+        '. . . . .',
+        '. . . . .',
+        '. . . . .',
+        '. . @ . .',
+      ],
+      // Card with no scores: nothing folds until the Mantis cuts.
+      material: 'card',
+      scores: [],
+      charges: 2,
+      goal: 'hit',
+      needs: ['fold'],
+      steps: [
+        { say: 'The Mantis never folds: its blades cut the card. This card has no scores yet, so nothing folds.' },
+        { say: 'Walk up to it.', code: 'u' },
+        { code: 'u' },
+        { say: 'It marks the line between you (the sawtooth line), and cuts it next turn.', code: 'u' },
+        { say: 'Step away from the line.', code: 'd' },
+        { say: 'Its cut is a scored line now: fold your side over the cut onto it.', code: 'fh1a', lane: 1 },
+      ],
+      try: 'Hurt the Mantis once.',
+    }],
+  },
 ]);
 
 /**
- * All ten lessons in order, built or not (the Tutorial screen lists the
- * rest as coming soon until TU2 and TU3 add them to LESSONS).
+ * All ten lessons in order (the Tutorial screen's list; a lesson planned
+ * but not in LESSONS shows as coming soon).
  */
 export const LESSON_PLAN = Object.freeze([
   { id: 'walk', title: 'Walking' },

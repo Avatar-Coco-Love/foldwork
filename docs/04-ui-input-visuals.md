@@ -81,3 +81,15 @@ Checked on every PR that touches UI, with `tools/layout-audit.js` (15 device siz
   1. Drag a crease to fold a floor tile over a void and walk across.
   2. Stack a creature, understand pinning, and use a pressure plate.
 - Hints appear once, can be dismissed, and are re-viewable via How to Play.
+- **Tutorial lessons** (3.1.0-3.3.0, docs/08-roadmap.md "Tutorial (D4)"):
+  a Tutorial row on the title opens ten short lessons, each one idea on a
+  small board. **Watch:** the demo plays through the real rules with a
+  ghost hand (or key caps) and captions, plus a how-to line for the
+  player's input and the other one; Pause, Step, Replay, Your turn;
+  reduced motion gives still frames stepped by Next. **Try:** any line
+  that reaches the part's goal passes. A tip whose idea a lesson shows
+  has a **Show me** button (on the hint card and in How to Play) that
+  opens it; the lesson's panels then offer the way back (Back to the run,
+  the puzzle, test play or How to Play). Passing a lesson marks its tips
+  seen. A new player's title screen offers the tutorial once ("New to
+  Foldwork?": Start the tutorial / Not now).

@@ -9,6 +9,7 @@ import {
 } from '../src/core/lessons.js';
 import { createFloorState, act, foldCheck, playerOf } from '../src/core/turn.js';
 import { findCreature } from '../src/core/board.js';
+import { bossIds } from '../src/core/boss.js';
 import { parseMap } from '../src/core/maps.js';
 import { TILE } from '../src/core/tiles.js';
 import { solve } from '../src/core/solver.js';
@@ -18,7 +19,8 @@ import {
   dragFor, keysFor, demoTiming, creaseFromDrag, defaultCrease, stepCrease, sameCrease,
 } from '../src/ui/foldGesture.js';
 import { loadLessons, saveLessons, markLessonDone, LESSONS_KEY } from '../src/ui/lessonStore.js';
-import { tutorialNote } from '../src/ui/lessons.js';
+import { tutorialNote, shouldOffer, lessonBack, playLesson } from '../src/ui/lessons.js';
+import { createMeta } from '../src/core/meta.js';
 import { TITLE_ROWS } from '../src/ui/screens.js';
 
 const parts = () => LESSONS.flatMap((l) => l.parts.map((part, i) => ({ lesson: l, part, name: `${l.id} part ${i + 1}` })));
@@ -55,12 +57,12 @@ function playDemo(part, onStep = () => {}) {
   return { start, state, met };
 }
 
-test('lessons: TU1-TU2 build lessons 1-6 in plan order, ids unique, hints real', () => {
-  assert.deepEqual(LESSONS.map((l) => l.id), ['walk', 'fold', 'lift', 'keys', 'mites', 'drop']);
+test('lessons: all ten are built, in plan order, ids unique, hints real', () => {
+  assert.deepEqual(LESSONS.map((l) => l.id), ['walk', 'fold', 'lift', 'keys', 'mites', 'drop', 'ink', 'materials', 'crane', 'mantis']);
   assert.equal(LESSON_PLAN.length, 10);
   assert.equal(new Set(LESSON_PLAN.map((l) => l.id)).size, 10);
   LESSONS.forEach((l, i) => {
-    assert.equal(LESSON_PLAN[i].id, l.id, 'built lessons are the plan\'s first ones');
+    assert.equal(LESSON_PLAN[i].id, l.id, 'built lessons are the plan\'s');
     assert.equal(LESSON_PLAN[i].title, l.title);
     assert.equal(lessonById(l.id), l);
     assert.equal(lessonNumber(l.id), i + 1);
@@ -68,17 +70,27 @@ test('lessons: TU1-TU2 build lessons 1-6 in plan order, ids unique, hints real',
   });
   assert.equal(nextLesson('walk').id, 'fold');
   assert.equal(nextLesson('lift').id, 'keys');
-  assert.equal(nextLesson('drop'), null, 'lesson 7 comes in TU3');
-  assert.equal(lessonFor('undo').id, 'fold');
+  assert.equal(nextLesson('drop').id, 'ink');
+  assert.equal(nextLesson('mantis'), null);
+  // D4's mapping (docs/08-roadmap.md "How it fits with what's there").
+  for (const id of ['fold-drag', 'fold-bridge', 'undo']) assert.equal(lessonFor(id).id, 'fold', id);
   assert.equal(lessonFor('lift-flap').id, 'lift');
-  // D4's mapping for lessons 4-6.
   for (const id of ['key-lock', 'plate-gate', 'thick-stack']) assert.equal(lessonFor(id).id, 'keys', id);
   for (const id of ['mite-bump', 'pin', 'pinned-self', 'fold-enemies']) assert.equal(lessonFor(id).id, 'mites', id);
   assert.equal(lessonFor('brute-heavy').id, 'drop');
-  assert.equal(lessonFor('key-fold'), null);
-  // The done panel suggests the Puzzles after lessons 3 and 6.
+  for (const id of ['ink', 'tack']) assert.equal(lessonFor(id).id, 'ink', id);
+  for (const id of ['foil', 'card']) assert.equal(lessonFor(id).id, 'materials', id);
+  for (const id of Object.keys(HINTS)) {
+    if (id.startsWith('crane-')) assert.equal(lessonFor(id)?.id, 'crane', id);
+    if (id.startsWith('mantis-')) assert.equal(lessonFor(id)?.id, 'mantis', id);
+  }
+  // Hints with no lesson get no Show me link.
+  for (const id of ['strand', 'key-fold', 'wasp-sting', 'creaseling-slide', 'lockjaw-guard', 'bloom-spawn', 'moth-fly']) {
+    assert.equal(lessonFor(id), null, id);
+  }
+  // The done panel suggests the Puzzles after lessons 3 and 6, a run after the last.
   assert.deepEqual(LESSONS.filter((l) => l.after === 'puzzles').map((l) => l.id), ['lift', 'drop']);
-  assert.equal(lessonFor('strand'), null);
+  assert.deepEqual(LESSONS.filter((l) => l.after === 'run').map((l) => l.id), ['mantis']);
   // Each hint belongs to one lesson only.
   const all = LESSONS.flatMap((l) => l.hints);
   assert.equal(new Set(all).size, all.length);
@@ -89,7 +101,10 @@ test('lessons: each part is a board with a player and an exit, a known goal and 
     const s = startOf(part);
     assert.ok(playerOf(s), `${name}: player`);
     const exit = s.board.cells.some((c) => c.layers.some((l) => l.tile === TILE.EXIT));
-    assert.ok(exit || s.board.cells.some((c) => c.layers.some((l) => l.creature && l.creature.kind === 'crane')), `${name}: exit or boss`);
+    const boss = bossIds(s.board).length > 0;
+    assert.ok(exit || boss, `${name}: exit or boss`);
+    // A boss part's goal is about the boss; an exit part's about the stairs.
+    assert.equal(boss, part.goal === 'dodge' || part.goal === 'hit', `${name}: goal fits the board`);
     assert.ok(LESSON_GOALS[part.goal], `${name}: goal ${part.goal}`);
     assert.equal(s.charges, part.charges);
     assert.ok(typeof part.try === 'string' && part.try.length > 5, `${name}: try`);
@@ -142,8 +157,8 @@ test('lessons: the solver finds a goal line from every start, within the proof c
   }
 });
 
-test('lessons: each part\'s needs hold (fold: no line without folds; lift: none on foil rules; wait: bitten without it)', () => {
-  const needs = { fold: 0, lift: 0, wait: 0 };
+test('lessons: each part\'s needs hold (fold: no line without folds; lift: none on foil rules; wait: bitten without it; tack: the demo misses without it)', () => {
+  const needs = { fold: 0, lift: 0, wait: 0, tack: 0 };
   for (const { part, name } of parts()) {
     const start = startOf(part);
     const goal = LESSON_GOALS[part.goal];
@@ -169,14 +184,65 @@ test('lessons: each part\'s needs hold (fold: no line without folds; lift: none 
         }
         assert.ok(bitten, `${name}: without its wait the line gets bitten`);
         assert.equal(goalMet(part, s, [], start), false, `${name}: and misses the goal`);
+      } else if (need === 'tack') {
+        // The same board with its tacks as plain floor: the demo line misses.
+        const plain = { ...start, board: structuredClone(start.board) };
+        let tacks = 0;
+        for (const c of plain.board.cells) {
+          for (const l of c.layers) {
+            if (l.tile === TILE.TACK) {
+              l.tile = TILE.FLOOR;
+              tacks += 1;
+            }
+          }
+        }
+        assert.ok(tacks > 0, `${name}: has a tack`);
+        let s = plain;
+        let met = false;
+        for (const st of part.steps) {
+          if (!st.code || st.preview) continue;
+          const res = act(s, stepAction(st));
+          if (!res.ok) break;
+          s = res.state;
+          if (goalMet(part, s, res.events, plain)) met = true;
+        }
+        assert.equal(met, false, `${name}: without the tack the demo misses`);
       } else assert.fail(`${name}: unknown need ${need}`);
       needs[need] += 1;
     }
   }
-  // D4: parts 2, 3, 4b, 5b and 6 need a fold, 3 a lift, 5a a wait; walking needs none.
+  // D4: parts 2, 3, 4b, 5b, 6, 7, 8, 9b and 10 need a fold, 3 a lift, 5a a
+  // wait, 7b a tack; walking and the Crane's dodge need none.
   assert.deepEqual(lessonById('walk').parts[0].needs, []);
-  assert.deepEqual(needs, { fold: 5, lift: 1, wait: 1 });
+  assert.deepEqual(needs, { fold: 11, lift: 1, wait: 1, tack: 1 });
   assert.deepEqual(lessonById('mites').parts[0].needs, ['wait']);
+  assert.deepEqual(lessonById('ink').parts[1].needs, ['fold', 'tack']);
+  assert.deepEqual(lessonById('crane').parts[0].needs, []);
+});
+
+test('lessons: the Crane\'s dodge is only fair if waiting in place gets swatted; foil refuses the demo\'s lift', () => {
+  const dodge = lessonById('crane').parts[0];
+  const start = startOf(dodge);
+  let s = start;
+  let swatted = false;
+  for (let i = 0; i < 2; i++) {
+    const res = act(s, { type: 'wait' });
+    assert.ok(res.ok);
+    s = res.state;
+    if (res.events.some((e) => e.type === 'damage' && e.id === 'player')) swatted = true;
+    assert.equal(goalMet(dodge, s, res.events, start), false, 'waiting is no dodge');
+  }
+  assert.ok(swatted, 'w w gets swatted');
+  // 8a's lift is refused on foil, and only there: the same line on paper takes it.
+  const foil = lessonById('materials').parts[0];
+  const refused = foil.steps.filter((st) => st.refused);
+  assert.deepEqual(refused.map((st) => st.refused), ['no-lift']);
+  const paper = createFloorState({ ...lessonSetup(foil), rules: undefined, charges: 2 });
+  const first = act(paper, stepAction(foil.steps.find((st) => st.code)));
+  assert.ok(act(first.state, stepAction(refused[0])).ok, 'paper lifts it back');
+  // 8b's card has one score; 10's none until the Mantis cuts.
+  assert.deepEqual(startOf(lessonById('materials').parts[1]).rules.scores, ['h3']);
+  assert.deepEqual(startOf(lessonById('mantis').parts[0]).rules.scores, []);
 });
 
 test('lessons: dragFor and keysFor round-trip every demo fold', () => {
@@ -360,4 +426,52 @@ test('title row tutorial: after Puzzle of the Day, before Unlocks; opens the les
   const went = [];
   row.go({ router: { go: (name, params) => went.push([name, params]) } });
   assert.deepEqual(went, [['lessons', undefined]]);
+});
+
+test('shouldOffer: only a new player, once; never over a link, a save or any play', () => {
+  const meta = createMeta();
+  const fresh = { done: new Set(), offered: false };
+  assert.equal(shouldOffer(meta, null, fresh, { link: false, hintsSeen: 0 }), true);
+  assert.equal(shouldOffer(meta, null, fresh), true, 'entry is optional');
+  assert.equal(shouldOffer(meta, null, { ...fresh, offered: true }), false, 'answered once');
+  assert.equal(shouldOffer(meta, null, { done: new Set(['walk']), offered: false }), false, 'a lesson passed');
+  assert.equal(shouldOffer(meta, { run: {} }, fresh), false, 'a saved run');
+  assert.equal(shouldOffer(meta, null, fresh, { link: true }), false, 'a challenge or level link');
+  assert.equal(shouldOffer(meta, null, fresh, { hintsSeen: 2 }), false, 'hints seen: played before');
+  assert.equal(shouldOffer({ ...meta, runs: 1 }, null, fresh), false, 'a run ended');
+  assert.equal(shouldOffer({ ...meta, earned: 5 }, null, fresh), false, 'scraps earned');
+  assert.equal(shouldOffer({ ...meta, stats: { ...meta.stats, runs: 2 } }, null, fresh), false, 'stats');
+  assert.equal(shouldOffer({ ...meta, puzzles: { 'c1-1': { stars: 3 } } }, null, fresh), false, 'a puzzle won');
+  assert.equal(shouldOffer(meta, null, null), false);
+  assert.equal(shouldOffer(null, null, fresh), true, 'no meta yet');
+});
+
+test('lessonBack: Show me\'s return paths (run, puzzle / level / test play, How to Play)', () => {
+  const went = [];
+  const ctx = (saved) => ({ continueRun: () => saved, router: { go: (name, params) => went.push([name, params]) } });
+  assert.equal(lessonBack(null), null);
+  assert.equal(lessonBack({ to: 'nowhere' }), null);
+  const run = lessonBack({ to: 'run' });
+  assert.equal(run.label, 'Back to the run');
+  run.go(ctx(true));
+  assert.deepEqual(went, [], 'Continue Run took it');
+  run.go(ctx(false));
+  assert.deepEqual(went.pop(), ['title', undefined], 'no save left: the title');
+  const params = { level: { code: 'x' }, puzzle: 'c1-2' };
+  const puzzle = lessonBack({ to: 'floor', params, kind: 'puzzle' });
+  assert.equal(puzzle.label, 'Back to the puzzle');
+  puzzle.go(ctx(false));
+  assert.deepEqual(went.pop(), ['floor', params]);
+  assert.equal(lessonBack({ to: 'floor', params, kind: 'test' }).label, 'Back to test play');
+  assert.equal(lessonBack({ to: 'floor', params, kind: 'level' }).label, 'Back to the level');
+  assert.equal(lessonBack({ to: 'floor' }), null, 'no params, no way back');
+  const howto = lessonBack({ to: 'howto' });
+  assert.equal(howto.label, 'Back to How to Play');
+  howto.go(ctx(false));
+  assert.deepEqual(went.pop(), ['howto', undefined]);
+  // playLesson carries the way back in the route params.
+  playLesson(ctx(false), 'ink', 'hint', { to: 'run' });
+  assert.deepEqual(went.pop(), ['floor', { lesson: 'ink', part: 1, from: 'hint', back: { to: 'run' } }]);
+  playLesson(ctx(false), 'walk');
+  assert.deepEqual(went.pop(), ['floor', { lesson: 'walk', part: 1, from: 'title' }]);
 });

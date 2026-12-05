@@ -4,6 +4,58 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Lessons 7-10 and Show me (TU3) (PR 102, 2026-12-05, Claude's choice
+  (creative lead)): settled while building D4's last lessons, Show me and
+  the first-launch offer (spec: docs/08-roadmap.md "Tutorial (D4)").
+  - **Boards and lines are D4's**, unchanged, each replayed again. Ghost
+    lanes: 7a and 7b drag the stairs' column (2); 8a's wrong fold and its
+    refused lift run in column 1, its real fold in column 2; 8b in column
+    3; 9b and 10 in column 1, beside the boss rather than over it.
+  - **Captions:** D4's, adjusted where the game says otherwise. Ink: plain
+    paper folded onto ink soaks it up *and stays ink* (hints.js), so 7a
+    says "Plain paper folded onto ink just turns to ink, but a tile like
+    the stairs covers it." 7b opens with where the tack is ("the round
+    pin head under it"): the Mite hides most of the pin. 8a and 8b open
+    with the board's material ("This board is foil." / "card."), since
+    a foil board looks like paper. 9b's "Fold it to your side, then fold
+    the gap onto it" is two steps' captions; 10 says the card has no
+    scores yet, so nothing folds until the cut. Each part keeps a caption
+    for its last move.
+  - **A refused step** (8a's lift) is dispatched like any other: the
+    floor's own refusal note and preview warning show; the ghost's hand
+    then slides back to where the drag began (the paper "springs back").
+    Reduced motion: the still frame shows the drag; Next clears it.
+  - **Needs:** 7a, 7b, 8a, 8b, 9b and 10 need a fold; 7b the `tack` need
+    (the demo misses with tacks as plain floor: the Mite lands on and
+    pins you). 9a's wait-in-place line (`w w`) is swatted (test). 8a's
+    lift is refused on foil and taken on paper (test).
+  - **Show me** is on every hint card and How to Play row whose hint a
+    lesson lists (D4's mapping; every `crane-*` and `mantis-*` hint
+    goes to its boss lesson). The way back rides in the lesson's route
+    params (`back`), through Next part and Next lesson: a saved run floor
+    leaves as Save & Quit does and comes back through Continue Run
+    ("Back to the run"); a puzzle, shared level or test play starts again
+    from the same route params ("Back to the puzzle" / "the level" /
+    "test play"); How to Play from the title comes back to it. With a
+    way back, the last part's panel makes it the primary button and
+    drops the Puzzles / New Run suggestion; the pause menu offers it too.
+    An unsaved run floor (dev overrides) would end its run on leaving,
+    so it shows no Show me. A hint card closed by Show me is reported as
+    `hint.dismiss` `by: 'lesson'`. In portrait a hint card's two buttons
+    stack, so the words keep their width.
+  - **Hints seen on passing:** the lesson's last part marks every hint
+    it lists seen, so the run a Show me came from doesn't show that card
+    again.
+  - **First-launch offer:** `shouldOffer(meta, save, store, entry)`
+    says yes only with no sign of play: no saved run, no run ended
+    (`meta.runs`, `stats.runs`), no scraps earned, no puzzle won, no
+    tutorial hint seen, no lesson passed, not answered before, and not a
+    visit that came from a challenge or level link (`ctx.entryLink`, for
+    the whole session). Ignoring the card (starting a run instead)
+    doesn't answer it, but the run's save then keeps it away. Start
+    opens lesson 1 (`from: 'offer'`); Not now removes it and the first
+    title row becomes primary again. `lesson.offer` `{ taken }`.
+  - **How to Play's subtitle** points to the Tutorial and Show me.
 - Lessons 4-6 (TU2) (PR 101, 2026-12-05, Claude's choice (creative
   lead)): settled while building D4's lessons 4-6 (spec:
   docs/08-roadmap.md "Tutorial (D4)").
