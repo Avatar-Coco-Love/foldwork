@@ -4,6 +4,39 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Long Fold (3.0.0) (PR 99, 2026-12-05, Claude's choice (creative
+  lead)): settled while making the acts mode a real mode (spec:
+  docs/08-roadmap.md "Acts (D3)").
+  - **Unlock:** open once the stats show a Crane win (`crane`, counted
+    since PR 48) or any won run (`won`, since 7e: every won run beat
+    the Crane), so players who beat it before 3.0.0 have it at once;
+    Long Fold runs keep it open. Wins from before 7e (only `meta.runs`
+    counts them) can't be told from losses, so those players need one
+    more win. A run that first opens it says "Now open" on its summary.
+  - **Hidden until open:** the row isn't shown locked; How to Play and
+    the Stats screen say how to open it, so a new player's title screen
+    stays short.
+  - **Row placement and names:** Long Fold sits right after New Run,
+    which keeps its label and id; once Long Fold shows, New Run's note
+    reads "Short Run: 9 floors and the Great Crane".
+  - **Daily and challenges stay Short Runs:** a challenge link or a
+    daily is never Long Fold, so a Long Fold summary has no Challenge
+    a friend button; its New run and Retry this seed stay Long Fold.
+    `?mode=long` is kept as a dev shortcut that forces it.
+  - **Stats:** `long: { runs, won, best }`, best the furthest act
+    reached (a win counts in `won` and shows as "All 3 acts (won)");
+    RunRecords of Long Fold runs carry `act`, so recent runs read "Torn
+    on act 2, floor 3". Best run, spirits and totals count Long Fold
+    runs as before (out of 21 floors).
+  - **Telemetry:** `run.start` dv 2 adds `mode` (`short` | `long`);
+    `run.end` dv 3 adds `mode` and `act` (`{ act, bosses }` or null).
+    Other events keep their shapes: `floor.start` already carries `act`,
+    and the run id ties the rest to its `run.start`.
+  - **How to Play:** a "Ways to play" list after the hint cards (Short
+    Run, Daily Seed, Keep folding, Long Fold, Puzzles).
+  - **Version scheme:** a major bump is a roadmap stage's headline
+    release only (2.0.0, 3.0.0); `3.<m>.<p>` after it, as 1.x and 2.x.
+
 - Tutorial (D4, PR 98, 2026-12-05, Claude's choice (creative lead)): the
   user asked for a tutorial mode that shows how to do things, with the
   visuals and words to match; the direction (title button, first-launch

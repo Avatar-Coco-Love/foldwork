@@ -13,6 +13,10 @@
 //                 Fold run's act 1-2 bosses)
 //     mantis,     Grand Mantis wins (B1: a Long Fold run's act 3 boss;
 //                 older stats read 0)
+//     long,       { runs, won, best }: Long Fold runs ended (core/acts.js;
+//                 3.0.0), won, and the furthest act reached (0 for none;
+//                 ACT_COUNT is act 3; a win is counted in won). Older
+//                 stats read zeros
 //     endless,    { runs, deepest }: endless runs ended (a loss or End
 //                 here; 1.1) and the deepest one's EndlessRecord, or null
 //     best,       null, or the run that cleared the most floors (the first
@@ -35,6 +39,8 @@
 //     scraps,     paper scraps it banked
 //     daily,      the daily's date, or null
 //     practice,   a practice daily
+//     act,        a Long Fold run's act when it ended (3.0.0; absent for
+//                 a Short Run: then floor is within that act)
 //   }
 //
 // User's choices (7e): totals, best run, per spirit and recent runs; the
@@ -44,7 +50,9 @@
 
 import { potdStreak } from './potdStreak.js';
 import { BOSS_FLOOR } from './run.js';
-import { isLongRun, bossesBeaten, runFloors } from './acts.js';
+import {
+  isLongRun, bossesBeaten, runFloors, actOf, actDef, ACT_COUNT,
+} from './acts.js';
 import { spiritDef, SPIRIT_DEFS } from './spirits.js';
 import { dailyDate, dailyLabel, dailyResultText, dayNumber } from './daily.js';
 import { layoutsFound } from './layouts.js';
@@ -68,7 +76,7 @@ const NO_SPIRIT = 'none';
 /** A new player's stats. */
 export function createStats() {
   return {
-    runs: 0, won: 0, lost: 0, abandoned: 0, cleared: 0, foldKills: 0, crane: 0, mantis: 0, endless: { runs: 0, deepest: null },
+    runs: 0, won: 0, lost: 0, abandoned: 0, cleared: 0, foldKills: 0, crane: 0, mantis: 0, long: { runs: 0, won: 0, best: 0 }, endless: { runs: 0, deepest: null },
     best: null, spirits: {}, recent: [],
   };
 }
@@ -89,7 +97,14 @@ function parseRecord(r) {
     scraps: count(r.scraps),
     daily: typeof r.daily === 'string' ? r.daily : null,
     practice: !!r.practice,
+    ...(count(r.act) ? { act: Math.min(ACT_COUNT, r.act) } : {}),
   };
+}
+
+/** meta.stats.long read back (Long Fold, 3.0.0): zeros when missing. */
+function parseLong(l) {
+  if (!l || typeof l !== 'object') return { runs: 0, won: 0, best: 0 };
+  return { runs: count(l.runs), won: count(l.won), best: Math.min(ACT_COUNT, count(l.best)) };
 }
 
 /** A { loop, floor } endless point read back, or null. */
@@ -133,6 +148,7 @@ export function parseStats(data) {
     foldKills: count(data.foldKills),
     crane: count(data.crane),
     mantis: count(data.mantis),
+    long: parseLong(data.long),
     endless: parseEndless(data.endless),
     best: parseRecord(data.best),
     spirits,
@@ -152,7 +168,25 @@ export function runRecord(run, outcome, scraps = 0, at = 0) {
     scraps: count(scraps),
     daily: run.daily || null,
     practice: !!run.practice,
+    ...(isLongRun(run) ? { act: actOf(run) } : {}),
   };
+}
+
+/**
+ * Whether Long Fold is open on the title screen (3.0.0): after the first
+ * Great Crane win. Stats count Crane wins since PR 48 and won runs since
+ * 7e (every won run beat the Crane), so players from before either keep
+ * it open too (OPEN-QUESTIONS "Long Fold (3.0.0)").
+ */
+export function longFoldOpen(meta) {
+  const s = parseStats(meta && meta.stats);
+  return s.crane > 0 || s.won > 0 || s.long.runs > 0;
+}
+
+/** "Act 2 of 3: Foil" (Long Fold's best act; stats, title). */
+export function actReachedText(act) {
+  const def = actDef(act);
+  return def ? `Act ${act} of ${ACT_COUNT}: ${def.name}` : 'None yet';
 }
 
 /**
@@ -178,6 +212,9 @@ export function recordRun(meta, run, outcome, scraps = 0, at = 0) {
     // the Grand Mantis (B1).
     crane: s.crane + (isLongRun(run) ? Math.min(bossesBeaten(run), MANTIS_ACT - 1) : won && run.lastFloor === BOSS_FLOOR ? 1 : 0),
     mantis: s.mantis + (isLongRun(run) && bossesBeaten(run) >= MANTIS_ACT ? 1 : 0),
+    long: isLongRun(run)
+      ? { runs: s.long.runs + 1, won: s.long.won + (won ? 1 : 0), best: Math.max(s.long.best, actOf(run)) }
+      : s.long,
     best: !s.best || rec.cleared > s.best.cleared ? rec : s.best,
     spirits: {
       ...s.spirits,
@@ -306,6 +343,20 @@ export function statsView(meta, now = Date.now()) {
     empty: 'No runs yet.',
   });
 
+  // Long Fold (3.0.0): the furthest act reached.
+  sections.push({
+    id: 'long',
+    title: 'Long Fold',
+    rows: s.long.runs
+      ? [
+        { label: 'Runs', value: String(s.long.runs) },
+        { label: 'Won', value: String(s.long.won) },
+        { label: 'Best act reached', value: s.long.won ? `All ${ACT_COUNT} acts (won)` : actReachedText(s.long.best) },
+      ]
+      : [],
+    empty: longFoldOpen(meta) ? 'No Long Fold runs yet.' : 'Beat the Great Crane to open Long Fold.',
+  });
+
   const deep = s.endless.deepest;
   sections.push({
     id: 'endless',
@@ -341,7 +392,7 @@ export function statsView(meta, now = Date.now()) {
     id: 'recent',
     title: 'Recent runs',
     items: s.recent.map((r) => ({
-      title: `${r.daily ? `Daily · ${dailyLabel(r.daily)}${r.practice ? ' (practice)' : ''}` : dateText(r.at)} · ${spiritName(r.spirit)}`,
+      title: `${r.daily ? `Daily · ${dailyLabel(r.daily)}${r.practice ? ' (practice)' : ''}` : dateText(r.at)}${r.act ? ' · Long Fold' : ''} · ${spiritName(r.spirit)}`,
       text: r.outcome === 'endless'
         ? `${dailyResultText(r)} · ${plural(r.cleared, 'floor')} since the win · ${plural(r.scraps, 'scrap')}`
         : `${dailyResultText(r)} · ${r.cleared} / ${r.lastFloor} floors · ${r.practice ? 'no scraps' : plural(r.scraps, 'scrap')}`,

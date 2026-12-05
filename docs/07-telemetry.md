@@ -223,7 +223,7 @@ through it (`--type feedback`, `--after N` for only new rows), and
 `node tools/replay-check.js events.ndjson` reads the result.
 
 ## Events (data dictionary)
-All `dv: 1` except `session.start` and `run.end` (`dv: 2`). Floor events share a tag: `floor`, `seed`, `source`
+All `dv: 1` except `session.start` and `run.start` (`dv: 2`) and `run.end` (`dv: 3`). Floor events share a tag: `floor`, `seed`, `source`
 (`template` | `dev`), `templateId`, `variant`, `loadout` (what the floor
 started with: `spirit`, `relics`, `hp`, `maxHp`, `landings`, and `twists`
 on endless floors with twists held (1.1; absent: none); replays need
@@ -239,8 +239,8 @@ Run events share a run tag: `seed`, `floor`, `hp`, `maxHp`, `relics`,
 | `session.start` | Page load | `device` (viewport, screen, dpr, orientation, pointer, hover, touchPoints, reducedMotion, colorScheme, lang, standalone; `dv: 2` dropped `tzOffset` and `ua`, which `dv: 1` events still carry), `settings`, `palette`, `meta` (progress so far: `scraps`, `earned`, `runs` and `won` since stats were kept, `unlocks` {kind: count bought}, `dailyDays`, `dailyStreak`), `entry` (start screen, dev params used, `challenge`: opened from a challenge link) |
 | `session.hide` | Page hidden / closed | `ms` since load |
 | `screen.view` | Every screen change | `name`, `floor` |
-| `run.start` | New Run, or Daily Seed | run tag, `daily` (the daily's date, else null), `practice` (a daily run after the day's scored one), `challenge` (on a friend's challenge seed), `retry` (Retry this seed on the run summary), `lastFloor` |
-| `run.end` | Run won, lost, or given up (`abandoned`: a new run started over it; Menu no longer ends a run, it stays saved), or an endless run's end (`endless`: lost or End here, 1.1) | run tag, `outcome`, `cause`, `cleared`, `lastFloor`, `foldKills`, `scraps` (earned; 0 when abandoned or practice; for `endless`, those since the win), `daily`, `practice` (as in `run.start`); `dv: 2` (1.1) adds `endless` (null, or `{ loop, floor, twists }`: the deepest point reached and the twists held) |
+| `run.start` | New Run, or Daily Seed | run tag, `daily` (the daily's date, else null), `practice` (a daily run after the day's scored one), `challenge` (on a friend's challenge seed), `retry` (Retry this seed on the run summary), `lastFloor` (a Long Fold run's: its act's, 7); `dv: 2` (3.0.0) adds `mode` (`short`, or `long` for Long Fold; daily and endless runs are `short`) |
+| `run.end` | Run won, lost, or given up (`abandoned`: a new run started over it; Menu no longer ends a run, it stays saved), or an endless run's end (`endless`: lost or End here, 1.1) | run tag, `outcome`, `cause`, `cleared`, `lastFloor`, `foldKills`, `scraps` (earned; 0 when abandoned or practice; for `endless`, those since the win), `daily`, `practice` (as in `run.start`); `dv: 2` (1.1) adds `endless` (null, or `{ loop, floor, twists }`: the deepest point reached and the twists held); `dv: 3` (3.0.0) adds `mode` (as in `run.start`) and `act` (null, or for Long Fold `{ act, bosses }`: the act it ended in and the act bosses beaten; `floor` and `lastFloor` count within the act, `cleared` is the run total) |
 | `run.endless` | Keep folding on a won run's summary (1.1): the same run goes on as loop 2, under the same run id; its later `run.end` has `outcome` `endless` (lost, or End here on a loop screen; scraps are those since the win) | run tag, `loop` |
 | `twist.pick` | A twist taken on an endless loop screen (1.1), which begins the loop | run tag, `loop`, `pick`, `index`, `offered`, `twists` (all held after it) |
 | `run.resume` | Continue Run on the title screen (the session's later events carry the run's saved id) | run tag, `cleared`, `lastFloor`, `offer` (resumed on a relic offer), `savedMs` (age of the save) |

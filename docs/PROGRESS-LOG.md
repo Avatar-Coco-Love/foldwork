@@ -4,6 +4,22 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 96: B1 The Grand Mantis (2.15.0)
+- Act 3's boss: `CREATURE_DEFS.mantis` (`boss.cut`), `planMantis` and
+  helpers in core/boss.js (`mantisLine`, `mantisMark`, `threatens`,
+  `slashCells`, `boardCuts`); turn.js `mantisCut`, `cutterLanding` (a
+  fold along its cut: `tear` + `bossHit`, shared with `bossDrop`; else
+  slice or pin), parry, cuts heal on a fresh sheet. `liveScores(state)`
+  (rules.scores + its cuts) for foldCheck, the gesture and keys;
+  `searchScores` for the solver; `creatureKey` keeps its fields.
+- Arenas `f9-mantis` (hall) and `f9-thicket` (walls), card, stored BFS
+  lines; arena tests boss-generic (`quickBossWin` by bossIds and `hit`),
+  `mantis.test.js`. Act 3's plan has no paper floor; act screen names it.
+- Drawing (shape + `raised` pose, sawtooth mark with teeth, slit cuts,
+  smooth waves, slash stroke), preview cues and status, sounds `whet`
+  `slit` `parry` `smooth`, six hints, stats `mantis`. Twist table re-run
+  for the arenas. Decisions: OPEN-QUESTIONS "Grand Mantis (B1)".
+
 ### PR 95: B0 Design round: the act 3 boss (2.14.1)
 - docs/08-roadmap.md "Act 3 boss (B0)": the Grand Mantis, a card mantis
   that never folds. It marks the line between you and it and cuts it

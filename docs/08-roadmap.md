@@ -585,7 +585,8 @@ designed in its own round (B0). Long Fold ships only with it.
    OPEN-QUESTIONS "Act 3 boss (B0)"): the Grand Mantis, spec in "Act 3
    boss (B0)" below; then **B1** builds it (done in PR 96, 2.15.0;
    OPEN-QUESTIONS "Grand Mantis (B1)").
-6. **3.0.0 Long Fold:** the title row, unlock, stats (best act reached),
+6. **3.0.0 Long Fold** (done in PR 99; OPEN-QUESTIONS "Long Fold
+   (3.0.0)"): the title row, unlock, stats (best act reached),
    telemetry (`run.start` / `run.end` carry the mode; dv bump; Privacy
    page), How to Play lines.
 

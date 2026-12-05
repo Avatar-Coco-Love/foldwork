@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
-  actPlan, actFloor, actTier, actDef, atActGate, beginAct, bossesBeaten, clearedBefore, isLongRun, offerAct, runFloors,
+  actPlan, actFloor, actTier, actDef, atActGate, beginAct, bossesBeaten, clearedBefore, isLongRun, offerAct, runFloors, runMode,
   ACT_COUNT, ACT_FLOORS, ACT_LENGTH, ACT_HEAL, ACT_REST_FLOORS, BOSS_TIER, LONG_FLOORS,
 } from '../src/core/acts.js';
 import {
@@ -16,6 +16,8 @@ import { createMeta } from '../src/core/meta.js';
 import { encodeSaveCode, decodeSaveCode } from '../src/core/saveCode.js';
 import { createSave, parseSave, saveSummary } from '../src/core/save.js';
 import { createBoard } from '../src/core/board.js';
+import { TITLE_ROWS, HOWTO_MODES } from '../src/ui/screens.js';
+import { parseStats } from '../src/core/stats.js';
 
 const SEEDS = ['12345', '777', '4000000000', '31337', '2026', '9'];
 
@@ -211,4 +213,44 @@ test('acts: saves keep the act; the title summary shows it', () => {
 
 test('acts: ACT_FLOORS floors and a boss', () => {
   assert.equal(ACT_LENGTH, ACT_FLOORS + 1);
+});
+
+test('Long Fold (3.0.0): the title row opens after a Crane win and starts a Long Fold spirit pick', () => {
+  const row = TITLE_ROWS.find((r) => r.id === 'long-fold');
+  assert.ok(row, 'a Long Fold row');
+  assert.equal(row.label, 'Long Fold');
+  // After New Run, before the daily.
+  const ids = TITLE_ROWS.map((r) => r.id);
+  assert.equal(ids.indexOf('long-fold'), ids.indexOf('new-run') + 1);
+  const c = (extra) => ({ stats: parseStats(null), long: true, save: null, ...extra });
+  assert.equal(row.show(c({ long: false })), false);
+  assert.equal(row.show(c()), true);
+  assert.match(row.note(c()), /paper, foil, card/);
+  assert.match(row.note(c({ stats: parseStats({ long: { runs: 2, won: 0, best: 2 } }) })), /best: act 2 of 3: foil/);
+  assert.match(row.note(c({ stats: parseStats({ long: { runs: 2, won: 1, best: 3 } }) })), /won once/);
+  // New Run's note tells the two apart only once Long Fold is open.
+  const newRun = TITLE_ROWS.find((r) => r.id === 'new-run');
+  assert.equal(newRun.note(c({ long: false })), null);
+  assert.match(newRun.note(c()), /Short Run/);
+  // It opens the spirit pick for a Long Fold run, asking first over a saved run.
+  const went = [];
+  const ctx = { router: { go: (name, params) => went.push([name, params]) } };
+  row.go(ctx, c());
+  assert.deepEqual(went, [['spirit', { long: true }]]);
+  let asked = null;
+  row.go(ctx, c({ save: {}, confirmNewRun: (start) => { asked = start; } }));
+  assert.equal(went.length, 1, 'asks before replacing the saved run');
+  asked();
+  assert.deepEqual(went[1], ['spirit', { long: true }]);
+});
+
+test('Long Fold (3.0.0): run mode for telemetry; How to Play line; summary says when it opens', () => {
+  assert.equal(runMode(longRun()), 'long');
+  assert.equal(runMode(createRun({ seed: '1' })), 'short');
+  assert.equal(runMode(createRun({ seed: '1', long: true, daily: '2026-12-05' })), 'short', 'a daily is never Long Fold');
+  assert.ok(HOWTO_MODES.some((m) => m.title === 'Long Fold' && /Grand Mantis/.test(m.text)));
+  const won = { ...createRun({ seed: '1' }), status: 'won', floor: BOSS_FLOOR, cleared: BOSS_FLOOR };
+  const scraps = { earned: { lines: [], total: 0 }, total: 0, banked: true };
+  assert.equal(runSummary(won, scraps).rows.some((r) => r.id === 'opened'), false);
+  assert.ok(runSummary(won, { ...scraps, longFold: true }).rows.some((r) => r.id === 'opened' && /Long Fold/.test(r.value)));
 });

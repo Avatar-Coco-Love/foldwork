@@ -55,7 +55,7 @@ function playRun(tel, n, { loseOn = 0 } = {}) {
   tel.setRun(`r_${n}`);
   tel.track('screen.view', { name: 'spirit', floor: null });
   tel.track('spirit.pick', { ...runTag(run), index: 0, offered: ['fox', 'frog', 'turtle'] });
-  tel.track('run.start', { ...runTag(run), daily: null, practice: false, challenge: false, retry: false, lastFloor: run.lastFloor });
+  tel.track('run.start', { ...runTag(run), daily: null, practice: false, challenge: false, retry: false, lastFloor: run.lastFloor, mode: 'short' }, { dv: 2 });
   while (run.status === 'playing') {
     const { setup, info } = generateFloor(run.floor, seed);
     const floorTag = {
@@ -120,8 +120,8 @@ function playRun(tel, n, { loseOn = 0 } = {}) {
   }
   tel.track('run.end', {
     ...runTag(run), outcome: run.status, cause: run.cause, cleared: run.cleared, lastFloor: run.lastFloor,
-    foldKills: run.foldKills, scraps: 12, daily: null, practice: false,
-  });
+    foldKills: run.foldKills, scraps: 12, daily: null, practice: false, endless: null, mode: 'short', act: null,
+  }, { dv: 3 });
   tel.track('screen.view', { name: 'summary', floor: null });
   tel.setRun(null);
   return run;
