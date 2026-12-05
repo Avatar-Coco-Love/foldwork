@@ -25,6 +25,17 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.3.1', date: '2026-12-05', pr: 103,
+    title: 'Tidy-up after Long Fold and the Tutorial',
+    notes: [
+      'On narrow phones a lesson\'s name now fits at the top of the screen instead of being cut short.',
+      'On big screens the board no longer runs off the top or bottom edge: tall stacks of paper and the board\'s frame stay in view.',
+      'On the smallest phones, upright or sideways, lesson captions fit without scrolling and leave the board a sensible size.',
+      'The screen between Long Fold acts scrolls on short screens with large text, so its buttons can always be reached.',
+      'A paused lesson demo no longer keeps the screen busy while it waits.',
+    ],
+  },
+  {
     version: '3.3.0', date: '2026-12-05', pr: 102,
     title: 'The whole Tutorial',
     notes: [

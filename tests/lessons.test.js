@@ -475,3 +475,10 @@ test('lessonBack: Show me\'s return paths (run, puzzle / level / test play, How 
   playLesson(ctx(false), 'walk');
   assert.deepEqual(went.pop(), ['floor', { lesson: 'walk', part: 1, from: 'title' }]);
 });
+
+test('lesson titles stay short enough for a 360px phone HUD label (H4)', () => {
+  // The phone status bar shows the title alone (hud shortLabel); the
+  // longest, "Keys, plates and gates" (22), measured 198 of 233 px.
+  for (const l of LESSON_PLAN) assert.ok(l.title.length <= 24, `${l.id}: "${l.title}" is too long for the phone HUD`);
+  for (const l of LESSONS) assert.equal(l.title, LESSON_PLAN.find((p) => p.id === l.id).title);
+});

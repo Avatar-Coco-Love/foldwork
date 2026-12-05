@@ -87,6 +87,12 @@ const SCREENS = [
   { name: 'pause', url: '?screen=floor&floor=5&seed=7', steps: [['click', 'Menu']] },
   { name: 'pause-settings', url: '?screen=floor&floor=5&seed=7', steps: [['click', 'Menu'], ['click', 'Settings']] },
   { name: 'pause-howto', url: '?screen=floor&floor=5&seed=7', steps: [['click', 'Menu'], ['click', 'How to Play']] },
+  // Long Fold (3.0.0) and the Tutorial (3.1.0-3.3.0), added at H4.
+  { name: 'act', url: '?mode=long&screen=act&act=2&seed=7' },
+  { name: 'floor-long', url: '?mode=long&screen=floor&act=3&floor=7&seed=7' },
+  { name: 'lessons', url: '', steps: [['click', 'Tutorial']] },
+  { name: 'floor-lesson', url: '?screen=lesson&lesson=keys&part=1' },
+  { name: 'floor-lesson-try', url: '?screen=lesson&lesson=mantis&part=1', steps: [['click', 'Your turn']] },
 ];
 
 const TEXT = [

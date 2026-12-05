@@ -4,6 +4,21 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 100: TU1 Tutorial engine (3.1.0)
+- A Tutorial (title row after Puzzle of the Day; screen `lessons`):
+  lessons 1-3 (walking, your first fold, ride and lift) play on the floor
+  screen's lesson mode. Watch: the demo line runs through the real
+  dispatch with a ghost hand (drag, tap, press ring, trail) or key caps,
+  captions and generated how lines for both inputs; Pause, Step, Replay,
+  Your turn; reduced motion gives still frames stepped by Next. Try: any
+  line reaching the goal passes; Torn just retries.
+- `core/lessons.js` (LESSONS, LESSON_PLAN, LESSON_GOALS, goalMet,
+  lessonSetup, howText), `parseMap` `on`, `solve` `goal`, `dragFor` /
+  `keysFor` / `demoTiming`, `drawGhost`, `hud.setDock` / `pressButton`,
+  `ui/lessonStore.js`, `lesson.end` (docs/07, Privacy). The floor
+  screen's `outsideRun` covers test play, puzzles and lessons. Decisions:
+  OPEN-QUESTIONS "Tutorial engine (TU1)". Changelog 3.1.0.
+
 ### PR 99: 3.0.0 Long Fold
 - Long Fold is a real mode: title row `long-fold` after New Run (shown
   once `longFoldOpen(meta)`: a counted Crane win or any won run, so

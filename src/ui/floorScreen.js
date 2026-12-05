@@ -257,6 +257,8 @@ export const floorScreen = {
       // A Long Fold floor reads "Act 2 · Floor 3" (core/acts.js).
       // A lesson reads "Lesson 2 · Your first fold".
       label: lesson ? `Lesson ${lessonNumber(lesson.id)} · ${lesson.title}` : testLevel ? levelLabel() : inRun && actNo ? actLabel(actNo, floorNo) : null,
+      // A phone's narrow status bar shows the lesson's title alone (H4).
+      shortLabel: lesson ? lesson.title : null,
       lastFloor: inRun ? run.lastFloor : null,
       loop: inRun ? loop : 1,
       onMenu: () => openPause(),

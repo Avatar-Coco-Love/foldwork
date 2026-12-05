@@ -183,7 +183,16 @@ export function createLessonPlayer({
           reject(CANCELLED);
           return;
         }
-        if (!paused) done += now - last;
+        if (paused) {
+          // Sleep until Play (or a cancel, which releases the waiters
+          // too) instead of ticking every frame while paused (H4).
+          waiters.push(() => requestAnimationFrame((t) => {
+            last = t;
+            tick(t);
+          }));
+          return;
+        }
+        done += now - last;
         last = now;
         const t = Math.min(1, done / ms);
         frame(t);

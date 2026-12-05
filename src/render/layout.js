@@ -12,6 +12,16 @@ export const HUD_METRICS = Object.freeze({
 });
 
 /**
+ * How far the board's drawing reaches past its cells, in cells: the frame
+ * (renderer.js drawBoardBase, 0.08) on every side, and above the top row
+ * the top face of a four-sheet stack (a relic's maxStack 4: three lifts
+ * of 0.06 less the 0.04 face inset; renderer.js layerLift / layerGap),
+ * and below the frame its drop shadow (softShadow, about 0.05 more).
+ */
+export const BOARD_EXTENT = Object.freeze({ edge: 0.08, headroom: 0.14, shadow: 0.05 });
+const EDGE_GAP = 4; // px kept clear between that drawing and the region's edge
+
+/**
  * Landscape side panel width: the minimum, widened into whatever width the
  * square-ish board can't use (phone landscape has plenty), so the hint card
  * and relic tray get room to read.
@@ -62,10 +72,19 @@ export function computeLayout({ viewW, viewH, cols, rows, insets, leftHanded = f
 
   const availW = Math.max(0, w - pad * 2);
   const availH = Math.max(0, h - pad * 2);
+  // Big cells (a large desktop) outgrow the padding: the board's frame
+  // and a tall stack's top sheet scale with the cell, so they must fit
+  // in the free region too (H4: a 3-sheet stack in the top row was cut).
+  const { edge, headroom, shadow } = BOARD_EXTENT;
+  const below = edge + shadow;
+  const fitW = Math.max(0, w - EDGE_GAP * 2) / (cols + edge * 2);
+  const fitH = Math.max(0, h - EDGE_GAP * 2) / (rows + below + headroom);
   // Integer cell size keeps grid lines crisp.
-  const cellSize = Math.max(1, Math.floor(Math.min(availW / cols, availH / rows)));
+  const cellSize = Math.max(1, Math.floor(Math.min(availW / cols, availH / rows, fitW, fitH)));
   const boardW = cellSize * cols;
   const boardH = cellSize * rows;
+  // Centred, but moved down if the stacks' headroom needs it.
+  const boardY = Math.max(y + (h - boardH) / 2, Math.min(y + EDGE_GAP + cellSize * headroom, y + h - EDGE_GAP - boardH - cellSize * below));
 
   return {
     landscape,
@@ -74,7 +93,7 @@ export function computeLayout({ viewW, viewH, cols, rows, insets, leftHanded = f
     cols,
     rows,
     boardX: Math.round(x + (w - boardW) / 2),
-    boardY: Math.round(y + (h - boardH) / 2),
+    boardY: Math.round(boardY),
     boardW,
     boardH,
     region: { x, y, w, h },

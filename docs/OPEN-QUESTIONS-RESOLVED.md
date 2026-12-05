@@ -4,6 +4,49 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Health check (H4) (PR 103, 2026-12-05, Claude's choice (creative
+  lead)): the audit after Long Fold, materials, the Grand Mantis and the
+  Tutorial.
+  - **Lesson label on phones:** narrow portrait (≤420px) and short
+    landscape show the lesson's title alone ("The Grand Mantis"); the
+    number is on the lesson list, pause menu and done panel. Rejected:
+    a smaller font (the large-text setting would cut it again) and a
+    two-line label (the 56px status bar has no room). Tall landscape
+    panels wrap the full label instead (desktop cut "Keys, plates and
+    g…" too).
+  - **Board extent in the layout, not more padding:** `BOARD_EXTENT`
+    (frame 0.08, a relic's 4-sheet stack 0.14 above, shadow 0.05 below,
+    in cells) only binds once cells outgrow the 12px padding, so phone
+    boards keep their size; a large desktop's board shrinks a little and
+    moves down instead of being cut (a 4x4 lesson at 1920x1080 lost its
+    whole top stack and frame).
+  - **568x320 captions:** at landscape max-height 340px the other
+    input's line (`.lesson-alt`) steps aside and the caption type
+    shrinks a little; all 102 demo steps then fit unscrolled. The how
+    line for the input in use stays.
+  - **Found and fixed:** the act/loop gate didn't scroll (Act 2's Menu
+    cut at 568x280 with large text): it scrolls like the title. A paused
+    lesson demo ticked requestAnimationFrame every frame: it sleeps on
+    the pause waiters now. The new audit screens found two more: at
+    320x568 the Grand Mantis lesson's bar (it keeps its tallest step's
+    height) left 26px cells, so short portrait (max-height 600px) gets
+    short landscape's one-row controls and tighter type (about 35px cells
+    with large text); at 1024x768 large text's "Menu" overflowed the
+    docked four-column HUD row, so that row is short landscape only.
+  - **Layout audit:** 1232/1232 clean on all 15 devices (run a device
+    group at a time).
+  - **Audit tool:** `tools/layout-audit.js` gains the act gate, a Long
+    Fold act 3 floor, the lesson list and two lesson screens.
+  - **Checked, nothing to change:** no dead exports, unused imports or
+    unused locals; every CONVENTIONS path and symbol exists; telemetry
+    types all in docs/07; `foldwork.lessons` and `meta.stats.long` read
+    junk and older saves safely (tested). The full suite is 1276 tests
+    in about 2.5 min on 4 cores (67 s at H3): the foil and card template
+    variants' proofs; no speed work yet (CI is fine), revisit if it
+    passes 4 min. No flaky tests seen.
+  - **Docs:** 02 gains Materials; 03 Long Fold acts and materials; 04
+    the Tutorial title row; 05 the `foldwork.lessons` key; CLAUDE.md
+    version scheme `3.<m>.<p>`.
 - Lessons 7-10 and Show me (TU3) (PR 102, 2026-12-05, Claude's choice
   (creative lead)): settled while building D4's last lessons, Show me and
   the first-launch offer (spec: docs/08-roadmap.md "Tutorial (D4)").
