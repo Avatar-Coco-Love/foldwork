@@ -1110,7 +1110,7 @@ type and nothing to a run.
 8. Playwright check at phone and desktop sizes, portrait and landscape,
    with motion on and reduced, and by keys only.
 
-### TU2 build checklist (3.2.0): lessons 4-6
+### TU2 build checklist (3.2.0): lessons 4-6 (done in PR 101, OPEN-QUESTIONS "Lessons 4-6 (TU2)")
 1. Lessons 4 (keys; plates with thick rows), 5 (bump, pin) and 6 (drop)
    in `LESSONS`, with their captions and `needs`; the `wait` need.
 2. Any new step kind the player meets (the Wait button in the demo:

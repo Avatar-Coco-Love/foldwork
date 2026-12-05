@@ -13,21 +13,20 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-The Tutorial's engine shipped as 3.1.0 (PR 100): `core/lessons.js`
-(lessons 1-3), `ui/lessonPlayer.js`, the `drawGhost` pass, the Tutorial
-screen and title row (docs/08-roadmap.md "Tutorial (D4)"; seams in
-CONVENTIONS "Tutorial (D4)"). Try one: `?screen=lesson&lesson=fold`
-(`&motion=on` for the still frames), or `?screen=lessons`.
-1. **TU2** (3.2.0): the roadmap's TU2 checklist: lessons 4-6 (keys,
-   plates and gates with thick rows; Mites: bump and pin; void drop) in
-   `LESSONS` with captions and `needs`, the `wait` need, the Wait step
-   in the demo (the ghost lights the HUD's Wait button, keys show Space:
-   `hud.pressButton` and `howText` already handle it), tests extended,
-   Playwright pass of the three.
-2. **TU3** (3.3.0): lessons 7-10 (ink and tacks; foil and card; the two
-   bosses), Show me on hint cards and How to Play, passing a lesson marks
-   its hints seen, the first-launch offer and `lesson.offer`.
-3. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
+The Tutorial has lessons 1-6 (3.2.0, PR 101): `core/lessons.js`,
+`ui/lessonPlayer.js`, the Tutorial screen (docs/08-roadmap.md "Tutorial
+(D4)"; seams in CONVENTIONS "Tutorial (D4)"). Try one:
+`?screen=lesson&lesson=mites&part=1` (`&motion=on` for the still
+frames), or `?screen=lessons`.
+1. **TU3** (3.3.0): the roadmap's TU3 checklist: lessons 7-10 (ink and
+   tacks with `on` and the `tack` need; foil with the refused lift and
+   card with its score; the Crane's dodge and drop, with 9a's
+   wait-in-place line swatted; the Mantis), any new cue they need (a
+   `refused` step's caption and ghost), Show me on hint cards and in
+   How to Play (`lessonFor`) with the return paths, passing a lesson
+   marks its hints seen, the first-launch offer and `lesson.offer`
+   (`shouldOffer` pure), docs/01 and docs/04 lines, Playwright pass.
+2. Later, optional: more foil-only layouts (OPEN-QUESTIONS "Foil-only
    layouts (A3b)" says how they were found), and card-only ones.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
@@ -93,23 +92,10 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [ ] **Tutorial** (D4; docs/08-roadmap.md "Tutorial (D4)")
   - [x] D4 Design round: the tutorial (2.16.1) (PR 98)
   - [x] TU1 Tutorial engine, lesson player, lessons 1-3, title row (3.1.0) (PR 100)
-  - [ ] TU2 Lessons 4-6 (3.2.0)
+  - [x] TU2 Lessons 4-6 (3.2.0) (PR 101)
   - [ ] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 98: D4 Design round: the tutorial (2.16.1)
-- docs/08-roadmap.md "Tutorial (D4)": a Tutorial of ten short lessons
-  (fifteen parts), each watch-then-try on a small map-rows board: the
-  demo line plays through the real rules with a ghost hand (drag, tap,
-  key caps) and captions, then the player passes by reaching the part's
-  goal (exit, unhurt, dodge, hit) any way. Boards, demo lines, captions,
-  goals and `needs` for every part, each replayed in D4.
-- Seams: `core/lessons.js`, the floor screen's lesson mode +
-  `ui/lessonPlayer.js`, `drawGhost`, `dragFor` / `keysFor`, `solve`'s
-  `goal`, `foldwork.lessons`, `lesson.end` / `lesson.offer`; TU1-TU3
-  checklists. Decisions: OPEN-QUESTIONS "Tutorial (D4)". Changelog
-  2.16.1.
 
 ### PR 99: 3.0.0 Long Fold
 - Long Fold is a real mode: title row `long-fold` after New Run (shown
@@ -141,3 +127,19 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   `ui/lessonStore.js`, `lesson.end` (docs/07, Privacy). The floor
   screen's `outsideRun` covers test play, puzzles and lessons. Decisions:
   OPEN-QUESTIONS "Tutorial engine (TU1)". Changelog 3.1.0.
+
+### PR 101: TU2 More lessons (3.2.0)
+- Lessons 4-6 in `LESSONS`: keys (a: key and lock; b: plate and gate
+  with thick top rows, riding the plate up), mites (a: wait, then bump,
+  goal unhurt; b: pin by riding a fold onto it) and drop (a void folded
+  onto a Card Brute); D4's boards and demo lines, captions, `needs`
+  (the new `wait` need: the demo without its wait gets bitten), hint
+  lists as D4's mapping. The demo's Wait lights the HUD button (keys:
+  a Space cap).
+- `goalMissed(part, state, events, start)`: an unhurt part ends the
+  try as soon as HP drops ("Not quite ... Ouch"). The ghost hand fades
+  in on the board (`ghost.alpha`) instead of sliding over the caption
+  bar. Short phone landscape (max-height 500px): the lesson controls
+  in one row and tighter type, so 640x360 and 844x390 fit every step
+  without a scroll. Decisions: OPEN-QUESTIONS "Lessons 4-6 (TU2)".
+  Changelog 3.2.0.

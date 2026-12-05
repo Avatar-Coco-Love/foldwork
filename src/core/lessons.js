@@ -19,7 +19,9 @@
 //     goal                a LESSON_GOALS id
 //     needs               what the part can't be passed without, proven
 //                         by tests/lessons.test.js: 'fold' (no goal line
-//                         without folds), 'lift' (none with rules.noLifts)
+//                         without folds), 'lift' (none with rules.noLifts),
+//                         'wait' (the demo line without its waits gets
+//                         bitten)
 //     steps               the demo line, in order (below)
 //     try                 the prompt once it's the player's turn
 //   Step = { say?, code?, preview?, cancel?, refused?, lane? }
@@ -35,7 +37,7 @@
 //               middle one
 //   A step with neither `code` nor `cancel` is a caption on its own.
 //
-// Lessons 4-10 (TU2, TU3) are listed in LESSON_PLAN until they're built.
+// Lessons 7-10 (TU3) are listed in LESSON_PLAN until they're built.
 
 import { parseMap } from './maps.js';
 import { decodeAction } from './replay.js';
@@ -122,6 +124,126 @@ export const LESSONS = Object.freeze([
         { code: 'u' },
       ],
       try: 'Ride the flap over and back, then reach the stairs.',
+    }],
+  },
+  {
+    id: 'keys',
+    title: 'Keys, plates and gates',
+    hints: ['key-lock', 'plate-gate', 'thick-stack'],
+    parts: [{
+      rows: [
+        '# E # #',
+        '# L # #',
+        '. . . k',
+        '. @ . .',
+      ],
+      charges: 0,
+      goal: 'exit',
+      needs: [],
+      steps: [
+        { say: 'Walk onto a key to pick it up, then walk into a lock to open it.', code: 'u' },
+        { code: 'r' },
+        { say: 'You carry the key now.', code: 'r' },
+        { say: 'Back to the lock.', code: 'l' },
+        { code: 'l' },
+        { say: 'Walk into the lock: it opens and you step in.', code: 'u' },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Pick up the key, open the lock and reach the stairs.',
+    }, {
+      rows: [
+        '# E # #',
+        '# a # #',
+        '. . . .',
+        '. 1 @ .',
+      ],
+      // The top two rows are three sheets thick: full stacks.
+      under: [
+        ['. . . .', '. . . .', '_ _ _ _', '_ _ _ _'],
+        ['. . . .', '. . . .', '_ _ _ _', '_ _ _ _'],
+      ],
+      charges: 1,
+      goal: 'exit',
+      needs: ['fold'],
+      steps: [
+        { say: 'A gate opens while someone stands on the plate with the same mark.' },
+        { say: 'The top rows are three sheets thick (see the stacked edges): a full stack, so nothing can land on it.' },
+        { say: 'Step onto the plate: the gate opens.', code: 'l' },
+        { say: 'Fold your row up to the gate: you ride the plate along, so it stays open.', code: 'fh3a', lane: 3 },
+        { say: 'Step into the gate: it can\'t close on you.', code: 'u' },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Get through the gate.',
+    }],
+  },
+  {
+    id: 'mites',
+    title: 'Mites: bump and pin',
+    hints: ['mite-bump', 'pin', 'pinned-self', 'fold-enemies'],
+    parts: [{
+      rows: [
+        '# E # #',
+        '. . . .',
+        '. m . .',
+        '. . . .',
+        '. @ . .',
+      ],
+      charges: 0,
+      goal: 'unhurt',
+      needs: ['wait'],
+      steps: [
+        { say: 'A Mite steps toward you each turn. Once it\'s next to you, it bites on its next turn.' },
+        { say: 'Wait a turn: it steps up next to you.', code: 'w' },
+        { say: 'Walk into it to hit it first. One hit tears a Mite.', code: 'u' },
+        { say: 'The way is clear.', code: 'u' },
+        { code: 'u' },
+        { code: 'u' },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Get past the Mite without getting bitten.',
+    }, {
+      rows: [
+        '. . E .',
+        '. . m .',
+        'o o o o',
+        '. . . .',
+        '. . @ .',
+      ],
+      charges: 1,
+      goal: 'exit',
+      needs: ['fold'],
+      steps: [
+        { say: 'Paper folded onto a creature pins it: it can\'t move or bite.' },
+        { say: 'Fold your side up over the gap: you ride along and land on the Mite.', code: 'fh3a', lane: 3 },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Pin the Mite and reach the stairs.',
+    }],
+  },
+  {
+    id: 'drop',
+    title: 'Drop through a void',
+    hints: ['brute-heavy'],
+    after: 'puzzles',
+    parts: [{
+      rows: [
+        '# E # #',
+        '# . # #',
+        '# B # #',
+        '. o . .',
+        '@ . . .',
+      ],
+      charges: 1,
+      goal: 'exit',
+      needs: ['fold'],
+      steps: [
+        { say: 'A Card Brute is too heavy to pin, and it blocks the hall.' },
+        { say: 'But a void folded onto a creature drops it through the floor.' },
+        { say: 'Step under the gap.', code: 'r' },
+        { say: 'Fold the gap up onto the Brute, riding along.', code: 'fh3a', lane: 2 },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Drop the Brute and reach the stairs.',
     }],
   },
 ]);
@@ -220,6 +342,17 @@ export const LESSON_GOALS = Object.freeze({
     return false;
   },
 });
+
+/**
+ * Whether a try can no longer meet `part`'s goal (and wasn't met): the
+ * floor ended (lost, or won hurt), or an `unhurt` part's player has
+ * lost HP, so the lesson says so at once instead of letting them walk on.
+ */
+export function goalMissed(part, state, events, start) {
+  if (goalMet(part, state, events, start)) return false;
+  if (state.status !== 'playing') return true;
+  return part.goal === 'unhurt' && playerHp(state) < playerHp(start);
+}
 
 /** Whether `part`'s goal is met by the state after an action. */
 export function goalMet(part, state, events, start) {

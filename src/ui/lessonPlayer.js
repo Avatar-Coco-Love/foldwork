@@ -27,7 +27,7 @@
 
 import { el } from './dom.js';
 import {
-  stepAction, stepKind, howText, goalMet, inputFamily, KEY_GLYPHS,
+  stepAction, stepKind, howText, goalMet, goalMissed, inputFamily, KEY_GLYPHS,
 } from '../core/lessons.js';
 import { PLAYER_ID } from '../core/turn.js';
 import { findCreature } from '../core/board.js';
@@ -364,17 +364,24 @@ export function createLessonPlayer({
 
   /** The hand glides to `to` (cell units), pen up. */
   async function glide(token, to, ms) {
-    const from = ghost && ghost.x != null ? { x: ghost.x, y: ghost.y } : entryPoint(to);
+    const entering = !(ghost && ghost.x != null);
+    const from = entering ? entryPoint(to) : { x: ghost.x, y: ghost.y };
     await animate(token, ms, (t) => {
       const e = ease(t);
-      setGhost({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, down: false });
+      const g = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, down: false };
+      // A hand that wasn't there fades in on its way.
+      if (entering && t < 0.5) g.alpha = t * 2;
+      setGhost(g);
     });
   }
 
-  /** Where the hand comes in from: below the board, under the target. */
+  /**
+   * Where the hand comes in from: below and right of the target, on the
+   * board (so it never passes over the caption bar under it).
+   */
   function entryPoint(to) {
     const { board } = hooks.state();
-    return { x: to.x + 0.6, y: board.h + 0.8 };
+    return { x: Math.min(board.w - 0.3, to.x + 0.6), y: Math.min(board.h - 0.4, to.y + 1.2) };
   }
 
   async function tapCell(token, at) {
@@ -684,9 +691,9 @@ export function createLessonPlayer({
         onPassed({ turns: state.turn });
         return true;
       }
-      if (state.status !== 'playing') {
-        // Lost, or won without the goal (unhurt): the floor screen says so
-        // and offers Try again (retry).
+      if (goalMissed(part, state, events, hooks.start())) {
+        // Lost, won without the goal, or hurt on an unhurt part: the floor
+        // screen says so and offers Try again (retry).
         hooks.inputEnabled(false);
         return true;
       }

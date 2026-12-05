@@ -55,7 +55,7 @@ import { puzzleEntry, nextCampaignEntry, playPuzzle, POTD_ID, streakText } from 
 import { starLines, starCount, starMarks, puzzleRecord, puzzleKey } from '../core/puzzles.js';
 import { settingsPanel, saveCodePanel, challengePanel, cleanText, howToPanel } from './screens.js';
 import {
-  lessonById, lessonSetup, lessonNumber, nextLesson, LESSON_PLAN,
+  lessonById, lessonSetup, lessonNumber, nextLesson, LESSON_PLAN, goalMissed,
 } from '../core/lessons.js';
 import { createLessonPlayer } from './lessonPlayer.js';
 import { markLessonDone } from './lessonStore.js';
@@ -742,16 +742,16 @@ export const floorScreen = {
       });
     }
 
-    /** The try ended without the goal (lost, or won hurt): try again. */
+    /** The try can't meet the goal any more (lost, won hurt, or hurt on an unhurt part): try again. */
     function lessonMissed() {
-      if (state.status === 'playing' || lessonPlayer.mode !== 'try') return;
+      if (lessonPlayer.mode !== 'try' || !goalMissed(lessonPart, state, lastEvents, floorStart)) return;
       const cause = state.outcome && state.outcome.cause;
       const lost = state.status === 'lost';
       hud.showOutcome({
         title: lost ? 'Torn' : 'Not quite',
         text: lost
           ? `${cause === 'fall' ? 'You fell through the paper.' : 'Out of HP.'} It's only a lesson: try again.`
-          : `Close! ${lessonPart.try}`,
+          : state.status === 'playing' ? `Ouch: that cost HP. ${lessonPart.try}` : `Close! ${lessonPart.try}`,
         actions: [
           { label: 'Try again', primary: true, onclick: lessonRetry },
           { label: 'Watch again', onclick: () => { hud.hideOutcome(); lessonPlayer.watch(); } },

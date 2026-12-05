@@ -340,8 +340,12 @@ working. Read this at the start of every conversation (after
 - Lessons (TU1) → `LESSONS` in `core/lessons.js` (pure data: `{ id, title,
   hints, after?, parts }`; a part is map rows (`parseMap` with `under` /
   `on`), `charges`, `material` / `scores`, `goal` (a `LESSON_GOALS` id:
-  exit, unhurt, dodge, hit), `needs` ('fold', 'lift'; tests prove them),
+  exit, unhurt, dodge, hit), `needs` ('fold', 'lift', 'wait'; tests
+  prove them),
   `steps` ({ say, code, preview, cancel, refused, lane }) and `try`).
+  A try ends early when `goalMissed(part, state, events, start)` (the
+  floor ended without the goal, or an `unhurt` part lost HP); the floor
+  screen's `lessonMissed` and the player's `settled` both read it.
   `LESSON_PLAN` lists all ten (the list shows unbuilt ones as Coming
   soon); a new lesson goes in both, in plan order. `tests/lessons.test.js`
   replays every demo line, solves every goal (`solve`'s `goal` option)
@@ -361,9 +365,12 @@ working. Read this at the start of every conversation (after
   `settled(events)` after each playback. The player's own HUD / board
   actions go through `play()` (a demo in progress pauses instead).
   Caption bar: `hud.setDock(node)` (the hint card's slot, reserved in
-  portrait); a demo's tap on a HUD button: `hud.pressButton(id, ms)`.
+  portrait; short landscape, max-height 500px, puts the controls in one
+  row so 640x360 fits every step unscrolled); a demo's tap on a HUD
+  button: `hud.pressButton(id, ms)`.
 - Render pass `drawGhost` reads `scene.ghost` (`{ x, y, down, from,
-  arrow, keys }` in cell units): hand, press ring, trail, arrow, key caps;
+  arrow, keys, alpha }` in cell units; `alpha` fades the hand in as it
+  enters on the board): hand, press ring, trail, arrow, key caps;
   glyph and tileFace tokens only.
 - Progress → `ui/lessonStore.js` (`foldwork.lessons`: `{ v, done,
   offered }`, guarded; kept through Reset progress). Screen
