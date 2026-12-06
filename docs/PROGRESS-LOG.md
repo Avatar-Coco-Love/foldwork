@@ -4,6 +4,15 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 104: D5 Design round: fold verbs (3.3.2)
+- Docs only: docs/08-roadmap.md "Fold verbs (D5)" (three verbs: Tuck,
+  Flip, Pleat; one per run, once per floor, bought with scraps; build
+  order V1-V3) and OPEN-QUESTIONS "Fold verbs (D5)". Decided on numbers
+  from an engine prototype: re-proving every template's needs with each
+  verb on, Flip and Pleat break none, Tuck breaks the key/plate lessons
+  of 4 layouts (and their foil copies), so a verb gets an off list per
+  layout (`VERB_OFF`). Changelog 3.3.2.
+
 ### PR 103: H4 Health check after 3.x (3.3.1)
 - Fixes: a lesson's HUD label fits phones (`shortLabel`: the title alone
   on narrow portrait and short landscape; tall landscape wraps it); big

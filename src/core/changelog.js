@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.6.0', date: '2026-12-06', pr: 107,
+    title: 'The fold verbs lesson',
+    notes: [
+      'A new Tutorial lesson, Fold verbs, shows Tuck, Flip and Pleat in three short parts, and lets you try each one before you buy it.',
+      'The Show me button on a fold verb\'s hint card now opens that lesson.',
+    ],
+  },
+  {
     version: '3.5.0', date: '2026-12-06', pr: 106,
     title: 'Fold verbs',
     notes: [

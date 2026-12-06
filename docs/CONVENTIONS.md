@@ -373,14 +373,15 @@ working. Read this at the start of every conversation (after
 
 - Lessons (TU1) → `LESSONS` in `core/lessons.js` (pure data: `{ id, title,
   hints, after?, parts }`; a part is map rows (`parseMap` with `under` /
-  `on`), `charges`, `material` / `scores`, `goal` (a `LESSON_GOALS` id:
-  exit, unhurt, dodge, hit), `needs` ('fold', 'lift', 'wait'; tests
-  prove them),
+  `on`), `charges`, `material` / `scores`, `verb` (V3: a fold verb the
+  part lends, as `rules.verb`), `goal` (a `LESSON_GOALS` id:
+  exit, unhurt, dodge, hit), `needs` ('fold', 'lift', 'wait', 'tack',
+  'verb'; tests prove them),
   `steps` ({ say, code, preview, cancel, refused, lane }) and `try`).
   A try ends early when `goalMissed(part, state, events, start)` (the
   floor ended without the goal, or an `unhurt` part lost HP); the floor
   screen's `lessonMissed` and the player's `settled` both read it.
-  `LESSON_PLAN` lists all ten (the list shows unbuilt ones as Coming
+  `LESSON_PLAN` lists all eleven (the list shows unbuilt ones as Coming
   soon); a new lesson goes in both, in plan order. `tests/lessons.test.js`
   replays every demo line, solves every goal (`solve`'s `goal` option)
   and round-trips every demo fold.
@@ -395,13 +396,18 @@ working. Read this at the start of every conversation (after
 - The floor screen's lesson mode is `params.lesson` + `part` (from 1) and
   `from`; `ui/lessonPlayer.js` drives it through hooks (`state`, `start`,
   `reset`, `dispatch` (true if taken), `preview`, `ghost`,
-  `inputEnabled`, `pressButton`, `canvas`) and the floor screen calls its
+  `inputEnabled`, `pressButton`, `armVerb`, `canvas`) and the floor screen calls its
   `settled(events)` after each playback. The player's own HUD / board
   actions go through `play()` (a demo in progress pauses instead).
   Caption bar: `hud.setDock(node)` (the hint card's slot, reserved in
   portrait; short landscape, max-height 500px, puts the controls in one
   row so 640x360 fits every step unscrolled); a demo's tap on a HUD
-  button: `hud.pressButton(id, ms)`.
+  button: `hud.pressButton(id, ms)` ('undo', 'wait', 'verb').
+- A verb fold in a demo (V3): its code carries the verb letter; the
+  ghost taps the verb button (pointer) or its key list starts with 'v'
+  (`withVerbKey`; `howText` reads "Press V for Tuck, then F…"), and
+  `hooks.armVerb(true)` arms the floor's verb mode as the button would.
+  Lessons show no hint cards for their verb (the captions say it).
 - Render pass `drawGhost` reads `scene.ghost` (`{ x, y, down, from,
   arrow, keys, alpha }` in cell units; `alpha` fades the hand in as it
   enters on the board): hand, press ring, trail, arrow, key caps;

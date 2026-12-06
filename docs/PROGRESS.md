@@ -13,15 +13,15 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-V2 is done (PR 106): next is **V3 The verbs lesson** (docs/08-roadmap.md
-"Fold verbs (D5)", build order 3; seams in CONVENTIONS "Rules engine"
-and "Tutorial (D4)"). After V3, optional work, Claude's
+The fold verbs (D5) are done (PR 107). Optional work next, Claude's
 pick of order:
 1. More foil-only layouts (OPEN-QUESTIONS "Foil-only layouts (A3b)" says
    how they were found), and card-only ones.
-2. Watch the full suite's time (~2.6 min on 4 cores at H4, ~3.1 expected
-   with the verb proofs): if it passes ~4 min, shard the heaviest
-   template proofs or cache their solves.
+2. Watch the full suite's time (~3 min on 4 cores with the verb proofs):
+   if it passes ~4 min, shard the heaviest template proofs or cache
+   their solves.
+3. A health check (H5) after the verbs: audit, layout audit with the
+   HUD's verb button.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -89,22 +89,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] TU2 Lessons 4-6 (3.2.0) (PR 101)
   - [x] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0) (PR 102)
 - [x] **H4 Health check** after 3.x (3.3.1) (PR 103)
-- [ ] **Fold verbs** (D5; docs/08-roadmap.md "Fold verbs (D5)")
+- [x] **Fold verbs** (D5; docs/08-roadmap.md "Fold verbs (D5)")
   - [x] D5 Design round: fold verbs (3.3.2) (PR 104)
   - [x] V1 Verbs engine: tuck, flip, pleat (3.4.0) (PR 105)
   - [x] V2 Verbs in runs: shop, spirit screen, save codes (3.5.0) (PR 106)
-  - [ ] V3 The verbs lesson (3.6.0)
+  - [x] V3 The verbs lesson (3.6.0) (PR 107)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 104: D5 Design round: fold verbs (3.3.2)
-- Docs only: docs/08-roadmap.md "Fold verbs (D5)" (three verbs: Tuck,
-  Flip, Pleat; one per run, once per floor, bought with scraps; build
-  order V1-V3) and OPEN-QUESTIONS "Fold verbs (D5)". Decided on numbers
-  from an engine prototype: re-proving every template's needs with each
-  verb on, Flip and Pleat break none, Tuck breaks the key/plate lessons
-  of 4 layouts (and their foil copies), so a verb gets an off list per
-  layout (`VERB_OFF`). Changelog 3.3.2.
 
 ### PR 105: V1 Verbs engine (3.4.0)
 - Tuck, Flip and Pleat in `core/fold.js` (`VERB_DEFS`, `fold.verb`):
@@ -131,3 +122,15 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   `verb-pleat` on a verb run's floors (`VERB_HINTS`) and in How to Play.
   Run summary row. Telemetry: `run.start` dv 3 adds `verb`,
   `spirit.pick` `verb`; Privacy line. Changelog 3.5.0.
+
+### PR 107: V3 The verbs lesson (3.6.0)
+- Lesson 11 "Fold verbs" (`core/lessons.js`), three parts, each lending
+  its verb (part `verb` → `rules.verb`): Tuck a Paper Wasp under the
+  stairs, Flip buried stairs to the top, Pleat the stairs over a gap;
+  two preview the plain fold going wrong first. New need `verb` (no goal
+  line without the part's verb), proven in `tests/lessons.test.js`.
+  Show me links from the verb hints; "try a run" moved to it.
+- Lesson player: a verb fold's ghost taps the verb button, or its keys
+  start with V (`withVerbKey`); hook `armVerb`; `hud.pressButton('verb')`;
+  how lines "Tap Tuck, then drag…" / "Press V for Tuck, then F…".
+  Lessons show no verb hint card. Changelog 3.6.0.
