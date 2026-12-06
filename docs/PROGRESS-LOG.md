@@ -4,6 +4,22 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 101: TU2 More lessons (3.2.0)
+- Lessons 4-6 in `LESSONS`: keys (a: key and lock; b: plate and gate
+  with thick top rows, riding the plate up), mites (a: wait, then bump,
+  goal unhurt; b: pin by riding a fold onto it) and drop (a void folded
+  onto a Card Brute); D4's boards and demo lines, captions, `needs`
+  (the new `wait` need: the demo without its wait gets bitten), hint
+  lists as D4's mapping. The demo's Wait lights the HUD button (keys:
+  a Space cap).
+- `goalMissed(part, state, events, start)`: an unhurt part ends the
+  try as soon as HP drops ("Not quite ... Ouch"). The ghost hand fades
+  in on the board (`ghost.alpha`) instead of sliding over the caption
+  bar. Short phone landscape (max-height 500px): the lesson controls
+  in one row and tighter type, so 640x360 and 844x390 fit every step
+  without a scroll. Decisions: OPEN-QUESTIONS "Lessons 4-6 (TU2)".
+  Changelog 3.2.0.
+
 ### PR 100: TU1 Tutorial engine (3.1.0)
 - A Tutorial (title row after Puzzle of the Day; screen `lessons`):
   lessons 1-3 (walking, your first fold, ride and lift) play on the floor

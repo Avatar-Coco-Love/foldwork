@@ -13,16 +13,14 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-H4 is done (3.3.1, PR 103): Long Fold and the Tutorial audited; seams in
-CONVENTIONS "Rendering and UI" (`BOARD_EXTENT`, `shortLabel`) and
-"Tutorial (D4)". Optional work, Claude's pick of order:
+D5 is done (PR 104): next is **V1 Verbs engine** (docs/08-roadmap.md
+"Fold verbs (D5)", build order 1). After V1-V3, optional work, Claude's
+pick of order:
 1. More foil-only layouts (OPEN-QUESTIONS "Foil-only layouts (A3b)" says
    how they were found), and card-only ones.
-2. Stage 4 fold verbs design round (D5; docs/08-roadmap.md "Stage 4 —
-   Origami fold verbs").
-3. Watch the full suite's time (~2.5 min on 4 cores at H4, mostly the
-   foil and card template proofs): if it passes ~4 min, shard the
-   heaviest template proofs or cache their solves.
+2. Watch the full suite's time (~2.6 min on 4 cores at H4, ~3.1 expected
+   with the verb proofs): if it passes ~4 min, shard the heaviest
+   template proofs or cache their solves.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -90,24 +88,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] TU2 Lessons 4-6 (3.2.0) (PR 101)
   - [x] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0) (PR 102)
 - [x] **H4 Health check** after 3.x (3.3.1) (PR 103)
+- [ ] **Fold verbs** (D5; docs/08-roadmap.md "Fold verbs (D5)")
+  - [x] D5 Design round: fold verbs (3.3.2) (PR 104)
+  - [ ] V1 Verbs engine: tuck, flip, pleat (3.4.0)
+  - [ ] V2 Verbs in runs: shop, spirit screen, save codes (3.5.0)
+  - [ ] V3 The verbs lesson (3.6.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 101: TU2 More lessons (3.2.0)
-- Lessons 4-6 in `LESSONS`: keys (a: key and lock; b: plate and gate
-  with thick top rows, riding the plate up), mites (a: wait, then bump,
-  goal unhurt; b: pin by riding a fold onto it) and drop (a void folded
-  onto a Card Brute); D4's boards and demo lines, captions, `needs`
-  (the new `wait` need: the demo without its wait gets bitten), hint
-  lists as D4's mapping. The demo's Wait lights the HUD button (keys:
-  a Space cap).
-- `goalMissed(part, state, events, start)`: an unhurt part ends the
-  try as soon as HP drops ("Not quite ... Ouch"). The ghost hand fades
-  in on the board (`ghost.alpha`) instead of sliding over the caption
-  bar. Short phone landscape (max-height 500px): the lesson controls
-  in one row and tighter type, so 640x360 and 844x390 fit every step
-  without a scroll. Decisions: OPEN-QUESTIONS "Lessons 4-6 (TU2)".
-  Changelog 3.2.0.
 
 ### PR 102: TU3 Last lessons, Show me, first-launch offer (3.3.0)
 - Lessons 7-10 in `LESSONS` (all ten built): ink (a: the stairs cover
@@ -140,3 +127,12 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   Run, Long Fold, puzzles, editor) at 390x844 and 1440x900: no console
   errors. Full suite 1278 tests in ~2.6 min on 4 cores.
   Decisions: OPEN-QUESTIONS "Health check (H4)". Changelog 3.3.1.
+
+### PR 104: D5 Design round: fold verbs (3.3.2)
+- Docs only: docs/08-roadmap.md "Fold verbs (D5)" (three verbs: Tuck,
+  Flip, Pleat; one per run, once per floor, bought with scraps; build
+  order V1-V3) and OPEN-QUESTIONS "Fold verbs (D5)". Decided on numbers
+  from an engine prototype: re-proving every template's needs with each
+  verb on, Flip and Pleat break none, Tuck breaks the key/plate lessons
+  of 4 layouts (and their foil copies), so a verb gets an off list per
+  layout (`VERB_OFF`). Changelog 3.3.2.

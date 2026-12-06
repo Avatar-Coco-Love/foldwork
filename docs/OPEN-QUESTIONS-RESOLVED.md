@@ -4,6 +4,46 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Fold verbs (D5) (PR 104, 2026-12-06, Claude's choice (creative
+  lead)): settles the roadmap's "Fold verbs as unlocks" question; the
+  design is docs/08-roadmap.md "Fold verbs (D5)".
+  - **Three verbs: Tuck, Flip, Pleat.** Tuck (inside reverse fold): the
+    folding side slides under the other side's stacks, so nothing is
+    covered and its riders are pinned beneath. Flip (mountain fold):
+    each moved stack lands upside down. Pleat: the side shifts one lane
+    across the crease instead of mirroring. Each is a different answer
+    to "where does the paper go", which keeps the fold the centre of the
+    game. Rejected: squash and petal folds (on a grid they collapse into
+    two-crease folds the Pocket Fold and diagonals already give, with no
+    clear preview), scissors (the Grand Mantis cuts; a cut strip is pure
+    power), crumple (no readable preview).
+  - **Global, one per run, once per floor.** Picked with the spirit,
+    bought with scraps (Tuck 40, Flip 50, Pleat 60). Per-spirit verbs
+    rejected (ties a verb to a spirit's HP and perk). Once per floor,
+    costing a charge and a turn, keeps it variety: a tool for one moment
+    of a floor, not a new default fold.
+  - **Measured before deciding:** with an engine prototype, every
+    template's `needs` were re-proven with each verb on (once per
+    floor). Flip and Pleat break none. Tuck breaks the key and plate
+    lessons of `f3-vault`, `f4-relay`, `f4-gatehouse` and `f6-drop`
+    (and their foil copies): it clears a thick row out of the way
+    without covering anything. A "locks and gates can't be tucked" rule
+    fixed none, so it was dropped. Instead a verb has an off list per
+    layout (`VERB_OFF`), shown like a checked twist ("Tuck off here");
+    tests prove every other template.
+  - **Verb paper forgets its crease** (no lifting back; a verb fold
+    never lifts): lifts stay the plain fold's, and a tucked or flipped
+    stack lifted back by its old hinge would tear through the layers
+    above it.
+  - **Riders:** a tuck or flip never buries the player or a Card Brute
+    (refused: 'buried', 'heavy'); an enemy it buries is pinned like any
+    pin. A key tucked under a lock opens it.
+  - **No `LOGIC_VERSION` bump:** plain folds are unchanged, so replays,
+    level codes and pars stand. Fold codes gain a verb letter; save
+    codes go to version 9 for the run's verb.
+  - **Order:** V1 engine (with a dev param), V2 runs (shop, spirit
+    screen, save codes, telemetry), V3 the verbs lesson.
+
 - Health check (H4) (PR 103, 2026-12-05, Claude's choice (creative
   lead)): the audit after Long Fold, materials, the Grand Mantis and the
   Tutorial.
