@@ -4,6 +4,21 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 105: V1 Verbs engine (3.4.0)
+- Tuck, Flip and Pleat in `core/fold.js` (`VERB_DEFS`, `fold.verb`):
+  a tuck slides the side under (riders pinned, nothing covered), a flip
+  lands stacks upside down, a pleat shifts the side one lane; verb paper
+  forgets its crease. Turn rules `rules.verb` / `uses.verb` (once a
+  floor), refusals 'buried', 'no-verb', 'verb-spent'; solver and hints
+  (`noVerb` first pass); fold codes `t`/`f`/`l`. `core/verbs.js`:
+  names, perks, `VERB_OFF` (tuck: f3-vault, f4-relay, f4-gatehouse,
+  f6-drop), `applyVerb`; `run.verb` → `floorSetupFor`.
+- Floor tests re-prove every template's needs with each verb (off list
+  held to be really broken), arenas' lines with each verb. Preview marks
+  (⤓ ⇅ ⇶, ghost and base per landing), pleat slide animation, three
+  sounds, HUD verb button (V), "Tuck off here" tag, tray entry, fold
+  history text, loadout `verb`. Dev param `?verb=`. Changelog 3.4.0.
+
 ### PR 104: D5 Design round: fold verbs (3.3.2)
 - Docs only: docs/08-roadmap.md "Fold verbs (D5)" (three verbs: Tuck,
   Flip, Pleat; one per run, once per floor, bought with scraps; build

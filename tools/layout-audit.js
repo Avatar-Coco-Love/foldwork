@@ -93,6 +93,10 @@ const SCREENS = [
   { name: 'lessons', url: '', steps: [['click', 'Tutorial']] },
   { name: 'floor-lesson', url: '?screen=lesson&lesson=keys&part=1' },
   { name: 'floor-lesson-try', url: '?screen=lesson&lesson=mantis&part=1', steps: [['click', 'Your turn']] },
+  // Fold verbs (3.4.0-3.6.0), added at H5: the HUD's verb button, and the
+  // verbs lesson's tallest board.
+  { name: 'floor-verb', url: '?screen=floor&floor=5&seed=7&verb=pleat&relics=all' },
+  { name: 'floor-lesson-verb', url: '?screen=lesson&lesson=verbs&part=3' },
 ];
 
 const TEXT = [

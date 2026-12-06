@@ -34,6 +34,7 @@ Checked on every PR that touches UI, with `tools/layout-audit.js` (15 device siz
 | Undo fold | Button / U | Button | U / Z |
 | Wait | Button / Space | Button | Space |
 | Pocket mode (Pocket Fold relic) | Pocket button / P | Pocket button | P; in fold mode the arrows along the crease move its lane, R turns it v ↔ h |
+| Fold verb (a run's Tuck, Flip or Pleat) | Verb button / V, then fold | Verb button, then drag | V, then fold as usual (V again drops it) |
 | Hint | Hint button | Hint button | H |
 | Restart floor | Pause menu | Pause menu | R (asks first) |
 | Take back last turn (Rewind Charm) | Pause menu, or the defeat panel | Same | Same |

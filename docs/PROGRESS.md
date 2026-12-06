@@ -20,8 +20,6 @@ pick of order:
 2. Watch the full suite's time (~3 min on 4 cores with the verb proofs):
    if it passes ~4 min, shard the heaviest template proofs or cache
    their solves.
-3. A health check (H5) after the verbs: audit, layout audit with the
-   HUD's verb button.
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -89,6 +87,7 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] TU2 Lessons 4-6 (3.2.0) (PR 101)
   - [x] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0) (PR 102)
 - [x] **H4 Health check** after 3.x (3.3.1) (PR 103)
+- [x] **H5 Health check** after the verbs (3.6.1) (PR 108)
 - [x] **Fold verbs** (D5; docs/08-roadmap.md "Fold verbs (D5)")
   - [x] D5 Design round: fold verbs (3.3.2) (PR 104)
   - [x] V1 Verbs engine: tuck, flip, pleat (3.4.0) (PR 105)
@@ -96,21 +95,6 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] V3 The verbs lesson (3.6.0) (PR 107)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 105: V1 Verbs engine (3.4.0)
-- Tuck, Flip and Pleat in `core/fold.js` (`VERB_DEFS`, `fold.verb`):
-  a tuck slides the side under (riders pinned, nothing covered), a flip
-  lands stacks upside down, a pleat shifts the side one lane; verb paper
-  forgets its crease. Turn rules `rules.verb` / `uses.verb` (once a
-  floor), refusals 'buried', 'no-verb', 'verb-spent'; solver and hints
-  (`noVerb` first pass); fold codes `t`/`f`/`l`. `core/verbs.js`:
-  names, perks, `VERB_OFF` (tuck: f3-vault, f4-relay, f4-gatehouse,
-  f6-drop), `applyVerb`; `run.verb` → `floorSetupFor`.
-- Floor tests re-prove every template's needs with each verb (off list
-  held to be really broken), arenas' lines with each verb. Preview marks
-  (⤓ ⇅ ⇶, ghost and base per landing), pleat slide animation, three
-  sounds, HUD verb button (V), "Tuck off here" tag, tray entry, fold
-  history text, loadout `verb`. Dev param `?verb=`. Changelog 3.4.0.
 
 ### PR 106: V2 Verbs in runs (3.5.0)
 - Shop kind `verb` ("Fold verbs", after Spirits; `optional`: no
@@ -134,3 +118,15 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   start with V (`withVerbKey`); hook `armVerb`; `hud.pressButton('verb')`;
   how lines "Tap Tuck, then drag…" / "Press V for Tuck, then F…".
   Lessons show no verb hint card. Changelog 3.6.0.
+
+### PR 108: H5 Health check after the verbs (3.6.1)
+- Fixes: seven HUD actions (Pocket and a verb) wrap to two rows in
+  portrait, the board and hint card making room (`hud-actions-crowded`,
+  `--hud-actions-extra`); the verbs lesson's Pleat part is a 5x4 board
+  (holes box you in; a plain fold turns one over beside you), since the
+  4x5 one fell under 32 px cells at 320x568 Large text.
+- Audit: unused imports (fold.js, preview.js) removed; doc paths and
+  CONVENTIONS symbols all real; docs 03 and 04 gain the verbs. Layout
+  audit gains `floor-verb` and `floor-lesson-verb`: 1320/1320 clean.
+  Full suite 1525 tests, ~2.8 min on 4 cores. Decisions: OPEN-QUESTIONS
+  "Health check (H5)". Changelog 3.6.1.

@@ -3,7 +3,7 @@
 // pass only reads typed arrays.
 
 import { validateFold, applyFold, AXES, verbOf } from '../core/fold.js';
-import { cellIndex, topLayer, findCreature, DIRS } from '../core/board.js';
+import { cellIndex, findCreature, DIRS } from '../core/board.js';
 import { coverEffect, soakCount, PLAYER_ID, act } from '../core/turn.js';
 import { keyMeetsLock } from '../core/environment.js';
 import {

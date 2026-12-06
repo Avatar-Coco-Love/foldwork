@@ -76,6 +76,17 @@ A card mantis that never folds: its blades cut new score lines into the card (B1
 - Fox is available from the start; Frog and Turtle unlock early using paper scraps (cheap).
 - Crab (60 scraps) and Heron (80) are the two new spirits (S0, OPEN-QUESTIONS "New spirits"); Rabbit (free first step) and Koi (Scout's Eye) stay ideas.
 
+## Fold verbs (D5; 3.4.0-3.6.0)
+Picked with the spirit (any spirit, one verb or Plain), once per floor at a charge and a turn. Rules in docs/02 "Fold verbs"; data in `core/verbs.js`. (H5: added.)
+
+| Verb | Cost | Perk |
+|---|---|---|
+| Tuck ⤓ | 40 | The folding side slides under the other side: nothing is covered, riders are pinned beneath. Off on f3-vault, f4-relay, f4-gatehouse, f6-drop (and their copies). |
+| Flip ⇅ | 50 | Each moved stack lands upside down: buried paper comes to the top. |
+| Pleat ⇶ | 60 | The side shifts one step across the crease instead of mirroring (straight creases). |
+
+Tutorial lesson 11 lends each verb in turn.
+
 ## Relics (26)
 **Fold relics (10)**
 1. Extra Crease: +1 fold charge per floor.

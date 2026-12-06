@@ -403,6 +403,10 @@ working. Read this at the start of every conversation (after
   portrait; short landscape, max-height 500px, puts the controls in one
   row so 640x360 fits every step unscrolled); a demo's tap on a HUD
   button: `hud.pressButton(id, ms)` ('undo', 'wait', 'verb').
+- A HUD with seven actions (Pocket and a verb, H5) gets
+  `hud-actions-crowded`: in portrait it wraps, and its extra height joins
+  the reserve (`report`) and `--hud-actions-extra`. An eighth action
+  needs the same check (tools/layout-audit.js `floor-verb`).
 - A verb fold in a demo (V3): its code carries the verb letter; the
   ghost taps the verb button (pointer) or its key list starts with 'v'
   (`withVerbKey`; `howText` reads "Press V for Tuck, then F…"), and
