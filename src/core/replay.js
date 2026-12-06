@@ -14,7 +14,9 @@
 //   'k'               take back the last turn (Rewind Charm)
 //   'f<axis><index><side>'  fold, e.g. 'fh3a' = { axis: 'h', index: 3,
 //                     side: 'after' } ('b' = before); a pocket fold adds
-//                     'p<lane>', e.g. 'fv2bp4' = { ..., pocket: 4 }
+//                     'p<lane>', e.g. 'fv2bp4' = { ..., pocket: 4 }; a fold
+//                     verb (D5) adds its letter, VERB_CODES: 't' tuck, 'f'
+//                     flip, 'l' pleat, e.g. 'fv2bt' = { ..., verb: 'tuck' }
 //   'x<n>'            rewind (fold history, playtest P4b): the floor goes
 //                     back to how it was after its first n accepted
 //                     actions, e.g. 'x4' = { type: 'rewind', to: 4 }. Only
@@ -27,6 +29,9 @@ const MOVES = { u: 'up', d: 'down', l: 'left', r: 'right' };
 const MOVE_CODES = Object.fromEntries(Object.entries(MOVES).map(([c, dir]) => [dir, c]));
 const SIDE_CODES = { before: 'b', after: 'a' };
 const SIDES = { b: 'before', a: 'after' };
+/** Fold verb → its letter in a fold code (D5); never reuse a letter. */
+export const VERB_CODES = Object.freeze({ tuck: 't', flip: 'f', pleat: 'l' });
+const VERBS = Object.fromEntries(Object.entries(VERB_CODES).map(([v, c]) => [c, v]));
 
 /** Action → code, or null for an action with no code. */
 export function encodeAction(action) {
@@ -39,7 +44,8 @@ export function encodeAction(action) {
     case 'fold': {
       const f = action.fold;
       if (!f || !SIDE_CODES[f.side]) return null;
-      return `f${f.axis}${f.index}${SIDE_CODES[f.side]}${f.pocket != null ? `p${f.pocket}` : ''}`;
+      if (f.verb != null && !VERB_CODES[f.verb]) return null;
+      return `f${f.axis}${f.index}${SIDE_CODES[f.side]}${f.pocket != null ? `p${f.pocket}` : ''}${f.verb != null ? VERB_CODES[f.verb] : ''}`;
     }
     case 'rewind': return Number.isInteger(action.to) && action.to >= 0 ? `x${action.to}` : null;
     default: return null;
@@ -55,10 +61,11 @@ export function decodeAction(code) {
   if (code === 'k') return { type: 'takeback' };
   const x = /^x(\d+)$/.exec(code);
   if (x) return { type: 'rewind', to: Number(x[1]) };
-  const m = /^f([a-z])(\d+)([ab])(?:p(\d+))?$/.exec(code);
-  if (!m) return null;
+  const m = /^f([a-z])(\d+)([ab])(?:p(\d+))?([a-z])?$/.exec(code);
+  if (!m || (m[5] !== undefined && !VERBS[m[5]])) return null;
   const fold = { axis: m[1], index: Number(m[2]), side: SIDES[m[3]] };
   if (m[4] !== undefined) fold.pocket = Number(m[4]);
+  if (m[5] !== undefined) fold.verb = VERBS[m[5]];
   return { type: 'fold', fold };
 }
 

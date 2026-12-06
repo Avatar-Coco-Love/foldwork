@@ -33,6 +33,7 @@
 //                 scored run was already played; no paper scraps)
 //     endless,    endless runs only (core/endless.js): { loop, twists,
 //                 gate?, won }; absent: loop 1, the normal run
+//     verb,       the run's fold verb (D5, core/verbs.js), or absent: none
 //     act,        Long Fold runs only (core/acts.js): { act, gate? }; its
 //                 floor and lastFloor count within the act. Absent: a
 //                 Short Run (older saves too)
@@ -51,6 +52,7 @@ import { CREATURE_DEFS } from './creatures.js';
 import { templateFloors } from './floors.js';
 import { applyRelics, relicDef, runHooks, RELIC_DEFS, RARITY_WEIGHTS } from './relics.js';
 import { spiritDef, spiritHook } from './spirits.js';
+import { applyVerb, isVerbId } from './verbs.js';
 import { createRng, fork, pickWeighted } from './rng.js';
 import { twistsOf, twistHooks } from './twists.js';
 import {
@@ -106,11 +108,12 @@ export function runLength(floors = templateFloors()) {
  * date) makes it that day's daily run: the date is its seed and it offers
  * every relic; `practice` marks a practice run (core/daily.js claimDaily
  * decides). `long` makes it a Long Fold run (core/acts.js), on act `act`;
- * never a daily one.
+ * never a daily one. `verb` is the run's fold verb (D5, core/verbs.js;
+ * kept as run.verb only when set).
  */
 export function createRun({
   seed, relics = [], spirit = null, floor = 1, lastFloor: last = runLength(), pool = RELIC_POOL_ALL,
-  daily = null, practice = false, long = false, act = 1,
+  daily = null, practice = false, long = false, act = 1, verb = null,
 } = {}) {
   const acts = long && !daily;
   const lastFloor = acts ? ACT_LENGTH : last;
@@ -135,6 +138,7 @@ export function createRun({
     cause: null,
     ...(daily ? { daily, practice: !!practice } : {}),
     ...(acts ? { act: { act } } : {}),
+    ...(isVerbId(verb) ? { verb } : {}),
   };
   run = spiritHook(spirit, 'gain', run);
   for (const id of relics) run = addRelic(run, id);
@@ -155,16 +159,18 @@ export function addRelic(run, id) {
  * rules and the carried HP. The setup's own rules (a template's material,
  * A2: foil's noLifts, card's scores) are part of the paper, so relics
  * can't drop them. `run` may also be a telemetry loadout
- * ({ spirit, relics, hp, maxHp, landings, rewinds, twists? }), which is how replays rebuild
+ * ({ spirit, relics, hp, maxHp, landings, rewinds, twists?, verb? }), which is how replays rebuild
  * a floor.
  */
 export function floorSetupFor(run, setup) {
   const spirit = run.spirit || null;
   const out = applyRelics(spiritHook(spirit, 'setup', setup, run), run.relics || [], run);
+  // The run's fold verb (D5), unless it is off on this template (VERB_OFF).
+  const verbRules = applyVerb({}, run.verb, setup.template && setup.template.id).setup.rules;
   return {
     ...out,
     // Endless twists (core/twists.js) last: a burden on top of the perks.
-    rules: twistHooks(twistsOf(run), 'rules', spiritHook(spirit, 'rules', { ...out.rules, ...(setup.rules || {}) })),
+    rules: twistHooks(twistsOf(run), 'rules', spiritHook(spirit, 'rules', { ...out.rules, ...(setup.rules || {}), ...verbRules })),
     hp: run.hp,
     maxHp: run.maxHp,
     landings: run.landings || 0,

@@ -11,7 +11,8 @@
 // floors are proven with straight ones, and diagonals multiply the folds
 // to try, so a diagonal search can run out of states before it reaches a
 // line a straight one finds at once (playtest: floor 8 with the Frog).
-// Pocket Fold's one-lane folds are held back the same way.
+// Pocket Fold's one-lane folds and fold verbs (D5) are held back the same
+// way.
 //
 // The floor screen keeps the line it got and walks it: lineKeys() names
 // the state before each step, so nextStep() answers without a new search
@@ -30,8 +31,8 @@ export const HINT_SOLVE = Object.freeze({ maxStates: 40000, maxTurns: 40 });
  *   { status: 'unknown' }               none found within the caps
  */
 export function findLine(state, opts = HINT_SOLVE) {
-  const extra = state.rules && (state.rules.diagonal || state.rules.pocket);
-  const passes = extra ? [{ noDiagonal: true, noPocket: true }, {}] : [{}];
+  const extra = state.rules && (state.rules.diagonal || state.rules.pocket || state.rules.verb);
+  const passes = extra ? [{ noDiagonal: true, noPocket: true, noVerb: true }, {}] : [{}];
   let capped = false;
   for (const noDamage of [true, false]) {
     for (const pass of passes) {

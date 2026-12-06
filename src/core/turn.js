@@ -152,7 +152,7 @@
 
 import { DIRS, inBounds, getCell, topLayer, findCreature, cloneBoard, isFooting, cellIndex } from './board.js';
 import { tileDef, itemDef, ITEM, TILE } from './tiles.js';
-import { validateFold, applyFold, foldMoves, isDiagonal, isPocket, creaseEdge } from './fold.js';
+import { validateFold, applyFold, foldMoves, isDiagonal, isPocket, isVerb, creaseEdge } from './fold.js';
 import { createCreature, creatureDef, isHeavy, isFlyer, CREATURE_DEFS } from './creatures.js';
 import { actingEnemies, reachField, planEnemy, enemiesInReach, spawnSpot, fieldAt } from './enemies.js';
 import {
@@ -213,12 +213,17 @@ export const SWAT_DAMAGE = 1;
  *   scores      null, or the only creases that fold: score keys (card,
  *               core/materials.js); others are refused ('not-scored'), and
  *               a scored diagonal needs no rules.diagonal
+ *   verb        null, or the fold verb this floor may play (D5: 'tuck',
+ *               'flip', 'pleat'; core/fold.js VERB_DEFS), `verbFolds`
+ *               times per floor (uses.verb); another verb is refused
+ *               ('no-verb'), and so is one with no use left ('verb-spent')
+ *   verbFolds   verb folds per floor (default 1)
  */
 export const DEFAULT_RULES = Object.freeze({
   undoDepth: 1, foldRefund: 0, wards: 0, foldGuard: false, freeLocks: 0, stackBump: 0, plateHold: 0,
   diagonal: false, waxCoat: false, pinDamage: 0, tapeTurns: 0, trapTurns: 0, echoFolds: 0, pocket: false,
   scout: false, compass: false, quickLifts: false, enemyDamage: 0, noHints: false, noLifts: false,
-  blotting: false, wetInk: 0, scores: null,
+  blotting: false, wetInk: 0, scores: null, verb: null, verbFolds: 1,
 });
 
 /** Damage a Crease Trap spike deals. */
@@ -270,6 +275,7 @@ export function createFloorState({
     foldKills: 0,
     uses: {
       wards: floorRules.wards, freeLocks: floorRules.freeLocks, landings, guard: false, echo: floorRules.echoFolds, rewinds,
+      verb: floorRules.verb ? floorRules.verbFolds : 0,
     },
     traps: [],
     prev: null,
@@ -330,6 +336,10 @@ export function foldCheck(state, fold) {
   if (!scoreAllows(scored, fold)) extra.push({ code: 'not-scored' });
   else if (isDiagonal(fold) && !(state.rules && state.rules.diagonal) && !scoredDiagonal(scored, fold)) extra.push({ code: 'no-diagonal' });
   if (isPocket(fold) && !(state.rules && state.rules.pocket)) extra.push({ code: 'no-pocket' });
+  if (isVerb(fold)) {
+    if (!state.rules || state.rules.verb !== fold.verb) extra.push({ code: 'no-verb' });
+    else if (!(state.uses && state.uses.verb > 0)) extra.push({ code: 'verb-spent' });
+  }
   if (state.rules && state.rules.noLifts && check.lift) extra.push({ code: 'no-lift' });
   if (state.charges <= 0) extra.push({ code: 'no-charges' });
   if (!extra.length) return check;
@@ -359,9 +369,12 @@ export function liveScores(state) {
  * it instead of falling, or is pinned under one that carries a creature
  * (riseOver). Pure; used by resolveFold and the fold preview.
  */
-export function coverEffect(board, from, to, fold = null) {
-  const dest = topLayer(board, to.col, to.row);
-  const src = topLayer(board, from.col, from.row);
+export function coverEffect(board, from, to, fold = null, { dest: givenDest, top = null } = {}) {
+  // `dest` / `top` (D5, the fold preview): the layer the landing covers
+  // (null: nothing stays there) and the landing's new top (a flip's is the
+  // moved stack's bottom layer), when they aren't the cells' own tops.
+  const dest = givenDest !== undefined ? givenDest : topLayer(board, to.col, to.row);
+  const src = top || topLayer(board, from.col, from.row);
   if (!dest || !dest.creature || !src) return null;
   if (isCutter(dest.creature)) return cutterCover(dest.creature, src, fold);
   if (tileDef(src.tile).hole) {
@@ -426,8 +439,17 @@ export function resolveFold(s, landings, emit, {
     if (s.status !== 'playing') break; // a boss drop won (or a fall lost) the floor
     const cell = getCell(s.board, l.to.col, l.to.row);
     const at = { col: l.to.col, row: l.to.row };
+    if (l.under) {
+      tuckLanding(s, cell, l, at, pinDamage, emit);
+      continue;
+    }
+    // A flip (D5): the moved stack's rider is now its lowest layer, under
+    // its own paper; the stack's old top (key and all) lies on the cell.
+    if (l.flip && l.count > 1 && cell.layers[l.baseHeight].creature) {
+      pinCovered(s, cell.layers[l.baseHeight], at, pinDamage, emit);
+    }
     const lower = l.baseHeight > 0 ? cell.layers[l.baseHeight - 1] : null;
-    const meet = keyMeetsLock(lower, cell.layers[cell.layers.length - 1]);
+    const meet = keyMeetsLock(lower, cell.layers[l.flip ? l.baseHeight : cell.layers.length - 1]);
     if (meet) {
       unlockLayer(meet.lock);
       spendKey(meet.key);
@@ -452,15 +474,38 @@ export function resolveFold(s, landings, emit, {
       top.creature = covered;
       emit({ type: 'rise', id: covered.id, at });
     } else if (hole && !isFlyer(covered)) fall(s, covered, at, emit);
-    else {
-      if (isBoss(covered)) covered.mark = null; // pinned: its fold fizzles
-      if (covered.jaws) covered.jaws = false; // pinned: its warning is off
-      emit({ type: 'pin', id: covered.id, at });
-      if (pinDamage > 0 && covered.id !== PLAYER_ID && !isBoss(covered)) hurtPinned(s, lower, at, pinDamage, emit);
-    }
+    else pinCovered(s, lower, at, pinDamage, emit);
   }
   if (s.pendingSheet) freshSheet(s, emit);
   return swatted;
+}
+
+// The creature on `layer` (at `at`) was just covered: pinned (docs/02).
+// A boss's mark and a guard's warning are off; Sharp Edge hurts it.
+function pinCovered(s, layer, at, pinDamage, emit) {
+  const covered = layer.creature;
+  if (isBoss(covered)) {
+    covered.mark = null; // pinned: its fold fizzles
+    if (covered.smooth) covered.smooth = null;
+  }
+  if (covered.jaws) covered.jaws = false; // pinned: its warning is off
+  emit({ type: 'pin', id: covered.id, at: { ...at } });
+  if (pinDamage > 0 && covered.id !== PLAYER_ID && !isBoss(covered)) hurtPinned(s, layer, at, pinDamage, emit);
+}
+
+// A tuck's landing (D5): the moved layers are the cell's bottom
+// `l.count`, under `l.under` layers that stayed on top. Its rider is
+// pinned under them (validateFold refused a player or a heavy one), and a
+// key meets a lock across the seam (the moved top, the old bottom).
+function tuckLanding(s, cell, l, at, pinDamage, emit) {
+  const seamLow = cell.layers[l.count - 1];
+  const meet = keyMeetsLock(seamLow, cell.layers[l.count]);
+  if (meet) {
+    unlockLayer(meet.lock);
+    spendKey(meet.key);
+    emit({ type: 'unlock', at: { ...at }, by: 'fold' });
+  }
+  if (seamLow.creature) pinCovered(s, seamLow, at, pinDamage, emit);
 }
 
 // The player's fold landed on a cutting boss (on `lower`; `top` is the
@@ -690,7 +735,8 @@ function checkFold(s, action) {
   scratch.foldCheck = check; // runFold applies the fold with it (the same board, cloned)
   if (check.ok) return null;
   const code = check.reasons[0]?.code;
-  return code === 'no-charges' || code === 'no-diagonal' || code === 'no-pocket' || code === 'no-lift' ? code : 'invalid-fold';
+  return code === 'no-charges' || code === 'no-diagonal' || code === 'no-pocket' || code === 'no-lift'
+    || code === 'no-verb' || code === 'verb-spent' || code === 'buried' ? code : 'invalid-fold';
 }
 
 // checkFold already passed (act runs it first).
@@ -706,6 +752,7 @@ function runFold(s, action, outerEmit, before) {
     },
   });
   s.charges -= 1;
+  if (isVerb(action.fold)) s.uses.verb -= 1;
   if (s.rules.quickLifts && foldMoves(before.board, action.fold).lift) scratch.lifted = true; // act() reads it
   if (s.rules.foldGuard) s.uses.guard = true;
   // The whole prior state, so undo also restores charges and anything the

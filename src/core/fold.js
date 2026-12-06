@@ -13,6 +13,12 @@
 //     pocket  optional (Pocket Fold): only one lane folds, the row (for
 //           'v') or column (for 'h') with this index; straight creases only.
 //           Whether a player may use it is a turn rule (rules.pocket).
+//     verb    optional (fold verbs, D5): how the folding side lands, from
+//           VERB_DEFS: 'tuck' (it slides under the other side's stacks),
+//           'flip' (each moved stack lands upside down), 'pleat' (the side
+//           shifts one lane across the crease instead of mirroring;
+//           straight creases only). Never with a pocket. Whether a player
+//           may use one is a turn rule (rules.verb, uses.verb).
 //
 // Diagonal creases (docs/OPEN-QUESTIONS.md): cells on the line are the
 // hinge. They are on neither side, so they stay put and are not covered.
@@ -50,6 +56,32 @@ import { tileDef } from './tiles.js';
 import { isHeavy } from './creatures.js';
 
 export const SIDES = Object.freeze(['before', 'after']);
+
+/**
+ * Fold verbs (D5, docs/08-roadmap.md "Fold verbs (D5)"). Each entry says
+ * how a verb's fold differs from a plain one:
+ *   under     moved layers go under the landing cell's stack (tuck)
+ *   flip      each moved stack lands in reverse order (flip)
+ *   shift     the folding side moves one lane across the crease instead
+ *             of mirroring (pleat); straight creases only
+ * Verb-folded layers forget their crease (hinge null): they never lift
+ * back, and a verb fold never lifts flaps.
+ */
+export const VERB_DEFS = Object.freeze({
+  tuck: Object.freeze({ id: 'tuck', under: true, flip: false, shift: false }),
+  flip: Object.freeze({ id: 'flip', under: false, flip: true, shift: false }),
+  pleat: Object.freeze({ id: 'pleat', under: false, flip: false, shift: true }),
+});
+
+/** The fold's verb def, or null for a plain fold. */
+export function verbOf(fold) {
+  return (fold && fold.verb != null && VERB_DEFS[fold.verb]) || null;
+}
+
+/** Whether the fold uses a verb (fold.verb). */
+export function isVerb(fold) {
+  return !!fold && fold.verb != null;
+}
 
 /**
  * Crease geometry per axis. Each entry:
@@ -152,6 +184,10 @@ export function creaseErrors(board, fold) {
   if (isPocket(fold) && !(Number.isInteger(fold.pocket) && fold.pocket >= 0 && fold.pocket < pocketLanes(board, fold.axis))) {
     errors.push({ code: 'bad-pocket', pocket: fold.pocket });
   }
+  if (isVerb(fold)) {
+    const verb = verbOf(fold);
+    if (!verb || isPocket(fold) || (verb.shift && geo.diagonal)) errors.push({ code: 'bad-verb', verb: fold.verb });
+  }
   return errors;
 }
 
@@ -187,8 +223,16 @@ export function creaseEdge(board, fold) {
 export function mirrorCell(board, fold, col, row) {
   const geo = AXES[fold.axis];
   if (!inPocket(fold, col, row) || !geo.onFoldingSide(fold, col, row, board)) return null;
-  const dest = geo.mirror(fold, col, row, board);
+  const dest = verbOf(fold)?.shift ? shiftCell(fold, col, row) : geo.mirror(fold, col, row, board);
   return { col: dest.col, row: dest.row, clipped: !inBounds(board, dest.col, dest.row) };
+}
+
+// A pleat (D5): the folding side moves one lane toward and across the
+// crease, so the lane beside it lands on the other side's first lane and
+// every other lane lands where its neighbour was.
+function shiftCell(fold, col, row) {
+  const step = fold.side === 'before' ? 1 : -1;
+  return fold.axis === 'v' ? { col: col + step, row } : { col, row: row + step };
 }
 
 /**
@@ -199,7 +243,7 @@ export function foldMapping(board, fold) {
   // The mapping depends only on the board's size and the crease, so it is
   // worked out once per shape (H1: the solver asks for it on every step).
   // Callers get fresh move objects; `from` and `to` are shared and frozen.
-  const key = `${board.w}x${board.h}:${fold.axis}${fold.index}${fold.side}${fold.pocket ?? ''}`;
+  const key = `${board.w}x${board.h}:${fold.axis}${fold.index}${fold.side}${fold.pocket ?? ''}${verbOf(fold)?.shift ? 's' : ''}`;
   let cached = MAPPINGS.get(key);
   if (!cached) {
     cached = [];
@@ -259,7 +303,7 @@ export function foldMoves(board, fold) {
   const moves = foldMapping(board, fold);
   const key = liftKey(fold);
   let lift = false;
-  for (const m of moves) {
+  for (const m of isVerb(fold) ? [] : moves) {
     if (!m.clipped && flapCount(board.cells[cellIndex(board, m.from.col, m.from.row)].layers, key)) {
       lift = true;
       break;
@@ -305,11 +349,25 @@ export function validateFold(board, fold) {
       if (height > max) reasons.push({ code: 'stack-overflow', col, row, height, max });
     }
   }
+  const verb = verbOf(fold);
+  // What stays on each landing cell (D5: a pleat lands on cells that are
+  // moving away themselves; a mirror fold's landing cells never move).
+  const leaving = verb && verb.shift ? new Map(moves.map((m) => [cellIndex(board, m.from.col, m.from.row), m.count])) : null;
   for (const m of moves) {
     if (!m.count) continue;
-    const dest = topLayer(board, m.to.col, m.to.row);
-    const src = topLayer(board, m.from.col, m.from.row);
-    if (!src || !dest || !isHeavy(dest.creature) || tileDef(src.tile).hole) continue;
+    const srcLayers = board.cells[cellIndex(board, m.from.col, m.from.row)].layers;
+    const destLayers = board.cells[cellIndex(board, m.to.col, m.to.row)].layers;
+    const stays = destLayers.length - ((leaving && leaving.get(cellIndex(board, m.to.col, m.to.row))) || 0);
+    const rider = srcLayers[srcLayers.length - 1].creature;
+    // Who the moved stack's own paper would cover (D5): under a tuck, its
+    // rider when anything stays below it; with a flip, a rider on 2+ layers.
+    const buried = rider && ((verb && verb.under && stays > 0) || (verb && verb.flip && m.count > 1));
+    if (buried && rider.kind === 'player') reasons.push({ code: 'buried', col: m.from.col, row: m.from.row });
+    else if (buried && isHeavy(rider)) reasons.push({ code: 'heavy', col: m.from.col, row: m.from.row, kind: rider.kind });
+    if (verb && verb.under) continue; // a tuck covers nobody on the landing cell
+    const dest = stays > 0 ? destLayers[stays - 1] : null;
+    const landTop = verb && verb.flip ? srcLayers[srcLayers.length - m.count] : srcLayers[srcLayers.length - 1];
+    if (!dest || !isHeavy(dest.creature) || tileDef(landTop.tile).hole) continue;
     reasons.push({ code: 'heavy', col: m.to.col, row: m.to.row, kind: dest.creature.kind });
   }
   return { ok: reasons.length === 0, reasons, perCellHeights, moves, lift };
@@ -324,7 +382,10 @@ export function validateFold(board, fold) {
  * replace) and the landings list, and returns the board. Each landing is
  *   { from, to, baseHeight, count }
  * meaning `count` layers moved from `from` onto `to`, sitting above the
- * `baseHeight` layers already there. Default: no resolution.
+ * `baseHeight` layers already there. A verb's landing (D5) adds `under`
+ * (a tuck: the moved layers are the cell's bottom `count`, with `under`
+ * layers above them; baseHeight 0) or `flip` (the moved layers are in
+ * reverse order). Default: no resolution.
  */
 export function applyFold(board, fold, { resolve = null, check: given = null, inPlace = false } = {}) {
   // `check`: validateFold(board, fold)'s result when the caller already
@@ -337,14 +398,39 @@ export function applyFold(board, fold, { resolve = null, check: given = null, in
   }
   const next = inPlace ? board : cloneBoard(board);
   const landings = [];
-  const hinge = hingeKey(fold);
+  const verb = verbOf(fold);
+  const hinge = verb ? null : hingeKey(fold);
+  if (verb && verb.shift) {
+    // A pleat (D5) lands on cells that are moving too: every moved stack
+    // leaves first, then lands. A mirror fold's landing cells never move.
+    const lifted = check.moves.filter((m) => m.count).map((m) => {
+      const src = next.cells[cellIndex(next, m.from.col, m.from.row)];
+      const moving = src.layers.splice(src.layers.length - m.count, m.count);
+      for (const l of moving) l.hinge = hinge;
+      return moving;
+    });
+    check.moves.filter((m) => m.count).forEach((m, n) => {
+      const dst = next.cells[cellIndex(next, m.to.col, m.to.row)];
+      landings.push({ from: m.from, to: m.to, baseHeight: dst.layers.length, count: m.count });
+      dst.layers.push(...lifted[n]);
+    });
+    return resolve ? resolve(next, landings) : next;
+  }
   for (const m of check.moves) {
     if (!m.count) continue;
     const src = next.cells[cellIndex(next, m.from.col, m.from.row)];
     const dst = next.cells[cellIndex(next, m.to.col, m.to.row)];
-    landings.push({ from: m.from, to: m.to, baseHeight: dst.layers.length, count: m.count });
     const moving = src.layers.splice(src.layers.length - m.count, m.count);
     for (const l of moving) l.hinge = hinge;
+    if (verb && verb.under && dst.layers.length) {
+      // A tuck (D5) slides under what is there: `under` counts the
+      // layers above it (baseHeight 0). Onto an empty cell it just lands.
+      landings.push({ from: m.from, to: m.to, baseHeight: 0, count: m.count, under: dst.layers.length });
+      dst.layers.unshift(...moving);
+      continue;
+    }
+    if (verb && verb.flip) moving.reverse(); // landings say `flip`: the rider is now the lowest moved layer
+    landings.push({ from: m.from, to: m.to, baseHeight: dst.layers.length, count: m.count, ...(verb && verb.flip ? { flip: true } : null) });
     dst.layers.push(...moving);
   }
   return resolve ? resolve(next, landings) : next;

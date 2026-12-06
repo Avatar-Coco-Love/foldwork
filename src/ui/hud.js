@@ -81,7 +81,7 @@ function createRelicTray() {
 }
 
 export function createHud(root, {
-  floor, lastFloor = null, loop = 1, label = null, shortLabel = null, onMenu, onUndo, onCancel, onWait, onHint = null, onConfirmFold = null, onPocket = null,
+  floor, lastFloor = null, loop = 1, label = null, shortLabel = null, onMenu, onUndo, onCancel, onWait, onHint = null, onConfirmFold = null, onPocket = null, onVerb = null, verb = null,
   onReserve = null,
 }) {
   const hp = createMeter('hud-hp', HEART, 'HP');
@@ -137,12 +137,20 @@ export function createHud(root, {
     class: 'btn hud-pocket', type: 'button', onclick: onPocket, 'aria-pressed': 'false', 'aria-keyshortcuts': 'P',
     title: 'Pocket Fold: fold only the row or column your drag starts in',
   }, 'Pocket');
+  // The run's fold verb (D5; V): pressed, the next fold uses it. `verb`
+  // is { name, glyph }; the label carries the uses left, the check mark
+  // says pressed without color.
+  const verbBtn = onVerb && verb && el('button', {
+    class: 'btn hud-verb', type: 'button', onclick: onVerb, 'aria-pressed': 'false', 'aria-keyshortcuts': 'V',
+    title: `${verb.name}: your fold verb, once per floor`,
+  }, `${verb.glyph} ${verb.name}`);
   const actions = el('div', { class: 'hud-actions' },
     undoBtn,
     waitBtn,
     cancelBtn,
     foldBtn,
     pocketBtn,
+    verbBtn,
     hintBtn,
     // Opens the pause menu (Resume, Restart Floor, Settings, …).
     el('button', {
@@ -220,6 +228,15 @@ export function createHud(root, {
       pocketBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
       pocketBtn.classList.toggle('btn-primary', !!on);
       pocketBtn.textContent = on ? 'Pocket ✓' : 'Pocket';
+    },
+    /** The verb button (D5): pressed, and how many verb folds are left. */
+    setVerb({ on = false, left = 0 } = {}) {
+      if (!verbBtn) return;
+      verbBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      verbBtn.classList.toggle('btn-primary', !!on);
+      verbBtn.disabled = left <= 0;
+      verbBtn.textContent = on ? `${verb.name} ✓` : `${verb.glyph} ${verb.name}`;
+      verbBtn.title = left <= 0 ? `${verb.name}: used on this floor` : `${verb.name}: your fold verb, once per floor`;
     },
     setHp(value, max) {
       hp.set(value, max);

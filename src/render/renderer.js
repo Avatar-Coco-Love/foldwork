@@ -1009,6 +1009,9 @@ function shooterLanes(board) {
 // holding a creature too heavy to pin gets the cross and a "!" badge. A
 // landing that pins a creature shows a paper clip; one that void-drops it a
 // dashed red outline and a "↓" badge; one that opens a lock a key badge.
+/** A fold verb's mark on the cells its preview lands on (D5; core/verbs.js glyphs). */
+const VERB_MARKS = Object.freeze({ tuck: '⤓', flip: '⇅', pleat: '⇶' });
+
 function drawFoldPreview(r, ctx) {
   const L = r.layout;
   const pv = r.scene && r.scene.preview;
@@ -1055,12 +1058,19 @@ function drawFoldPreview(r, ctx) {
       drawTack(ctx, p, bx, by, size * 0.26);
     } else {
       const src = board.cells[pv.source[i]].layers;
-      const base = board.cells[i].layers.length;
+      // D5: a verb's landing says what stays under it and what shows on
+      // top (a tuck shows nothing new: it slides under).
+      const base = pv.base ? pv.base[i] : board.cells[i].layers.length;
       const count = pv.moving[pv.source[i]];
-      if (count) {
+      const shown = pv.ghost ? pv.ghost[i] : src[src.length - 1];
+      if (count && shown) {
         ctx.globalAlpha = 0.6;
-        drawLayer(ctx, p, src[src.length - 1], o.x, o.y - (base + count - 1) * lift, size, true);
+        drawLayer(ctx, p, shown, o.x, o.y - (base + count - 1) * lift, size, true);
         ctx.globalAlpha = 1;
+      }
+      if (pv.verb && !(pv.soak && pv.soak[i])) {
+        // The verb's mark (shape, not color): ⤓ tuck, ⇅ flip, ⇶ pleat.
+        badge(ctx, p, o.x + size * 0.22, o.y + size * 0.22, size * 0.18, VERB_MARKS[pv.verb] || '', false);
       }
       const heavy = st === CELL.HEAVY;
       const over = st === CELL.OVERFLOW || heavy;
@@ -1233,6 +1243,10 @@ function drawFoldAnim(r, ctx) {
   const tf = -k * lineAt * ny;
   const rise = f.arc * size * 0.6 + f.hover * lift * 2;
   const sheets = anim.sheets;
+  if (anim.shift) {
+    drawPleatAnim(L, ctx, p, anim, f, size, lift);
+    return;
+  }
 
   // Shadows first, flat on the board under the flying sheet: soft, and
   // wider and lighter the higher the sheet flies (8d).
@@ -1281,6 +1295,24 @@ function drawFoldAnim(r, ctx) {
         ctx.fillRect(o.x + gap, o.y + gap, size - gap * 2, size - gap * 2);
       }
       ctx.restore();
+    }
+  }
+}
+
+// A pleat (D5): every sheet slides one cell toward its landing, lifted a
+// little while it moves, no turn over and no crease swing. `f.stack`
+// (0..1) is the eased progress.
+function drawPleatAnim(L, ctx, p, anim, f, size, lift) {
+  const t = f.stack;
+  const hop = Math.sin(Math.PI * t) * lift * 2;
+  for (const s of anim.sheets) {
+    const o = cellOrigin(L, s.col, s.row);
+    const to = cellOrigin(L, s.to % L.cols, Math.floor(s.to / L.cols));
+    const x = o.x + (to.x - o.x) * t;
+    const y = o.y + (to.y - o.y) * t;
+    const baseLift = (s.keep + t * (s.baseHeight - s.keep)) * lift + hop;
+    for (let i = 0; i < s.layers.length; i++) {
+      drawLayer(ctx, p, s.layers[i], x, y - baseLift - i * lift, size, i === s.layers.length - 1, null);
     }
   }
 }

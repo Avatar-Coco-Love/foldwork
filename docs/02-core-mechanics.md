@@ -49,6 +49,14 @@ Tack tile: built in 2.2 (designed in D1: `08-roadmap.md` "2.x content (D1)"; it 
   diagonal needs no diagonal unlock). The Grand Mantis cuts new scored
   lines into card (docs/03). (H4: added; materials were only in 08.)
 
+- **Fold verbs** (D5; docs/08-roadmap.md "Fold verbs (D5)"): a run may
+  carry one verb, usable once per floor at a charge and a turn. **Tuck:**
+  the folding side slides under the other side's stacks (nothing is
+  covered; its riders are pinned beneath). **Flip:** each moved stack
+  lands upside down. **Pleat:** the side shifts one lane across the
+  crease instead of mirroring (straight creases). Verb paper can't be
+  lifted back; a verb never buries the player or a Card Brute.
+
 ## Turn order
 1. Player acts (move, bump attack, fold, or wait).
 2. Enemies act in a fixed order (top-to-bottom, left-to-right), each moving or attacking.

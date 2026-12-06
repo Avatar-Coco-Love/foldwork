@@ -52,6 +52,27 @@ working. Read this at the start of every conversation (after
   competes with a pin): an ink floor's TIP_LINES entry asserts the soak.
   Ink relic fields `blotting` / `wetInk` are read only in `inkHit`.
 
+- Fold verbs (D5, V1) → `VERB_DEFS` in `fold.js` (how a verb lands:
+  `under` tuck, `flip`, `shift` pleat; `fold.verb`, `verbOf`, error
+  'bad-verb'; verb layers get `hinge` null and a verb fold never lifts).
+  `validateFold` refuses 'buried' (the player under a tuck or a flip) and
+  'heavy'; `applyFold`'s landings carry `under` (a tuck: moved layers at
+  the cell's bottom, baseHeight 0) or `flip`, and `resolveFold` pins
+  their riders (`tuckLanding`, `pinCovered`). Turn rules `rules.verb`,
+  `verbFolds`, `uses.verb` (in `stateKey`); refusals 'no-verb',
+  'verb-spent'. The solver tries `verb` folds (`candidateActions`,
+  `noVerb` holds them back in `findLine`). Fold codes add the verb letter
+  (`VERB_CODES`, replay.js; never reuse one). Player-facing data,
+  `VERB_OFF` (by layout) and `applyVerb` → `core/verbs.js`; `run.verb`
+  reaches `rules.verb` in `floorSetupFor` (off where VERB_OFF says).
+  A new verb: a `VERB_DEFS` entry, a `VERBS` entry, a code letter, a
+  sound (`SOUNDS[verb]`), a preview mark (`VERB_MARKS`), and its row in
+  the floor tests' verb proofs (they loop `VERB_IDS`; a layout it
+  breaks goes in `VERB_OFF`, which a test holds to be really broken).
+  Preview: `pv.verb`, `pv.base`, `pv.ghost`; animation `anim.shift`
+  (pleat slide, `drawPleatAnim`) and `anim.under`. HUD: `onVerb` /
+  `setVerb`, key V; the floor screen's `verbMode` and `armed(crease)`.
+
 ## Creatures, enemies, bosses
 
 - Creature kinds → `CREATURE_DEFS` (`core/creatures.js`) + a shape in

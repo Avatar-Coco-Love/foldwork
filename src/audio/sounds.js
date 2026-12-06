@@ -30,6 +30,22 @@ export const SOUNDS = Object.freeze({
     noise('highpass', 3200, 0.22, 0.05, 0.22),
     noise('highpass', 2600, 0.28, 0.06, 0.18),
   ],
+  // Fold verbs (D5). Tuck: a muffled swish that slides under, no crinkle.
+  tuck: [
+    noise('bandpass', 400, 0, 0.32, 0.45, { f1: 1400, q: 0.8, a: 0.08 }),
+    noise('lowpass', 700, 0.24, 0.1, 0.25),
+  ],
+  // Flip: the swish, then a double click as the stack turns over.
+  flip: [
+    noise('bandpass', 500, 0, 0.26, 0.45, { f1: 2600, q: 0.8, a: 0.07 }),
+    tone('triangle', 900, 0.2, 0.05, 0.22),
+    tone('triangle', 1200, 0.27, 0.05, 0.2),
+  ],
+  // Pleat: a flat slide, low to high, with one soft settle.
+  pleat: [
+    noise('lowpass', 900, 0, 0.3, 0.4, { f1: 1800, a: 0.05 }),
+    noise('highpass', 2400, 0.26, 0.05, 0.15),
+  ],
   // The swish backwards, crinkle first.
   unfold: [
     noise('highpass', 3000, 0, 0.04, 0.18),
@@ -141,7 +157,7 @@ export function soundLength(id) {
  */
 export function soundForEvent(ev) {
   switch (ev.type) {
-    case 'fold': return 'fold';
+    case 'fold': return (ev.fold && SOUNDS[ev.fold.verb]) ? ev.fold.verb : 'fold'; // a verb has its own (D5)
     case 'unfold':
     case 'sheet': return 'unfold';
     case 'bump':

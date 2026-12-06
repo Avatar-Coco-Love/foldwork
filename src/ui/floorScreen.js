@@ -43,6 +43,7 @@ import { runSummary } from '../core/summary.js';
 import { isBoss } from '../core/boss.js';
 import { moodFor } from '../audio/ambient.js';
 import { spiritDef } from '../core/spirits.js';
+import { verbInfo, isVerbId } from '../core/verbs.js';
 import { hintDef, hintsFor, boardHints, materialHints } from '../core/hints.js';
 import { loadSeenHints, saveSeenHints } from './hintStore.js';
 import { createFloorRecorder } from '../telemetry/floorRecorder.js';
@@ -137,6 +138,7 @@ export const floorScreen = {
     let shownBoard = state.board; // what the renderer shows (lags during playback)
     let newLayout = false; // tagged "New layout" until the first action (set once the HUD exists)
     let preview = null;
+    let verbMode = false; // the fold verb is armed (D5, toggleVerb)
     let ghost = null; // a lesson demo's ghost hand (render pass drawGhost)
     let queued = null; // one action pressed during playback (docs/04 input buffer)
     let lastEvents = []; // the latest action's events (a lesson's goal reads them)
@@ -158,6 +160,7 @@ export const floorScreen = {
       loadout: {
         spirit: run.spirit, relics: run.relics.slice(), hp: setup.hp, maxHp: setup.maxHp, landings: setup.landings,
         rewinds: setup.rewinds,
+        ...(run.verb ? { verb: run.verb } : {}), // the fold verb (D5); floorSetupFor drops it where VERB_OFF says
         ...(twistsOf(run).length ? { twists: twistsOf(run).slice() } : {}), // endless twists (core/twists.js)
         ...(hasChecked(run) ? { checked } : {}), // which checked twists were on (core/twistCheck.js)
       },
@@ -236,6 +239,8 @@ export const floorScreen = {
       hud.setKeys(state.keys);
       hud.setRelics(relicList);
       hud.setUndoEnabled(canUndo(state));
+      if (!(state.uses.verb > 0)) verbMode = false; // spent (an undo gives it back)
+      hud.setVerb({ on: verbMode, left: state.uses.verb || 0 });
       hud.setFoldStatus(preview ? foldStatusText(preview) : null, !!preview && foldStatusWarns(preview));
     };
 
@@ -244,6 +249,13 @@ export const floorScreen = {
     if (run.spirit) {
       const sp = spiritDef(run.spirit);
       relicList.unshift({ id: `spirit-${sp.id}`, name: `${sp.name} (spirit)`, text: sp.perk, glyph: sp.glyph });
+    }
+    // The run's fold verb (D5), after the spirit; off on some layouts.
+    const verbOff = !!run.verb && isVerbId(run.verb) && !state.rules.verb && !outsideRun;
+    if (isVerbId(run.verb) && !outsideRun) {
+      const v = verbInfo(run.verb);
+      relicList.unshift({ id: `verb-${v.id}`, name: `${v.name} (fold verb${verbOff ? ', off this floor' : ''})`, text: v.perk, glyph: v.glyph });
+      if (run.spirit) relicList.push(relicList.shift()); // the spirit stays first
     }
     if (inRun) {
       for (const t of twistsOf(run).map(twistDef)) {
@@ -270,6 +282,8 @@ export const floorScreen = {
       onHint: lesson ? () => lessonPlayer?.hint() : state.rules.noHints ? null : () => askHint(),
       onConfirmFold: () => input.confirmPending(),
       onPocket: state.rules.pocket ? () => togglePocket() : null,
+      onVerb: state.rules.verb ? () => toggleVerb() : null,
+      verb: state.rules.verb ? verbInfo(state.rules.verb) : null,
       onReserve: (reserve) => ctx.renderer.setReserve(reserve),
     });
 
@@ -277,7 +291,8 @@ export const floorScreen = {
     // seen before is tagged until the first action.
     newLayout = inRun && !!info.templateId && !!ctx.seeLayout?.(info.templateId);
     // A checked twist that is off here says so in the same tag (E4).
-    const offText = checked.off.length ? `${checked.off.map((id) => twistDef(id).name).join(' and ')} off here` : null;
+    const offNames = [...checked.off.map((id) => twistDef(id).name), ...(verbOff ? [verbInfo(run.verb).name] : [])];
+    const offText = offNames.length ? `${offNames.join(' and ')} off here` : null;
     const tagText = [newLayout ? '✦ New layout' : null, offText].filter(Boolean).join(' · ');
     if (tagText) {
       newLayout = true; // cleared at the first action
@@ -289,10 +304,30 @@ export const floorScreen = {
     function togglePocket() {
       if (!state.rules.pocket || state.status !== 'playing') return;
       pocketMode = !pocketMode;
+      if (pocketMode && verbMode) toggleVerb(); // one or the other: a verb never pockets
       input.cancel();
       hud.setPocket(pocketMode);
       hud.notify(pocketMode ? 'Pocket mode: a fold moves just the row or column you drag.' : 'Pocket mode off.', { info: true });
     }
+
+    // The fold verb (D5): a mode like Pocket Fold's, for one fold; sync()
+    // drops it once the floor's use is spent (verbMode is declared with
+    // the other per-floor flags above).
+    function toggleVerb() {
+      if (!state.rules.verb || state.status !== 'playing') return;
+      if (!(state.uses.verb > 0)) {
+        hud.notify(REFUSALS['verb-spent'], { info: true });
+        return;
+      }
+      verbMode = !verbMode;
+      if (verbMode && pocketMode) togglePocket();
+      input.cancel();
+      const v = verbInfo(state.rules.verb);
+      hud.setVerb({ on: verbMode, left: state.uses.verb });
+      hud.notify(verbMode ? `${v.name}: ${VERB_MODE_TEXT[v.id]}` : `${v.name} off.`, { info: true });
+    }
+    /** The crease as the player's next fold plays it: with the verb when armed. */
+    const armed = (crease) => (crease && verbMode && state.rules.verb ? { ...crease, verb: state.rules.verb } : crease);
 
     // Rewind Charm (once per run): back to before the latest action, from
     // the pause menu or the defeat panel. No animation: the board is simply
@@ -1103,22 +1138,28 @@ export const floorScreen = {
       getLayout: () => ctx.renderer.layout,
       getBoard: () => state.board,
       // Live scores (B1): the Grand Mantis's cuts snap and step like scores.
-      foldOptions: () => ({ diagonal: !!state.rules.diagonal, pocket: pocketMode, scores: liveScores(state) }),
+      // A pleat (D5) is straight only: diagonals are off while it is armed.
+      foldOptions: () => (verbMode && state.rules.verb === 'pleat'
+        ? { diagonal: false, pocket: false, scores: straightScores(liveScores(state)) }
+        : { diagonal: !!state.rules.diagonal, pocket: pocketMode, scores: liveScores(state) }),
       confirmFolds: () => ctx.settings.confirmFolds === 'on',
-      isValid: (crease) => !!foldPreview(state, crease)?.ok,
+      isValid: (crease) => !!foldPreview(state, armed(crease))?.ok,
+      onVerb: state.rules.verb ? () => toggleVerb() : null,
       onPending: (on) => hud.setFoldPending(on),
-      onPreview(crease) {
+      onPreview(drag) {
+        const crease = armed(drag);
         recorder.preview(crease);
         preview = crease ? foldPreview(state, crease) : null;
         sync();
       },
-      onConfirm(crease) {
+      onConfirm(drag) {
+        const crease = armed(drag);
         const pv = foldPreview(state, crease);
         recorder.foldAttempt();
         if (!pv || !pv.ok) {
           const reason = pv ? pv.reasons[0]?.code || 'invalid-fold' : 'invalid-fold';
           recorder.action({ type: 'fold', fold: crease }, ctx.inputSource(), { ok: false, reason });
-          if (pv && pv.reasons[0]?.code === 'no-charges') hud.notify(REFUSALS['no-charges']);
+          if (pv && ['no-charges', 'buried', 'verb-spent'].includes(pv.reasons[0]?.code)) hud.notify(REFUSALS[pv.reasons[0].code]);
           return false;
         }
         preview = null;
@@ -1245,7 +1286,9 @@ export function relicsPanel(list, onBack) {
 const STEP_TEXT = {
   fold: (a) => (a.fold.pocket != null
     ? 'Turn on Pocket mode, then fold along the dashed line: drag across it the way the arrow points, on the lane it marks.'
-    : 'Fold along the dashed line: drag across it the way the arrow points.'),
+    : a.fold.verb
+      ? `Press ${verbInfo(a.fold.verb).name} (V), then fold along the dashed line: drag across it the way the arrow points.`
+      : 'Fold along the dashed line: drag across it the way the arrow points.'),
   move: (a) => `Move ${a.dir} (follow the arrow).`,
   wait: () => 'Wait a turn (Wait, or Space).',
 };
@@ -1262,10 +1305,25 @@ const REFUSALS = {
   'no-pocket': 'Pocket folds need the Pocket Fold relic.',
   'no-lift': 'Foil: folded flaps can\'t be lifted back.',
   'not-scored': 'Card: fold only along a scored (dashed) line.',
+  'no-verb': null,
+  'verb-spent': 'Your fold verb is used up on this floor (Undo gives it back).',
+  buried: 'That would fold you under the paper.',
   'no-rewind': 'Nothing to take back.',
   'no-undo': 'Nothing to undo.',
   'invalid-fold': null,
 };
+
+/** What an armed fold verb does, for its HUD note (D5). */
+const VERB_MODE_TEXT = {
+  tuck: 'your next fold slides under the other side.',
+  flip: 'your next fold lands each stack upside down.',
+  pleat: 'your next fold shifts its side one step across the crease.',
+};
+
+/** Card's scores without the diagonals (a pleat folds straight lines only), or null. */
+function straightScores(scores) {
+  return scores ? scores.filter((k) => k[0] === 'v' || k[0] === 'h') : null;
+}
 
 /** HUD notes per event type (null = say nothing). */
 const NOTICES = {

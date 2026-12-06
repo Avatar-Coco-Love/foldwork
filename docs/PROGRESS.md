@@ -13,8 +13,9 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-D5 is done (PR 104): next is **V1 Verbs engine** (docs/08-roadmap.md
-"Fold verbs (D5)", build order 1). After V1-V3, optional work, Claude's
+V1 is done (PR 105): next is **V2 Verbs in runs** (docs/08-roadmap.md
+"Fold verbs (D5)", build order 2; seams in CONVENTIONS "Rules engine").
+After V2-V3, optional work, Claude's
 pick of order:
 1. More foil-only layouts (OPEN-QUESTIONS "Foil-only layouts (A3b)" says
    how they were found), and card-only ones.
@@ -90,26 +91,11 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [x] **H4 Health check** after 3.x (3.3.1) (PR 103)
 - [ ] **Fold verbs** (D5; docs/08-roadmap.md "Fold verbs (D5)")
   - [x] D5 Design round: fold verbs (3.3.2) (PR 104)
-  - [ ] V1 Verbs engine: tuck, flip, pleat (3.4.0)
+  - [x] V1 Verbs engine: tuck, flip, pleat (3.4.0) (PR 105)
   - [ ] V2 Verbs in runs: shop, spirit screen, save codes (3.5.0)
   - [ ] V3 The verbs lesson (3.6.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 102: TU3 Last lessons, Show me, first-launch offer (3.3.0)
-- Lessons 7-10 in `LESSONS` (all ten built): ink (a: the stairs cover
-  ink; b: a Mite on a tack, `on`, the new `tack` need), materials (a:
-  foil, with a `refused` lift step whose drag springs back; b: card,
-  score `h3`), crane (a: dodge, `w w` swatted; b: two folds drop a void
-  on it), mantis (card with no scores: dodge the cut, fold over it).
-- Show me on hint cards (`hud.showHint` actions, `aria`) and How to Play
-  (`howToPanel(onBack, { showMe })`) for every hint a lesson lists; the
-  lesson's route `back` (ui/lessons.js `lessonBack`: run, floor params,
-  How to Play) is offered on its done panel and pause menu. Passing a
-  lesson marks its hints seen. First-launch offer on the title
-  (`shouldOffer`, `ctx.entryLink`), `lesson.offer` (docs/07, Privacy).
-  docs/01 and docs/04 lines. Decisions: OPEN-QUESTIONS "Lessons 7-10 and
-  Show me (TU3)". Changelog 3.3.0.
 
 ### PR 103: H4 Health check after 3.x (3.3.1)
 - Fixes: a lesson's HUD label fits phones (`shortLabel`: the title alone
@@ -136,3 +122,18 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   verb on, Flip and Pleat break none, Tuck breaks the key/plate lessons
   of 4 layouts (and their foil copies), so a verb gets an off list per
   layout (`VERB_OFF`). Changelog 3.3.2.
+
+### PR 105: V1 Verbs engine (3.4.0)
+- Tuck, Flip and Pleat in `core/fold.js` (`VERB_DEFS`, `fold.verb`):
+  a tuck slides the side under (riders pinned, nothing covered), a flip
+  lands stacks upside down, a pleat shifts the side one lane; verb paper
+  forgets its crease. Turn rules `rules.verb` / `uses.verb` (once a
+  floor), refusals 'buried', 'no-verb', 'verb-spent'; solver and hints
+  (`noVerb` first pass); fold codes `t`/`f`/`l`. `core/verbs.js`:
+  names, perks, `VERB_OFF` (tuck: f3-vault, f4-relay, f4-gatehouse,
+  f6-drop), `applyVerb`; `run.verb` → `floorSetupFor`.
+- Floor tests re-prove every template's needs with each verb (off list
+  held to be really broken), arenas' lines with each verb. Preview marks
+  (⤓ ⇅ ⇶, ghost and base per landing), pleat slide animation, three
+  sounds, HUD verb button (V), "Tuck off here" tag, tray entry, fold
+  history text, loadout `verb`. Dev param `?verb=`. Changelog 3.4.0.

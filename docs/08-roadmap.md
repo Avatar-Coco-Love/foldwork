@@ -1268,7 +1268,7 @@ tuck`, `verb-flip`, `verb-pleat` (How to Play lines, shown when a run
 first carries the verb) point to it.
 
 **Build order (PR chunks in PROGRESS.md):**
-1. **V1 Verbs engine** (3.4.0): the three verbs in `core/fold.js`
+1. **V1 Verbs engine** (3.4.0; built in PR 105): the three verbs in `core/fold.js`
    (`VERB_DEFS`), turn rules (`rules.verb`, `uses.verb`, `buried`,
    pins under a tuck or flip), solver and replay codes, `VERB_OFF` and
    its proofs, preview cues, animation and sounds, the HUD verb button

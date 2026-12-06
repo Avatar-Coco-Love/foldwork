@@ -16,6 +16,8 @@
 //   onRestart()               R (outside fold mode; the owner confirms)
 //   onPocket()                P: toggle pocket mode (Pocket Fold; the
 //                             owner keeps the mode, foldOptions reports it)
+//   onVerb()                  V: arm or drop the run's fold verb (D5; the
+//                             owner adds it to the crease)
 //   foldOptions() → { diagonal, pocket, scores }  whether diagonal
 //                             creases are unlocked; whether pocket mode is
 //                             on; card's scored lines (null: any line)
@@ -45,7 +47,7 @@ import { cellAtPoint } from '../render/layout.js';
 
 export function createFoldInput({
   canvas, getLayout, getBoard, onPreview, onConfirm, onInvalid, onUndo, onMove, onTap, onWait, onHint, onRestart,
-  onPocket = null, foldOptions = () => ({}), confirmFolds = () => false, isValid = () => true, onPending = null,
+  onPocket = null, onVerb = null, foldOptions = () => ({}), confirmFolds = () => false, isValid = () => true, onPending = null,
 }) {
   let enabled = true;
   let busy = false;
@@ -236,6 +238,9 @@ export function createFoldInput({
       e.preventDefault();
     } else if ((key === 'p' || key === 'P') && onPocket && !e.repeat) {
       onPocket();
+      e.preventDefault();
+    } else if ((key === 'v' || key === 'V') && onVerb && !e.repeat) {
+      onVerb();
       e.preventDefault();
     }
   }

@@ -16,6 +16,7 @@ import {
   allVariants, checkFloor, generateFloor, templateById, needHolds, relaxedFloor, relaxedFloors, cannotWin, withDiagonals,
 } from '../src/core/floors.js';
 import { createRng } from '../src/core/rng.js';
+import { VERB_IDS, verbOffOn, VERB_OFF } from '../src/core/verbs.js';
 
 // Generous caps: the tests are where every variant gets proven (7x7
 // floors with a Spore Bloom need the most room).
@@ -111,6 +112,8 @@ for (const template of FLOOR_TEMPLATES) {
 // arenas keep their stored lines. S1: the Crab's instant lifts; S2: the
 // Heron's spearing pins.
 const SPIRIT_RULES = { crab: { quickLifts: true }, heron: { pinDamage: 1 } };
+/** Each fold verb's rules (D5), replayed over the arenas' stored lines like a spirit's. */
+const VERB_RULES = Object.fromEntries(VERB_IDS.map((verb) => [`${verb} verb`, { verb }]));
 for (const template of FLOOR_TEMPLATES.filter((t) => (t.needs || []).length && !t.line)) {
   for (const [spirit, rules] of Object.entries(SPIRIT_RULES)) {
     test(`template ${template.id}: still needs ${template.needs.join(' + ')} as the ${spirit}`, () => {
@@ -122,12 +125,41 @@ for (const template of FLOOR_TEMPLATES.filter((t) => (t.needs || []).length && !
     });
   }
 }
+// Fold verbs (D5): every template keeps its lessons with each verb on
+// (once per floor), except where the verb is off (VERB_OFF, by layout)...
+for (const template of FLOOR_TEMPLATES.filter((t) => (t.needs || []).length && !t.line)) {
+  for (const verb of VERB_IDS.filter((v) => !verbOffOn(v, template.id))) {
+    test(`template ${template.id}: still needs ${template.needs.join(' + ')} with the ${verb} verb`, () => {
+      for (const v of allVariants(template)) {
+        const built = buildFloor(template, v);
+        const as = { ...built, rules: { ...(built.rules || {}), verb } };
+        for (const id of template.needs) assert.ok(needHolds(as, id, PROOF, { diagonal: false }), `${template.id} ${JSON.stringify(v)}: ${id}`);
+      }
+    });
+  }
+}
+// ...and every layout on an off list really needs it: the verb skips a
+// lesson there (so the list can't go stale).
+test('verbs: every VERB_OFF layout breaks a lesson with that verb on', () => {
+  for (const [verb, ids] of Object.entries(VERB_OFF)) {
+    for (const id of ids) {
+      const template = templateById(id);
+      const broken = allVariants(template).some((v) => {
+        const built = buildFloor(template, v);
+        const as = { ...built, rules: { ...(built.rules || {}), verb } };
+        return template.needs.some((need) => !needHolds(as, need, PROOF, { diagonal: false }));
+      });
+      assert.ok(broken, `${verb} off on ${id} for no reason`);
+    }
+  }
+});
+
 // ...and the arenas' stored lines still beat the Crane with each spirit's
 // rules on. An instant lift (the Crab) is followed by a Wait, which gives
 // the enemies the turn the lift used to take.
 test('templates: every boss arena\'s stored line still wins as each new spirit', () => {
   for (const t of FLOOR_TEMPLATES.filter((t) => t.line)) {
-    for (const [spirit, rules] of Object.entries(SPIRIT_RULES)) {
+    for (const [spirit, rules] of Object.entries({ ...SPIRIT_RULES, ...VERB_RULES })) {
       const built = buildFloor(t);
       let state = createFloorState({ ...built, hp: 1, rules: { ...(built.rules || {}), ...rules } });
       for (const action of t.line.map(decodeAction)) {

@@ -226,7 +226,8 @@ through it (`--type feedback`, `--after N` for only new rows), and
 All `dv: 1` except `session.start` and `run.start` (`dv: 2`) and `run.end` (`dv: 3`). Floor events share a tag: `floor`, `seed`, `source`
 (`template` | `dev`), `templateId`, `variant`, `loadout` (what the floor
 started with: `spirit`, `relics`, `hp`, `maxHp`, `landings`, and `twists`
-on endless floors with twists held (1.1; absent: none); replays need
+on endless floors with twists held (1.1; absent: none), `verb` when the
+run carries a fold verb (D5, 3.4; absent: none); replays need
 it; logs without `spirit` predate spirits and had none), `loop` on
 endless floors past loop 1 (1.1; the template and variant still rebuild
 the floor), and `overrides`

@@ -62,10 +62,18 @@ const FOLD_TEXT = {
     : 'Lower-right corner folded up across a diagonal'),
 };
 
+/** How a fold verb (D5) changes the description: appended to it. */
+const VERB_TEXT = Object.freeze({
+  tuck: '(tucked under)',
+  flip: '(flipped)',
+  pleat: '(pleated one step)',
+});
+
 /** A short description of a fold on a board of `board`'s size. */
 export function foldText(board, fold) {
   const text = FOLD_TEXT[fold.axis];
   if (!text) return 'A fold';
+  if (fold.verb && VERB_TEXT[fold.verb]) return `${text(fold, board)} ${VERB_TEXT[fold.verb]}`;
   if (fold.pocket == null) return text(fold, board);
   return `${text(fold, board)}, ${fold.axis === 'v' ? 'row' : 'column'} ${fold.pocket + 1} only (pocket fold)`;
 }
