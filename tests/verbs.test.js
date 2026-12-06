@@ -181,3 +181,29 @@ test('preview: a tuck shows nothing new on top and pins its rider; a flip ghosts
   assert.equal(pleat.effect[7], EFFECT.NONE);
   assert.equal(pleat.player, null);
 });
+
+test('verbs in runs: shop row, meta pick, run rules (off where VERB_OFF says), summary row', async () => {
+  const { shopCatalog, unlockCost } = await import('../src/core/unlocks.js');
+  const { createMeta, parseMeta } = await import('../src/core/meta.js');
+  const { createRun, floorSetupFor } = await import('../src/core/run.js');
+  const { runSummary } = await import('../src/core/summary.js');
+  const { templateById, buildFloor } = await import('../src/core/floors.js');
+  const { VERBS, VERB_IDS, VERB_OFF, verbOffOn } = await import('../src/core/verbs.js');
+  const section = shopCatalog(createMeta()).find((s) => s.kind === 'verb');
+  assert.deepEqual(section.items.map((it) => it.id), VERB_IDS);
+  for (const id of VERB_IDS) assert.equal(unlockCost('verb', id), VERBS[id].cost);
+  assert.equal(createMeta().verb, null);
+  assert.equal(parseMeta({ v: 1, verb: 'pleat' }).verb, 'pleat');
+  assert.equal(parseMeta({ v: 1, verb: 7 }).verb, null);
+  // The run's verb reaches the floor's rules, except on an off layout.
+  const run = createRun({ seed: '5', verb: 'tuck' });
+  const on = floorSetupFor(run, buildFloor(templateById('f1-bridge')));
+  assert.equal(on.rules.verb, 'tuck');
+  const offId = VERB_OFF.tuck[0];
+  assert.ok(verbOffOn('tuck', `${offId}-foil`), 'a copy follows its layout');
+  assert.ok(!floorSetupFor(run, buildFloor(templateById(offId))).rules.verb);
+  assert.ok(!floorSetupFor(createRun({ seed: '5' }), buildFloor(templateById('f1-bridge'))).rules.verb);
+  const lost = { ...run, status: 'lost', cause: 'hp' };
+  assert.ok(runSummary(lost).rows.some((r) => r.id === 'verb' && r.value.includes('Tuck')));
+  assert.ok(!runSummary({ ...lost, verb: undefined }).rows.some((r) => r.id === 'verb'));
+});

@@ -294,6 +294,15 @@ const ctx = {
     }
     return { counted: result.counted, streak: potdStreak(result.meta, date) };
   },
+  /**
+   * The fold verb picked on the spirit screen (D5), remembered in the meta
+   * for the next run (null: none). Dev runs save nothing.
+   */
+  setVerb(verb) {
+    if (devRun || ctx.meta.verb === (verb || null)) return;
+    ctx.meta = { ...ctx.meta, verb: verb || null };
+    metaStore.write(ctx.meta);
+  },
   /** The relics a run on the player's own unlocks may offer. */
   relicPool() {
     return relicPool(ctx.meta, unlockOpts);
@@ -351,7 +360,9 @@ const ctx = {
       lastFloor: ctx.run.lastFloor,
       // dv 2 (3.0.0): 'short' or 'long' (Long Fold; lastFloor is then an act's).
       mode: runMode(ctx.run),
-    }, { dv: 2 });
+      // dv 3 (3.5.0): the run's fold verb (D5), or null.
+      verb: ctx.run.verb || null,
+    }, { dv: 3 });
     ctx.saveRun();
   },
   /** Drop the challenge (taken, or Not now), and its link from the address bar. */

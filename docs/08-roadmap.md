@@ -1273,7 +1273,7 @@ first carries the verb) point to it.
    pins under a tuck or flip), solver and replay codes, `VERB_OFF` and
    its proofs, preview cues, animation and sounds, the HUD verb button
    and key; dev param `?verb=tuck` to play one.
-2. **V2 Verbs in runs** (3.5.0): the shop row, the spirit screen's verb
+2. **V2 Verbs in runs** (3.5.0; built in PR 106): the shop row, the spirit screen's verb
    choice, `run.verb`, save code version 9, telemetry, How to Play
    lines and hint cards.
 3. **V3 The verbs lesson** (3.6.0): lesson 11 (three parts), Show me

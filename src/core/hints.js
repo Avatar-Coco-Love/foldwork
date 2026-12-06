@@ -198,7 +198,26 @@ export const HINTS = Object.freeze({
     text: 'Card bends only along its scored lines, the dashed ones: fold from either side of a score, diagonals too, but nowhere else.',
     on: 'start',
   },
+  // Fold verbs (D5): shown on the first floor of a run that carries one.
+  'verb-tuck': {
+    title: 'Tuck',
+    text: 'Your fold verb, once a floor: press Tuck (V), then fold. The side you fold slides under the other side\'s paper, so nothing there is covered, and anyone riding it is pinned underneath.',
+    on: 'start',
+  },
+  'verb-flip': {
+    title: 'Flip',
+    text: 'Your fold verb, once a floor: press Flip (V), then fold. Each stack you fold lands upside down: its bottom sheet comes up on top, and whatever stood on it ends up underneath.',
+    on: 'start',
+  },
+  'verb-pleat': {
+    title: 'Pleat',
+    text: 'Your fold verb, once a floor: press Pleat (V), then fold a straight crease. The side shifts one step across the crease instead of turning over, so everything on it moves one tile the way it faced.',
+    on: 'start',
+  },
 });
+
+/** Fold verb hints (D5): a floor whose rules carry the verb shows its hint. */
+export const VERB_HINTS = Object.freeze({ tuck: 'verb-tuck', flip: 'verb-flip', pleat: 'verb-pleat' });
 
 export function hintDef(id) {
   return HINTS[id] || null;

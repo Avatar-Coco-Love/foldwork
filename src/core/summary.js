@@ -9,6 +9,7 @@
 import { BOSS_FLOOR } from './run.js';
 import { relicDef } from './relics.js';
 import { spiritDef } from './spirits.js';
+import { VERBS } from './verbs.js';
 import { shopKind } from './unlocks.js';
 import { dailyLabel } from './daily.js';
 import { endlessReach, loopLabel } from './endless.js';
@@ -63,6 +64,7 @@ export function runSummary(run, scraps = null) {
       ...(run.daily ? [{ id: 'daily', label: 'Daily', value: `${dailyLabel(run.daily)} · ${run.practice ? 'practice' : 'scored run'}` }] : []),
       ...(long ? [{ id: 'act', label: 'Long Fold', value: won ? `All ${ACT_COUNT} acts` : `Act ${run.act.act} of ${ACT_COUNT}` }] : []),
       { id: 'spirit', label: 'Spirit', value: spirit ? `${spirit.glyph} ${spirit.name}` : 'None' },
+      ...verbRow(run),
       { id: 'floors', label: 'Floors cleared', value: `${run.cleared} / ${runFloors(run)}` },
       { id: 'hp', label: 'HP', value: `${won ? run.hp : 0} / ${run.maxHp}` },
       { id: 'relics', label: 'Relics', value: relics.length ? String(relics.length) : 'None', items: relics },
@@ -73,6 +75,12 @@ export function runSummary(run, scraps = null) {
       { id: 'seed', label: 'Seed', value: run.seed },
     ],
   };
+}
+
+// The run's fold verb (D5), when it carried one.
+function verbRow(run) {
+  const verb = run.verb && VERBS[run.verb];
+  return verb ? [{ id: 'verb', label: 'Fold verb', value: `${verb.glyph} ${verb.name}` }] : [];
 }
 
 // "+27 (140 saved)": the run's scraps and the bank after it. The list
@@ -115,6 +123,7 @@ function endlessSummary(run, scraps) {
     rows: [
       { id: 'endless', label: 'Deepest', value: loopLabel(reach.loop, reach.floor) },
       { id: 'spirit', label: 'Spirit', value: spirit ? `${spirit.glyph} ${spirit.name}` : 'None' },
+      ...verbRow(run),
       { id: 'floors', label: 'Floors cleared', value: `${run.cleared} (${since} since the win)` },
       { id: 'hp', label: 'HP', value: `${lost ? 0 : run.hp} / ${run.maxHp}` },
       { id: 'relics', label: 'Relics', value: relics.length ? String(relics.length) : 'None', items: relics },

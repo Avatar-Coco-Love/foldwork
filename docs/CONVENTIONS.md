@@ -72,6 +72,12 @@ working. Read this at the start of every conversation (after
   Preview: `pv.verb`, `pv.base`, `pv.ghost`; animation `anim.shift`
   (pleat slide, `drawPleatAnim`) and `anim.under`. HUD: `onVerb` /
   `setVerb`, key V; the floor screen's `verbMode` and `armed(crease)`.
+- Verbs in runs (V2) → shop kind `verb` (`SHOP_KINDS`, `optional`: no
+  starter); the spirit screen's verb row (`verbRow`, last pick in
+  `meta.verb` via `ctx.setVerb`); `run.verb` in save codes (version 9,
+  `CODE_VERBS`, append only); hints `VERB_HINTS` (core/hints.js; the
+  floor screen's `floorHints` puts the verb's first); summary row
+  `verb`; telemetry `run.start` dv 3 `verb`.
 
 ## Creatures, enemies, bosses
 

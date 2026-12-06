@@ -46,14 +46,14 @@ test('unlocks: costs (docs/03): relics by rarity, Frog 30, Turtle 50, palettes 5
 });
 
 test('unlocks: every item of every kind is a starter or has a price', () => {
-  for (const { kind, defs } of SHOP_KINDS) {
+  for (const { kind, defs, optional } of SHOP_KINDS) {
     for (const [id, def] of Object.entries(defs)) {
       assert.equal(def.id, id, `${kind} ${id}: id matches its key`);
       const way = unlockWay(def);
       if (way === 'shop') assert.ok(Number.isInteger(unlockCost(kind, id)) && unlockCost(kind, id) > 0, `${kind} ${id}: no price`);
       if (way === 'reward') assert.equal(typeof def.unlockText, 'string', `${kind} ${id}: say how to earn it`);
     }
-    assert.ok(Object.values(defs).some((d) => unlockWay(d) === 'starter'), `${kind}: a new player owns one`);
+    if (!optional) assert.ok(Object.values(defs).some((d) => unlockWay(d) === 'starter'), `${kind}: a new player owns one`);
   }
 });
 
@@ -86,7 +86,7 @@ test('unlocks: grants are free; the shop lists items with their state', () => {
   assert.equal(at('spirit', 'frog').state, 'buy');
   assert.deepEqual([at('spirit', 'turtle').state, at('spirit', 'turtle').short], ['short', 5]);
   assert.equal(at('relic', 'extra-crease'), undefined, 'starters are not shop items');
-  assert.deepEqual(shopCatalog(meta).map((s) => s.kind), ['spirit', 'relic', 'palette']);
+  assert.deepEqual(shopCatalog(meta).map((s) => s.kind), ['spirit', 'verb', 'relic', 'palette']);
   assert.ok(shopCatalog(rich(0), { all: true }).flatMap((s) => s.items).every((it) => it.state === 'owned'), 'dev: all owned');
 });
 
@@ -94,7 +94,7 @@ test('unlocks: what a run banked made affordable', () => {
   const before = rich(20);
   const after = bankScraps(before, 20);
   // 40: Frog and the common shop relics.
-  assert.deepEqual(newlyAffordable(before, after).map((it) => it.id), ['frog', 'crease-trap', 'sticky-tape', 'blotting-paper']);
+  assert.deepEqual(newlyAffordable(before, after).map((it) => it.id), ['frog', 'tuck', 'crease-trap', 'sticky-tape', 'blotting-paper']);
   assert.ok(newlyAffordable(before, bankScraps(before, 30)).some((it) => it.id === 'kraft'));
   assert.deepEqual(newlyAffordable(after, bankScraps(after, 1)), []);
   assert.equal(affordable(rich(0)).length, 0);

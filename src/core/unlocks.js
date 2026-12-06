@@ -6,7 +6,8 @@
 // joins it by being added to its table, with no shop code to change:
 //
 //   SHOP_KINDS   one entry per kind of unlock, in shop order:
-//                { kind, title, noun, defs: { [id]: def }, cost(def) }
+//                { kind, title, noun, defs: { [id]: def }, cost(def),
+//                optional? (no starter: having none is the default) }
 //                (noun: one item, in a sentence: "Frog (spirit)")
 //
 // Each def says how the player gets it with an optional `unlock` field:
@@ -32,6 +33,7 @@
 
 import { RELIC_DEFS } from './relics.js';
 import { SPIRIT_DEFS } from './spirits.js';
+import { VERBS } from './verbs.js';
 // Palettes are plain data (no DOM); the shop sells them like any content.
 import { PALETTES } from '../render/palette.js';
 
@@ -43,6 +45,9 @@ export const PALETTE_COST = 50;
 
 export const SHOP_KINDS = Object.freeze([
   { kind: 'spirit', title: 'Spirits', noun: 'spirit', defs: SPIRIT_DEFS, cost: () => null },
+  // Fold verbs (D5, V2): each def carries its own cost. `optional`: no
+  // starter, since a run without one (a plain fold) is the default.
+  { kind: 'verb', title: 'Fold verbs', noun: 'fold verb', defs: VERBS, cost: () => null, optional: true },
   { kind: 'relic', title: 'Relics', noun: 'relic', defs: RELIC_DEFS, cost: (def) => RELIC_COSTS[def.rarity] ?? null },
   { kind: 'palette', title: 'Palettes', noun: 'palette', defs: PALETTES, cost: () => PALETTE_COST },
 ]);

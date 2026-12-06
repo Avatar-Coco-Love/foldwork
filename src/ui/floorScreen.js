@@ -44,7 +44,7 @@ import { isBoss } from '../core/boss.js';
 import { moodFor } from '../audio/ambient.js';
 import { spiritDef } from '../core/spirits.js';
 import { verbInfo, isVerbId } from '../core/verbs.js';
-import { hintDef, hintsFor, boardHints, materialHints } from '../core/hints.js';
+import { hintDef, hintsFor, boardHints, materialHints, VERB_HINTS } from '../core/hints.js';
 import { loadSeenHints, saveSeenHints } from './hintStore.js';
 import { createFloorRecorder } from '../telemetry/floorRecorder.js';
 import { createRng, fork, nextInt, chance } from '../core/rng.js';
@@ -199,6 +199,8 @@ export const floorScreen = {
 
     // Tutorial hints: one card at a time, each shown once per player.
     const seenHints = loadSeenHints();
+    // The floor's hints, and its fold verb's first (D5: once per player).
+    const floorHints = [...(state.rules.verb && VERB_HINTS[state.rules.verb] ? [VERB_HINTS[state.rules.verb]] : []), ...(info.hints || [])];
     const hintQueue = [];
     let hintShown = null;
 
@@ -464,7 +466,7 @@ export const floorScreen = {
     // Hints from a newer trigger replace the card on screen (and anything
     // still queued): the latest one is about what just happened.
     function queueHints(trigger) {
-      const ids = hintsFor(info.hints, trigger, seenHints, PLAYER_ID).filter((id) => id !== hintShown);
+      const ids = hintsFor(floorHints, trigger, seenHints, PLAYER_ID).filter((id) => id !== hintShown);
       if (!ids.length) return;
       if (hintShown && trigger.type !== 'start') dismissHint('replaced');
       hintQueue.length = 0;

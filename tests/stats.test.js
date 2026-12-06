@@ -137,7 +137,7 @@ test('stats: practice dailies are listed with no scraps; telemetry summary', () 
   meta = { ...meta, scraps: 200 };
   meta = buyUnlock(meta, 'spirit', 'frog').meta;
   assert.deepEqual(metaSummary(meta, NOW), {
-    scraps: 170, earned: 30, runs: 2, won: 1, unlocks: { spirit: 1, relic: 0, palette: 0 }, dailyDays: 1, dailyStreak: 1,
+    scraps: 170, earned: 30, runs: 2, won: 1, unlocks: { spirit: 1, verb: 0, relic: 0, palette: 0 }, dailyDays: 1, dailyStreak: 1,
   });
 });
 
