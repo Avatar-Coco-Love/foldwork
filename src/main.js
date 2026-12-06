@@ -30,6 +30,7 @@
 //   ?relics=extra-crease,spring-crease   start runs with these relics
 //                   (core/relics.js ids, or 'all')
 //   ?spirit=frog    spirit for runs started without the select screen
+//   ?verb=tuck      fold verb for those runs (D5: tuck, flip, pleat)
 //                   (?screen=floor, ?screen=offer); default none
 //   ?unlocks=all    own every unlock this session (shop, spirits, relic
 //                   pool, palettes); nothing is bought or saved
@@ -77,6 +78,7 @@ import {
 } from './core/run.js';
 import { RELIC_DEFS, isRelic } from './core/relics.js';
 import { isSpirit } from './core/spirits.js';
+import { isVerbId } from './core/verbs.js';
 import {
   loadSettings, saveSettings, normalizeSettings, resolveMotion, textScale,
 } from './ui/settings.js';
@@ -163,9 +165,11 @@ const devRelics = params.relics === 'all'
   ? Object.keys(RELIC_DEFS)
   : String(params.relics || '').split(',').filter(isRelic);
 const devSpirit = isSpirit(params.spirit) ? params.spirit : null;
+// ?verb=tuck: the fold verb for runs started without the spirit screen (D5).
+const devVerb = isVerbId(params.verb) ? params.verb : null;
 // Dev params that change how runs start or play. Such runs are never
 // saved, so testing with them can't overwrite the player's run.
-const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks', 'act', 'lesson'];
+const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'verb', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks', 'act', 'lesson'];
 // ?mode=long: every new run a Long Fold run (core/acts.js), with or
 // without the title row (3.0.0) being open.
 const longMode = params.mode === 'long';
@@ -328,11 +332,12 @@ const ctx = {
    */
   startRun({
     floor = 1, spirit = devSpirit, seed = null, retry = false, openPool = false, daily = null, long = false,
+    verb = devVerb,
   } = {}) {
     ctx.seed = daily || seed || newSeed();
     const pool = openPool ? RELIC_POOL_ALL : ctx.relicPool();
     ctx.run = createRun({
-      seed: ctx.seed, relics: devRelics, floor, spirit, pool, daily, long: long || longMode,
+      seed: ctx.seed, relics: devRelics, floor, spirit, pool, daily, long: long || longMode, verb,
     });
     ctx.claimDaily();
     ctx.runId = newRunId();

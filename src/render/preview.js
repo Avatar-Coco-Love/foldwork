@@ -2,7 +2,7 @@
 // Pure (no DOM). Built once per crease change, not per frame, so the draw
 // pass only reads typed arrays.
 
-import { validateFold, applyFold, AXES } from '../core/fold.js';
+import { validateFold, applyFold, AXES, verbOf } from '../core/fold.js';
 import { cellIndex, topLayer, findCreature, DIRS } from '../core/board.js';
 import { coverEffect, soakCount, PLAYER_ID, act } from '../core/turn.js';
 import { keyMeetsLock } from '../core/environment.js';
@@ -33,14 +33,17 @@ export const EFFECT = Object.freeze({
  * @returns {{ fold, ok, reasons, heights: number[], state: Uint8Array,
  *   source: Int16Array, moving: Uint8Array, effect: Uint8Array,
  *   unlock: Uint8Array, unlocks: number, soak: Uint8Array,
- *   player: 'pin'|'drop'|null, lift, line, slides }}
+ *   player: 'pin'|'drop'|null, lift, line, slides, verb, base, ghost }}
  *   `source[dest]` is the cell index whose stack lands on `dest` (or -1).
  *   `moving[src]` is how many top layers leave cell `src` (all of them,
  *   or a lifted flap's: `lift`, core/fold.js foldMoves).
  *   `effect[dest]` is an EFFECT; `unlock[dest]` is 1 where the landing
  *   stacks a key and a lock together (the lock opens), `unlocks` counts
  *   them. `soak[dest]` is 1 where the landing soaks up ink all the way to
- *   its top (core/turn.js soakCount): the cell stays ink. `player` says what the fold does to the player. `line` is
+ *   its top (core/turn.js soakCount): the cell stays ink. `player` says what the fold does to the player. `verb`
+ *   is the fold's verb id (D5) or null; `base[dest]` the layers left under
+ *   a landing, `ghost[dest]` the layer it shows on top (null for a tuck,
+ *   which slides under). `line` is
  *   creaseSegment(). Returns null for a malformed crease.
  */
 export function buildFoldPreview(board, fold) {
@@ -55,35 +58,60 @@ export function buildFoldPreview(board, fold) {
   const soak = new Uint8Array(n);
   let unlocks = 0;
   let player = null;
+  const verb = verbOf(fold);
+  // What lands where (D5): `base[dest]` layers stay under the landing (a
+  // pleat lands on cells that move away themselves), `ghost[dest]` is the
+  // layer the landing shows on top (a flip's is the moved stack's bottom;
+  // a tuck's is null: it goes under and the top stays).
+  const base = new Uint8Array(n);
+  const ghost = new Array(n).fill(null);
   for (const m of check.moves) {
     const from = cellIndex(board, m.from.col, m.from.row);
     if (check.lift && !m.count) continue; // no flap here: the cell stays
-    if (m.clipped) {
-      state[from] = CELL.CLIPPED;
-      continue;
+    if (m.clipped) state[from] = CELL.CLIPPED;
+    else if (!m.count && m.held) state[from] = CELL.HELD; // a tack keeps it all (core/fold.js heldCount)
+    else {
+      state[from] = CELL.LEAVING;
+      moving[from] = m.count;
     }
-    if (!m.count && m.held) {
-      state[from] = CELL.HELD; // a tack keeps it all (core/fold.js heldCount)
-      continue;
-    }
-    state[from] = CELL.LEAVING;
-    if (!m.count) continue; // nothing actually moves
-    moving[from] = m.count;
+  }
+  for (const m of check.moves) {
+    if (!m.count || m.clipped) continue; // nothing actually moves
+    const from = cellIndex(board, m.from.col, m.from.row);
     const to = cellIndex(board, m.to.col, m.to.row);
+    const srcLayers = board.cells[from].layers;
+    const destLayers = board.cells[to].layers;
+    const stays = destLayers.length - moving[to];
     state[to] = CELL.LANDING;
     source[to] = from;
-    if (keyMeetsLock(topLayer(board, m.to.col, m.to.row), topLayer(board, m.from.col, m.from.row))) {
+    base[to] = stays;
+    const srcTop = srcLayers[srcLayers.length - 1];
+    const rider = srcTop.creature;
+    if (verb && verb.under && stays > 0) {
+      // A tuck slides under: nobody there is covered; its rider is.
+      if (keyMeetsLock(srcTop, destLayers[0])) {
+        unlock[to] = 1;
+        unlocks += 1;
+      }
+      if (rider) effect[to] = EFFECT.PIN;
+      continue;
+    }
+    const top = verb && verb.flip ? srcLayers[srcLayers.length - m.count] : srcTop;
+    ghost[to] = top;
+    const dest = stays > 0 ? destLayers[stays - 1] : null;
+    if (keyMeetsLock(dest, srcTop)) {
       unlock[to] = 1;
       unlocks += 1;
     }
-    if (soakCount(board, m.from, m.to, m.count) === m.count) soak[to] = 1;
-    const fx = coverEffect(board, m.from, m.to, fold);
+    if (!verb && soakCount(board, m.from, m.to, m.count) === m.count) soak[to] = 1;
+    if (verb && verb.flip && m.count > 1 && rider) effect[to] = EFFECT.PIN; // buried under its own paper
+    const fx = dest ? coverEffect(board, m.from, m.to, fold, { dest, top }) : null;
     if (!fx) continue;
     if (fx === 'heavy') continue; // the fold is refused (reason 'heavy')
     // B1: a fold along the Mantis's cut hits it (the drop cue); any other
     // landing on it slices through (the Moth's rise cue).
     effect[to] = fx === 'drop' || fx === 'cut' ? EFFECT.DROP : fx === 'rise' || fx === 'slice' ? EFFECT.RISE : EFFECT.PIN;
-    if (topLayer(board, m.to.col, m.to.row).creature.id === PLAYER_ID) player = fx;
+    if (dest.creature.id === PLAYER_ID) player = fx;
   }
   for (const r of check.reasons) {
     if (r.code === 'stack-overflow') state[cellIndex(board, r.col, r.row)] = CELL.OVERFLOW;
@@ -91,6 +119,7 @@ export function buildFoldPreview(board, fold) {
   }
   return {
     fold, ok: check.ok, reasons: check.reasons, heights: check.perCellHeights, state, source, moving, effect, unlock, unlocks, soak, player, lift: check.lift,
+    verb: verb ? verb.id : null, base, ghost,
     line: creaseSegment(board, fold),
     slides: [], // filled by the caller from slidePreview(), which needs the floor state
   };

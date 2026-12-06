@@ -4,6 +4,21 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 102: TU3 Last lessons, Show me, first-launch offer (3.3.0)
+- Lessons 7-10 in `LESSONS` (all ten built): ink (a: the stairs cover
+  ink; b: a Mite on a tack, `on`, the new `tack` need), materials (a:
+  foil, with a `refused` lift step whose drag springs back; b: card,
+  score `h3`), crane (a: dodge, `w w` swatted; b: two folds drop a void
+  on it), mantis (card with no scores: dodge the cut, fold over it).
+- Show me on hint cards (`hud.showHint` actions, `aria`) and How to Play
+  (`howToPanel(onBack, { showMe })`) for every hint a lesson lists; the
+  lesson's route `back` (ui/lessons.js `lessonBack`: run, floor params,
+  How to Play) is offered on its done panel and pause menu. Passing a
+  lesson marks its hints seen. First-launch offer on the title
+  (`shouldOffer`, `ctx.entryLink`), `lesson.offer` (docs/07, Privacy).
+  docs/01 and docs/04 lines. Decisions: OPEN-QUESTIONS "Lessons 7-10 and
+  Show me (TU3)". Changelog 3.3.0.
+
 ### PR 101: TU2 More lessons (3.2.0)
 - Lessons 4-6 in `LESSONS`: keys (a: key and lock; b: plate and gate
   with thick top rows, riding the plate up), mites (a: wait, then bump,

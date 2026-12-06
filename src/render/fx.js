@@ -10,7 +10,7 @@
 // Game logic never waits on this: the board is already folded when the
 // animation starts. The animation only shows how it got there.
 
-import { validateFold } from '../core/fold.js';
+import { validateFold, verbOf } from '../core/fold.js';
 import { creaseSegment } from './preview.js';
 import { cellIndex, cloneBoard } from '../core/board.js';
 
@@ -55,12 +55,17 @@ export function foldDurationMs(motion) {
  *           moving stack: `layers` lift off (col,row) from above the `keep`
  *           layers that stay there (a lifted flap: core/fold.js) and land
  *           on cell index `to` above `baseHeight` layers already there.
+ *   shift   a pleat (D5): the sheets slide one cell, they don't turn over
+ *   under   a tuck (D5): the sheets settle under the landing stacks
  * Clipped and empty source cells don't move, so they are not sheets.
  */
 export function buildFoldAnim(boardBefore, fold) {
   const base = cloneBoard(boardBefore);
   const sheets = [];
   const moves = validateFold(boardBefore, fold).moves || [];
+  const verb = verbOf(fold);
+  // A pleat lands on cells that move away themselves: what stays there.
+  const leaving = new Map(moves.map((m) => [cellIndex(boardBefore, m.from.col, m.from.row), m.count]));
   for (const m of moves) {
     if (!m.count) continue;
     const index = cellIndex(boardBefore, m.from.col, m.from.row);
@@ -74,11 +79,13 @@ export function buildFoldAnim(boardBefore, fold) {
       to,
       layers: keep ? all.slice(keep) : all,
       keep,
-      baseHeight: boardBefore.cells[to].layers.length,
+      baseHeight: verb && verb.under ? 0 : boardBefore.cells[to].layers.length - (leaving.get(to) || 0),
     });
     base.cells[index].layers.length = keep;
   }
-  return { fold, base, sheets, line: creaseSegment(boardBefore, fold) };
+  return {
+    fold, base, sheets, line: creaseSegment(boardBefore, fold), shift: !!(verb && verb.shift), under: !!(verb && verb.under),
+  };
 }
 
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);

@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.4.0', date: '2026-12-06', pr: 105,
+    title: 'Fold verbs, under the hood',
+    notes: [
+      'The three fold verbs now work in the game\'s rules: Tuck, Flip and Pleat each have their own preview marks, animation and sound. You\'ll be able to buy and pick them in the next update.',
+      'Every floor was checked with each verb: on four layouts a Tuck would skip the floor\'s lesson, so it stays off there and the floor says so.',
+    ],
+  },
+  {
     version: '3.3.2', date: '2026-12-06', pr: 104,
     title: 'Planning fold verbs',
     notes: [

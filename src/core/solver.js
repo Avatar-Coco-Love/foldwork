@@ -24,6 +24,8 @@
 //              Hint button tries straight lines first: far fewer states)
 //   noPocket   skip Pocket Fold's one-lane folds where rules.pocket allows
 //              them (held back with diagonals, for the same reason)
+//   noVerb     skip fold verbs where rules.verb allows one (D5; held back
+//              with diagonals too)
 //   onProgress called with (explored, maxStates) every PROGRESS_STEP
 //              expanded states (the editor's proof shows it, L3); null: never
 //   goal       (state, events, start) → bool: what counts as solved (the
@@ -39,9 +41,9 @@
 
 import { act, PLAYER_ID } from './turn.js';
 import { DIRS, findCreature } from './board.js';
-import { AXES, SIDES, axesFor, pocketLanes } from './fold.js';
+import { AXES, SIDES, axesFor, pocketLanes, VERB_DEFS } from './fold.js';
 
-export const SOLVER_DEFAULTS = Object.freeze({ maxStates: 20000, maxTurns: 40, noFolds: false, noPins: false, noDamage: false, noDiagonal: false, noPocket: false, onProgress: null, goal: null });
+export const SOLVER_DEFAULTS = Object.freeze({ maxStates: 20000, maxTurns: 40, noFolds: false, noPins: false, noDamage: false, noDiagonal: false, noPocket: false, noVerb: false, onProgress: null, goal: null });
 /** How often (in expanded states) solve() calls onProgress: rare enough to cost nothing. */
 export const PROGRESS_STEP = 1000;
 
@@ -53,7 +55,7 @@ export const PROGRESS_STEP = 1000;
  * `noDiagonal` (the Hint's straight-first pass).
  */
 export function candidateActions(board, {
-  noFolds = false, diagonal = false, pocket = false, scores = null, noDiagonal = false,
+  noFolds = false, diagonal = false, pocket = false, scores = null, noDiagonal = false, verb = null,
 } = {}) {
   const list = Object.keys(DIRS).map((dir) => ({ type: 'move', dir }));
   list.push({ type: 'wait' });
@@ -65,6 +67,13 @@ export function candidateActions(board, {
       if (scored && !scored.has(`${axis}${index}`)) continue;
       for (const side of SIDES) list.push({ type: 'fold', fold: { axis, index, side } });
     }
+  }
+  // A fold verb (D5, rules.verb): every crease the floor folds again with
+  // the verb (a pleat: straight creases only).
+  if (verb) {
+    const shift = VERB_DEFS[verb].shift;
+    const plain = list.filter((a) => a.type === 'fold' && !(shift && AXES[a.fold.axis].diagonal));
+    for (const a of plain) list.push({ type: 'fold', fold: { ...a.fold, verb } });
   }
   // Pocket Fold (rules.pocket): one lane of a straight crease folds.
   if (pocket) {
@@ -111,7 +120,7 @@ export function stateKey(state, { playerHp = true } = {}) {
   const u = state.uses || {};
   // One short string built in place: the search keeps one per state, so
   // ids (tiles, items, kinds) are replaced by one-character codes.
-  let key = `${state.keys},${state.charges},${u.wards},${u.freeLocks},${u.landings},${u.echo},${u.rewinds},${u.guard ? 1 : 0}|`;
+  let key = `${state.keys},${state.charges},${u.wards},${u.freeLocks},${u.landings},${u.echo},${u.rewinds},${u.guard ? 1 : 0},${u.verb || 0}|`;
   if (state.traps && state.traps.length) key += `${JSON.stringify(state.traps)}|`;
   const cells = state.board.cells;
   for (let i = 0; i < cells.length; i++) {
@@ -153,12 +162,13 @@ function playerHp(state) {
 
 export function solve(start, options = {}) {
   const {
-    maxStates, maxTurns, noFolds, noPins, noDamage, noDiagonal, noPocket, onProgress, goal,
+    maxStates, maxTurns, noFolds, noPins, noDamage, noDiagonal, noPocket, noVerb, onProgress, goal,
   } = { ...SOLVER_DEFAULTS, ...options };
   const diagonal = !noDiagonal && !!(start.rules && start.rules.diagonal);
   const pocket = !noPocket && !!(start.rules && start.rules.pocket);
   const scores = searchScores(start);
-  const actions = candidateActions(start.board, { noFolds, diagonal, pocket, scores, noDiagonal });
+  const verb = (!noVerb && start.rules && start.rules.verb) || null;
+  const actions = candidateActions(start.board, { noFolds, diagonal, pocket, scores, noDiagonal, verb });
   const fail = (explored, capped) => ({ solvable: false, actions: null, turns: null, folds: null, explored, capped });
   if (!goal && start.status === 'won') return { solvable: true, actions: [], turns: 0, folds: 0, explored: 0, capped: false };
   if (start.status !== 'playing') return fail(0, false);
@@ -181,7 +191,7 @@ export function solve(start, options = {}) {
       continue;
     }
     for (const action of actions) {
-      if (action.type === 'fold' && node.state.charges <= 0) continue;
+      if (action.type === 'fold' && (node.state.charges <= 0 || (action.fold.verb && !node.state.uses.verb))) continue;
       const result = act(node.state, action);
       if (!result.ok || result.state.status === 'lost') continue;
       if (noPins && action.type === 'fold' && result.events.some(isPinEvent)) continue;
