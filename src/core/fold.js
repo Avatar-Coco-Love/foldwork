@@ -51,7 +51,7 @@
 //   drops it (docs/OPEN-QUESTIONS.md).
 // - Fold charges are the caller's concern.
 
-import { DEFAULT_MAX_STACK, inBounds, cellIndex, cloneBoard, topLayer } from './board.js';
+import { DEFAULT_MAX_STACK, inBounds, cellIndex, cloneBoard } from './board.js';
 import { tileDef } from './tiles.js';
 import { isHeavy } from './creatures.js';
 

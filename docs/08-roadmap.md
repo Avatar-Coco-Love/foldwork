@@ -920,9 +920,11 @@ What each teaches, and its captions (watch steps; then the try prompt):
    stings along its row, and you stand in it." / a plain fold of its
    column, previewed and cancelled, would stand it on the stairs / "Tuck
    slides the side under instead." b) Flip: the stairs lie under the
-   corner's top sheet; a flip brings them out on top. c) Pleat: a plain
-   fold of the top, previewed and cancelled, would turn the walls over
-   onto the player; a pleat slides the stairs one step over the gap.
+   corner's top sheet; a flip brings them out on top. c) Pleat: holes box
+   the player in; a plain fold of their side, previewed and cancelled,
+   would turn a hole over beside them; a pleat shifts them one step off
+   the island (H5: a 5x4 board replaced PR 107's 4x5, too small on a
+   320 px phone at Large text).
    Each part's `needs` include `verb` (no goal line without it).
 
 **Goals** (`LESSON_GOALS`, core/lessons.js; each `(state, events,
@@ -1270,8 +1272,8 @@ owned (as spirits).
   existing replay, level code and par is unchanged.
 
 **The lesson.** An eleventh Tutorial lesson, **Fold verbs**, with three
-parts (tuck an enemy away, flip an exit up, pleat the stairs one step
-over a gap; built in PR 107: each part lends its verb, and two show the
+parts (tuck an enemy away, flip an exit up, pleat yourself off an
+island; built in PR 107: each part lends its verb, and two show the
 plain fold going wrong first), open to everyone so a player can see a
 verb before buying it. Hints `verb-
 tuck`, `verb-flip`, `verb-pleat` (How to Play lines, shown when a run

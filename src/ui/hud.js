@@ -144,7 +144,10 @@ export function createHud(root, {
     class: 'btn hud-verb', type: 'button', onclick: onVerb, 'aria-pressed': 'false', 'aria-keyshortcuts': 'V',
     title: `${verb.name}: your fold verb, once per floor`,
   }, `${verb.glyph} ${verb.name}`);
-  const actions = el('div', { class: 'hud-actions' },
+  // Pocket and a verb together make seven actions: on a narrow portrait
+  // phone they wrap to two rows (H5), and the board makes room (report).
+  const crowded = !!pocketBtn && !!verbBtn;
+  const actions = el('div', { class: crowded ? 'hud-actions hud-actions-crowded' : 'hud-actions' },
     undoBtn,
     waitBtn,
     cancelBtn,
@@ -176,12 +179,22 @@ export function createHud(root, {
   // The hint card sits above the action bar in portrait; report its height
   // (plus its gap) so the board moves up instead of being covered. In
   // landscape the card is in the side panel and layout.js ignores this.
+  // A crowded action bar that wrapped adds its extra height too (and the
+  // card sits that much higher: --hud-actions-extra).
   let reserved = 0;
   function report(height) {
-    const bottom = height > 0 ? Math.ceil(height) + 8 : 0;
+    const extra = actionsExtra();
+    hud.style.setProperty('--hud-actions-extra', `${extra}px`);
+    const bottom = (height > 0 ? Math.ceil(height) + 8 : 0) + extra;
     if (bottom === reserved) return;
     reserved = bottom;
     onReserve?.({ bottom });
+  }
+  /** How far a wrapped (crowded, portrait) action bar overflows its band. */
+  function actionsExtra() {
+    if (!crowded || !globalThis.matchMedia?.('(orientation: portrait)').matches) return 0;
+    const band = parseFloat(getComputedStyle(hud).getPropertyValue('--hud-bottom')) || 0;
+    return Math.max(0, Math.ceil(actions.getBoundingClientRect().height) - band);
   }
   const slotHeight = () => Math.max(hintCard ? hintCard.getBoundingClientRect().height : 0, dock ? dock.getBoundingClientRect().height : 0);
   const sizer = onReserve && typeof ResizeObserver === 'function'
@@ -191,8 +204,10 @@ export function createHud(root, {
     sizer?.disconnect();
     if (hintCard) sizer?.observe(hintCard);
     if (dock) sizer?.observe(dock);
-    if (!hintCard && !dock) report(0);
+    if (crowded) sizer?.observe(actions);
+    report(slotHeight());
   }
+  if (crowded) observeSlot();
 
   function show(node, onEscape) {
     overlay?.remove();

@@ -436,6 +436,21 @@ body {
 /* Portrait: a long hint scrolls rather than squeezing the board (the
    board makes room for the card, layout.js reserve). */
 @media (orientation: portrait) {
+  /* Seven actions (Pocket and a fold verb, H5): wrap to two rows where
+     they don't fit; hud.js reports the extra height so the board and the
+     hint card move up by it. */
+  .hud-actions.hud-actions-crowded {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 6px;
+    height: auto;
+    min-height: var(--hud-bottom);
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .hud-hint {
+    bottom: calc(var(--hud-bottom) + var(--hud-actions-extra, 0px) + 8px);
+  }
   .hud-hint {
     max-height: 30vh;
     overflow-y: auto;

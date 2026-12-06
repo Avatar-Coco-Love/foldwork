@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.6.1', date: '2026-12-06', pr: 108,
+    title: 'Health check',
+    notes: [
+      'With both Pocket Fold and a fold verb, the buttons under the board now wrap to two rows on narrow phones instead of squeezing their labels.',
+      'The Pleat part of the Fold verbs lesson has a new, shorter board that stays readable on small phones.',
+    ],
+  },
+  {
     version: '3.6.0', date: '2026-12-06', pr: 107,
     title: 'The fold verbs lesson',
     notes: [

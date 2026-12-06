@@ -4,6 +4,18 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Health check (H5) (PR 108, 2026-12-06, Claude's choice (creative
+  lead)): after the fold verbs.
+  - **Seven actions wrap.** Pocket Fold plus a verb make seven HUD
+    actions, which can't fit 320 px at 44 px each. In portrait the row
+    wraps to two lines (`hud-actions-crowded`) and hud.js reports the
+    extra height into the board's reserve and `--hud-actions-extra` (the
+    hint card sits above it). Rejected: hiding Hint, or glyph-only verb
+    labels (still too wide at 320 px).
+  - **The pleat part's board** changed to 5x4 (see "The verbs lesson").
+  - Audit: two unused imports from V1 removed; docs 03 and 04 gain the
+    verbs. Layout audit gains the verb HUD and the verbs lesson: 1320
+    screen checks clean. Full suite 1525 tests, ~2.8 min on 4 cores.
 - The verbs lesson (V3) (PR 107, 2026-12-06, Claude's choice (creative
   lead)): lesson 11 "Fold verbs" has three parts (the D4 limit of two
   parts per lesson is lifted for it), one per verb, each lending its
@@ -11,10 +23,11 @@ Search this file for the entry you need; don't read it whole.
   it. The boards were found by search so that each part has no goal
   line without its verb (need `verb`, proven): Tuck pins a Paper Wasp
   under the stairs (a plain fold would stand it on them), Flip brings
-  buried stairs to the top, Pleat slides the stairs over a gap (a plain
-  fold would also turn the walls over onto the player). The plan's
-  "pleat a key one step" became the stairs: no key board needed the
-  pleat. It is the last lesson, so the "try a run" suggestion moved to
+  buried stairs to the top, Pleat shifts the player off an island of
+  holes (a plain fold would turn a hole over beside them; H5 swapped in
+  this 5x4 board for PR 107's taller one, whose cells were too small on
+  a 320 px phone at Large text). The plan's "pleat a key one step" was
+  dropped: no key board needed the pleat. It is the last lesson, so the "try a run" suggestion moved to
   it from the Mantis lesson.
 - Fold verbs (D5) (PR 104, 2026-12-06, Claude's choice (creative
   lead)): settles the roadmap's "Fold verbs as unlocks" question; the
