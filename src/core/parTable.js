@@ -202,4 +202,12 @@ export const PAR_TABLE = Object.freeze({
     'id//': { fox: [2, 10], frog: [2, 3], turtle: [2, 10], crab: [2, 10], heron: [2, 10] },
     'flipH//': { fox: [2, 10], frog: [2, 3], turtle: [2, 10], crab: [2, 10], heron: [2, 10] },
   },
+  'f4-fence': {
+    'id//': { fox: [2, 9], frog: [1, 3], turtle: [2, 9], crab: [2, 9], heron: [2, 9] },
+    'flipH//': { fox: [2, 9], frog: [1, 3], turtle: [2, 9], crab: [2, 9], heron: [2, 9] },
+  },
+  'f6-postbox': {
+    'id//': { fox: [2, 8], frog: [1, 2], turtle: [2, 8], crab: [2, 8], heron: [2, 8] },
+    'flipH//': { fox: [2, 8], frog: [1, 2], turtle: [2, 8], crab: [2, 8], heron: [2, 8] },
+  },
 });

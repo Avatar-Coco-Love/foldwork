@@ -4,6 +4,25 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- More foil-only layouts (PR 109, 2026-12-06, Claude's choice (creative
+  lead)): the A3b method again, same bar (as paper the shortest 1 HP
+  line lifts a flap and foil refuses it; foil wins another way; no win
+  without a fold; both variants). A scratch search (6x6, void row,
+  key/lock, walls, voids; ~30 core-minutes) passed about 1 board in
+  30-100, nearly all a hem or a perch again; two carry a new idea:
+  - **f4-fence (floor 4):** the top folded down bridges the void, but
+    its wall lands beside you and boxes you in; fold the bottom row up
+    over the wall below you and walk around. Paper lifts its way out.
+  - **f6-postbox (floor 6):** the key is walled off behind the lock's
+    row; walk under the lock and fold the key's row down onto it. Paper
+    crosses on a flap and lifts it back. Its `needs` is only 'fold': a
+    keyless line exists on foil (walk round on the bridge), one turn
+    longer, so the key is the short answer, not a forced one. The wall
+    beside the key changes no line; it shows the key can't be walked to.
+  - Both need exactly 3 charges (with 2, paper's lift line can't be
+    played). The Frog wins either with one diagonal (par table), as on
+    f5-hem: fine, a diagonal is the Frog's answer. Card-only layouts and
+    a tack layout: none found (the search tried tacks), still open.
 - Health check (H5) (PR 108, 2026-12-06, Claude's choice (creative
   lead)): after the fold verbs.
   - **Seven actions wrap.** Pocket Fold plus a verb make seven HUD

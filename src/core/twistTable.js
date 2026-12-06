@@ -342,6 +342,14 @@ export const TWIST_TABLE = Object.freeze({
     'id//': {s:[2,0],f:1,b:[2,0]},
     'flipH//': {s:[3,0],f:1,b:[3,0]},
   },
+  'f4-fence': {
+    'id//': {s:[5,0],f:1,b:[5,0]},
+    'flipH//': {s:[0,0],f:1,b:[0,0]},
+  },
+  'f6-postbox': {
+    'id//': {s:[5,0],f:1,b:[5,0]},
+    'flipH//': {s:[0,0],f:1,b:[0,0]},
+  },
   'f9-crane-foil': {
     'id//': {s:[0,0],f:1,b:[0,0]},
   },

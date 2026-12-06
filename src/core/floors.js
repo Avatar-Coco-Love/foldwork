@@ -1487,6 +1487,53 @@ const FOIL_TEMPLATES = [
     tip: 'Fold your bank up as it is and its bottom row lands on the key, and foil never lifts it back. Hem it first: fold the bottom row up onto the next, then fold the doubled row up. It bridges the void and leaves the key clear.',
     hints: ['key-lock', 'thick-stack'],
   },
+  // A3b's method again (PR 109, OPEN-QUESTIONS "More foil-only layouts").
+  //
+  // Floor 4: the fence. The top folded down bridges the void row, but the
+  // wall in its middle column lands beside you, and with the wall below
+  // you it boxes you in. On paper you fold the left side over, step out
+  // and lift it back first. On foil: bridge, step up, fold the bottom row
+  // up (it lands over the lower wall), and walk around.
+  {
+    id: 'f4-fence',
+    floor: 4,
+    charges: 3,
+    material: 'foil',
+    rows: [
+      '. . # . E .',
+      '. . # . . .',
+      'o o o o o o',
+      '. # . . . .',
+      '@ # . . . .',
+      'o . . . . .',
+    ],
+    transforms: ['id', 'flipH'],
+    needs: ['fold'],
+    tip: 'Folding the top down bridges the void, but its wall lands next to you and boxes you in, and foil won\'t lift it back. Bridge, step up, then fold the bottom row up over the wall below you and walk around.',
+  },
+  // Floor 6: the postbox. The key sits behind the lock's row, out of
+  // reach. On paper you fold a bank over the bottom void, cross, lift the
+  // flap back and fold the rows up under the exit. On foil the key comes
+  // to you another way: bridge the void, walk under the lock and fold the
+  // top row down: the key lands on the lock and opens it.
+  {
+    id: 'f6-postbox',
+    floor: 6,
+    charges: 3,
+    material: 'foil',
+    rows: [
+      '. . . # k .',
+      '. . . . L E',
+      'o o o o o o',
+      '. . . . . .',
+      '. . . . . .',
+      '@ . o . . .',
+    ],
+    transforms: ['id', 'flipH'],
+    needs: ['fold'],
+    tip: 'Foil won\'t let you lift your way across, and the key is walled off. Bridge the void, walk under the lock, and fold the key\'s row down onto it: the door opens beside the exit.',
+    hints: ['key-fold'],
+  },
   // Floor 9 on foil (A3): the Great Crane's first arena wins without a
   // lift (its paper line lifts one), with the Crane's own folds bound by
   // foil too (core/boss.js). The stored line (breadth-first search, no
