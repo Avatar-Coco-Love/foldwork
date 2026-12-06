@@ -44,7 +44,8 @@ direction", Claude's choice as creative lead). PR chunks in `PROGRESS.md`.
 6. **Acts** (Stage 3, designed in D3, PR 90: "Acts (D3)"): the Long
    Fold mode, three acts (Paper, Foil, Card) of 6 floors and a boss,
    with a new final boss; 3.0.0.
-7. **Later, with its own design round:** fold verbs (Stage 4).
+7. **Later, with its own design round:** fold verbs (Stage 4; designed
+   in D5, PR 104: "Fold verbs (D5)").
    **Parked:** fair competition (Stage 5).
 
 ## Stage 0 — Finish Phase 9 and ship 1.0
@@ -1153,6 +1154,130 @@ spirits are (variety, not power, per the meta-progression rule):
 - One-off verbs: scissors (cut a strip away), crumple.
 Each is a fold-rule entry with its own preview, so it fits the "the fold
 is everything" pillar better than more relic stat tweaks.
+**Designed in D5** (PR 104): three verbs, see "Fold verbs (D5)" below.
+
+## Fold verbs (D5)
+Designed in D5 (PR 104, 2026-12-06, OPEN-QUESTIONS "Fold verbs (D5)",
+Claude's choice as creative lead). Settles the roadmap question "which
+verbs, and whether they're per spirit or global". The engine was
+prototyped during the round so the choice rests on measured proofs, not
+guesses (numbers below).
+
+**The idea.** A plain fold is a valley fold: the folding side mirrors
+over the crease and lands on top. A **fold verb** changes *how* the
+side lands. A run carries **one verb** (or none), picked with the
+spirit; on each floor it can be used **once**, and it costs a charge and
+a turn like any fold. Undo takes it back like any fold. Verbs are
+global (any spirit can take any verb), bought with paper scraps, and a
+Short Run, Long Fold, endless and daily runs all allow them. Puzzles,
+levels, the Puzzle of the Day and lessons other than the verbs lesson
+play without one (a level has no verb field yet).
+
+**The three verbs** (the same crease, the same drag; only the landing
+differs):
+1. **Tuck** (an inside reverse fold): the folding side slides **under**
+   the other side's stacks instead of on top. What was on top there
+   stays on top: nothing is covered, no exit or plate is buried, a void
+   stays a void. Anyone riding the folded side is **pinned beneath**
+   (a pin like any other: Heron, Sharp Edge and refunds count it). Onto
+   a cell with no paper it simply lands. Refused when it would bury the
+   player or a Card Brute ('buried', 'heavy'). A key tucked under a
+   lock opens it (the two touch).
+2. **Flip** (a mountain fold): each moved stack lands **upside down**:
+   its bottom layer comes out on top. On a single sheet it is a plain
+   fold; on a stack it brings buried paper (an exit, a plate, a key) up
+   and buries what stood on top, so a rider on 2+ layers is pinned under
+   its own paper. Refused when that rider is the player or a Card Brute.
+3. **Pleat**: the folding side **shifts one lane across the crease**
+   instead of mirroring: the lane beside the crease lands on the other
+   side's first lane, every other lane moves one step, the outermost lane
+   is left empty. Orientation is kept, so a key, a Mite or the player
+   moves one cell, not to a mirror cell. Straight creases only (no
+   diagonal pleats).
+
+Verb-folded paper **forgets its crease**: it can't be lifted back, and a
+verb fold never lifts a flap (lifts are a plain fold's). Max stack,
+tacks, scores (card: a verb folds only on a scored line) and foil all
+apply as to any fold.
+
+**Rejected:** squash and petal folds (they reshape a flap in three
+dimensions; on a square grid they become "fold two creases at once",
+which the Pocket Fold and diagonals already cover and the preview can't
+show clearly); scissors (the Grand Mantis already cuts paper, and
+removing a strip is pure power); crumple (no readable preview, and it
+would need its own random stream per fold). Per-spirit verbs (each
+spirit owning one) were rejected: it locks a verb behind a spirit's HP
+and perk, and five spirits for three verbs doesn't divide.
+
+**Fair to every floor (measured).** Every template's `needs` were
+re-proven with each verb on (once per floor, as `SPIRIT_RULES` does for
+spirits; 40,000 states, no diagonals):
+- **Flip: no lesson broken.** **Pleat: no lesson broken.**
+- **Tuck: 5 layouts broken** (key and plate lessons): `f3-vault`,
+  `f4-relay`, `f4-gatehouse`, `f6-drop`, and their foil copies. A tuck
+  clears a thick row out of the way without covering anything, then a
+  plain fold lands in the gap. A "locks and gates can't be tucked" rule
+  was tried and fixed none of them.
+- So a verb has a per-template **off list** (`VERB_OFF`, keyed by
+  layout so copies follow): on those floors the verb is off and the
+  floor says so in the same tag as a checked twist ("Tuck off here").
+  Tests prove every other template keeps its lessons with each verb on,
+  and every boss arena's stored line still wins with each verb.
+- Proof cost: about 2 minutes of one core for all three verbs, so the
+  full suite grows by roughly 30 seconds on 4 cores (2.6 → ~3.1 min).
+
+**Input and look.**
+- A **verb button** on the HUD (like Pocket Fold's), labelled with the
+  verb's name and a use count ("Tuck 1"), key **V**. Pressed, the next
+  drag previews and plays the verb; it is released after the verb fold
+  or on Cancel. Spent or off here, it is disabled with a reason.
+- **Preview:** the result board is the verb's own (the preview applies
+  the real fold). New preview cues: tuck's moved cells are drawn *under*
+  the landing stacks (outlined, with a ⤓ mark), flip's stacks with a ⇅
+  mark, a pleat's moved lane with an arrow; a rider about to be pinned
+  gets the pin cue. Shape marks, never color alone.
+- **Animation:** tuck and flip reuse the fold's flap swing (tuck draws
+  the flap beneath, flip turns each stack over at landing); a pleat
+  slides the side one cell. All through `ctx.motion()`.
+- **Sound:** a softer fold sound for tuck, a double click for flip, a
+  slide for pleat (synthesized, like every sound).
+
+**Getting them.** Paper scraps, in the shop's new **Fold verbs** row
+(after Spirits): Tuck 40, Flip 50, Pleat 60. The spirit screen gains a
+verb choice (Plain, then each owned verb); the choice is remembered for
+the next run. A saved run keeps its verb whether or not it is still
+owned (as spirits).
+
+**Codes and data.**
+- Fold action codes gain a verb letter (`VERB_CODES`: `t` tuck, `f`
+  flip, `l` pleat; `fv2bt`), so saves, telemetry and replays carry it.
+- Save codes version 9: the run's verb (2 bits, `CODE_VERBS` append
+  only). Older codes read as Plain.
+- `run.verb` (absent: none) → `floorSetupFor` → `rules.verb` (and
+  `rules.verbFolds`, 1); `uses.verb` counts down (in the solver's
+  `stateKey`).
+- Telemetry: `run.start` gains `verb` (its `dv` bumps); floor logs
+  already carry the codes. Privacy page line.
+- `LOGIC_VERSION` stays: plain folds play exactly as before, so every
+  existing replay, level code and par is unchanged.
+
+**The lesson.** An eleventh Tutorial lesson, **Fold verbs**, with three
+parts (tuck an enemy away, flip an exit up, pleat a key one step), open
+to everyone so a player can see a verb before buying it. Hints `verb-
+tuck`, `verb-flip`, `verb-pleat` (How to Play lines, shown when a run
+first carries the verb) point to it.
+
+**Build order (PR chunks in PROGRESS.md):**
+1. **V1 Verbs engine** (3.4.0): the three verbs in `core/fold.js`
+   (`VERB_DEFS`), turn rules (`rules.verb`, `uses.verb`, `buried`,
+   pins under a tuck or flip), solver and replay codes, `VERB_OFF` and
+   its proofs, preview cues, animation and sounds, the HUD verb button
+   and key; dev param `?verb=tuck` to play one.
+2. **V2 Verbs in runs** (3.5.0): the shop row, the spirit screen's verb
+   choice, `run.verb`, save code version 9, telemetry, How to Play
+   lines and hint cards.
+3. **V3 The verbs lesson** (3.6.0): lesson 11 (three parts), Show me
+   links from the verb hints.
 
 ## Stage 5 — Fair competition
 **Parked** (PR 64, OPEN-QUESTIONS "Backend for leaderboards"): no
@@ -1190,5 +1315,5 @@ on Sheets. Kept here for if that changes.
 1.0 → 1.1 endless → solver speed → 2.0 editor and puzzle mode → 2.x
 tiles, relics, enemies → chapter 4, health check → materials (Paper,
 Foil, Card) → acts → 3.0.0 Long Fold → the tutorial (D4: TU1-TU3) →
-fold verbs. Leaderboards
+fold verbs (D5: V1-V3). Leaderboards
 parked (see "After 1.0: the plan").

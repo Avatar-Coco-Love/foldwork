@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.3.2', date: '2026-12-06', pr: 104,
+    title: 'Planning fold verbs',
+    notes: [
+      'No change to play yet: this update plans fold verbs, new ways to fold taken from real origami. Tuck slides a side under the other instead of on top, Flip lands each stack upside down, and Pleat shifts a side one step across the crease.',
+      'You\'ll buy them with paper scraps, pick one with your spirit, and use it once per floor. A new Tutorial lesson will show all three. They arrive over the next three updates.',
+    ],
+  },
+  {
     version: '3.3.1', date: '2026-12-05', pr: 103,
     title: 'Tidy-up after Long Fold and the Tutorial',
     notes: [
