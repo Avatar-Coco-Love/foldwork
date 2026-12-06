@@ -1,4 +1,4 @@
-// The Tutorial screen (D4; title row "Tutorial", route 'lessons'): the ten
+// The Tutorial screen (D4; title row "Tutorial", route 'lessons'): the eleven
 // lessons in order, each open from the start, done ones ticked (✓ and
 // words). A lesson plays on the floor screen with `{ lesson: id, part: 1 }`
 // (ui/lessonPlayer.js). A lesson in the plan but not built says "Coming
@@ -56,7 +56,7 @@ export function shouldOffer(meta, save, store, entry = {}) {
   return true;
 }
 
-/** The title row's note: "3 of 10 lessons done", "All lessons done", or nothing before any. */
+/** The title row's note: "3 of 11 lessons done", "All lessons done", or nothing before any. */
 export function tutorialNote(store = loadLessons()) {
   const n = LESSON_PLAN.filter((l) => store.done.has(l.id)).length;
   if (!n) return null;

@@ -57,10 +57,10 @@ function playDemo(part, onStep = () => {}) {
   return { start, state, met };
 }
 
-test('lessons: all ten are built, in plan order, ids unique, hints real', () => {
-  assert.deepEqual(LESSONS.map((l) => l.id), ['walk', 'fold', 'lift', 'keys', 'mites', 'drop', 'ink', 'materials', 'crane', 'mantis']);
-  assert.equal(LESSON_PLAN.length, 10);
-  assert.equal(new Set(LESSON_PLAN.map((l) => l.id)).size, 10);
+test('lessons: all eleven are built, in plan order, ids unique, hints real', () => {
+  assert.deepEqual(LESSONS.map((l) => l.id), ['walk', 'fold', 'lift', 'keys', 'mites', 'drop', 'ink', 'materials', 'crane', 'mantis', 'verbs']);
+  assert.equal(LESSON_PLAN.length, 11);
+  assert.equal(new Set(LESSON_PLAN.map((l) => l.id)).size, 11);
   LESSONS.forEach((l, i) => {
     assert.equal(LESSON_PLAN[i].id, l.id, 'built lessons are the plan\'s');
     assert.equal(LESSON_PLAN[i].title, l.title);
@@ -71,7 +71,8 @@ test('lessons: all ten are built, in plan order, ids unique, hints real', () => 
   assert.equal(nextLesson('walk').id, 'fold');
   assert.equal(nextLesson('lift').id, 'keys');
   assert.equal(nextLesson('drop').id, 'ink');
-  assert.equal(nextLesson('mantis'), null);
+  assert.equal(nextLesson('mantis').id, 'verbs');
+  assert.equal(nextLesson('verbs'), null);
   // D4's mapping (docs/08-roadmap.md "How it fits with what's there").
   for (const id of ['fold-drag', 'fold-bridge', 'undo']) assert.equal(lessonFor(id).id, 'fold', id);
   assert.equal(lessonFor('lift-flap').id, 'lift');
@@ -80,6 +81,7 @@ test('lessons: all ten are built, in plan order, ids unique, hints real', () => 
   assert.equal(lessonFor('brute-heavy').id, 'drop');
   for (const id of ['ink', 'tack']) assert.equal(lessonFor(id).id, 'ink', id);
   for (const id of ['foil', 'card']) assert.equal(lessonFor(id).id, 'materials', id);
+  for (const id of ['verb-tuck', 'verb-flip', 'verb-pleat']) assert.equal(lessonFor(id).id, 'verbs', id);
   for (const id of Object.keys(HINTS)) {
     if (id.startsWith('crane-')) assert.equal(lessonFor(id)?.id, 'crane', id);
     if (id.startsWith('mantis-')) assert.equal(lessonFor(id)?.id, 'mantis', id);
@@ -90,7 +92,7 @@ test('lessons: all ten are built, in plan order, ids unique, hints real', () => 
   }
   // The done panel suggests the Puzzles after lessons 3 and 6, a run after the last.
   assert.deepEqual(LESSONS.filter((l) => l.after === 'puzzles').map((l) => l.id), ['lift', 'drop']);
-  assert.deepEqual(LESSONS.filter((l) => l.after === 'run').map((l) => l.id), ['mantis']);
+  assert.deepEqual(LESSONS.filter((l) => l.after === 'run').map((l) => l.id), ['verbs']);
   // Each hint belongs to one lesson only.
   const all = LESSONS.flatMap((l) => l.hints);
   assert.equal(new Set(all).size, all.length);
@@ -158,7 +160,7 @@ test('lessons: the solver finds a goal line from every start, within the proof c
 });
 
 test('lessons: each part\'s needs hold (fold: no line without folds; lift: none on foil rules; wait: bitten without it; tack: the demo misses without it)', () => {
-  const needs = { fold: 0, lift: 0, wait: 0, tack: 0 };
+  const needs = { fold: 0, lift: 0, wait: 0, tack: 0, verb: 0 };
   for (const { part, name } of parts()) {
     const start = startOf(part);
     const goal = LESSON_GOALS[part.goal];
@@ -207,6 +209,13 @@ test('lessons: each part\'s needs hold (fold: no line without folds; lift: none 
           if (goalMet(part, s, res.events, plain)) met = true;
         }
         assert.equal(met, false, `${name}: without the tack the demo misses`);
+      } else if (need === 'verb') {
+        // V3: the same board without the part's verb has no goal line.
+        assert.ok(part.verb && start.rules.verb === part.verb, `${name}: lends a verb`);
+        const plain = createFloorState({ ...lessonSetup(part), rules: { ...lessonSetup(part).rules, verb: null } });
+        const r = solve(plain, { ...PROVE_CAPS, goal });
+        assert.equal(r.solvable, false, `${name}: needs its verb`);
+        assert.equal(r.capped, false);
       } else assert.fail(`${name}: unknown need ${need}`);
       needs[need] += 1;
     }
@@ -214,7 +223,9 @@ test('lessons: each part\'s needs hold (fold: no line without folds; lift: none 
   // D4: parts 2, 3, 4b, 5b, 6, 7, 8, 9b and 10 need a fold, 3 a lift, 5a a
   // wait, 7b a tack; walking and the Crane's dodge need none.
   assert.deepEqual(lessonById('walk').parts[0].needs, []);
-  assert.deepEqual(needs, { fold: 11, lift: 1, wait: 1, tack: 1 });
+  // V3: each part of 11 needs a fold and its verb.
+  assert.deepEqual(needs, { fold: 14, lift: 1, wait: 1, tack: 1, verb: 3 });
+  assert.deepEqual(lessonById('verbs').parts.map((p) => p.verb), ['tuck', 'flip', 'pleat']);
   assert.deepEqual(lessonById('mites').parts[0].needs, ['wait']);
   assert.deepEqual(lessonById('ink').parts[1].needs, ['fold', 'tack']);
   assert.deepEqual(lessonById('crane').parts[0].needs, []);
@@ -311,6 +322,11 @@ test('lessons: howText covers every step for every input source; captions are sh
   assert.equal(howText({ type: 'fold' }, 'key', { keys: ['F', 'ArrowUp', 'ArrowUp', 'f', 'Enter'] }), 'Press F, then ↑ ↑ to move the line, F to flip the side, Enter to fold.');
   assert.equal(howText({ type: 'fold' }, 'key', { keys: ['F', 'Enter'] }), 'Press F, then Enter to fold.');
   assert.equal(howText({ type: 'none' }, 'key'), null);
+  // A verb fold (V3): its button, or V, first.
+  const tuck = { type: 'fold', fold: { axis: 'v', index: 3, side: 'after', verb: 'tuck' } };
+  assert.equal(howText(tuck, 'key', { keys: ['v', 'F', 'ArrowRight', 'Enter'] }), 'Press V for Tuck, then F, then → to move the line, Enter to fold.');
+  assert.equal(howText(tuck, 'touch'), 'Tap Tuck, then drag the side that folds over to where it lands, then let go.');
+  assert.equal(howText({ ...tuck, type: 'preview' }, 'mouse'), 'Click Tuck, then drag across the board and hold: nothing folds until you let go.');
 });
 
 test('lessons: goals read the state (exit, unhurt, dodge, hit)', () => {
@@ -414,7 +430,7 @@ test('lessonStore: round-trips, survives bad JSON and no storage; the title note
   assert.equal(markLessonDone('walk', broken), false);
   // Title note: nothing before any lesson, then a count, then all done.
   assert.equal(tutorialNote({ done: new Set() }), null);
-  assert.equal(tutorialNote({ done: new Set(['walk', 'fold', 'gone']) }), '2 of 10 lessons done');
+  assert.equal(tutorialNote({ done: new Set(['walk', 'fold', 'gone']) }), '2 of 11 lessons done');
   assert.equal(tutorialNote({ done: new Set(LESSON_PLAN.map((l) => l.id)) }), 'All lessons done');
 });
 

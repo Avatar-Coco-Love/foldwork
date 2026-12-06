@@ -380,9 +380,9 @@ export function createHud(root, {
       hud.classList.toggle('hud-docked', !!node);
       observeSlot();
     },
-    /** Lights a HUD button as if pressed, for `ms` (a lesson demo's tap on 'undo' or 'wait'); 0 puts it out. */
+    /** Lights a HUD button as if pressed, for `ms` (a lesson demo's tap on 'undo', 'wait' or 'verb'); 0 puts it out. */
     pressButton(id, ms = 400) {
-      const b = { undo: undoBtn, wait: waitBtn }[id];
+      const b = { undo: undoBtn, wait: waitBtn, verb: verbBtn }[id];
       if (!b) return;
       clearTimeout(b.pressTimer);
       b.classList.toggle('btn-ghost-press', ms > 0);

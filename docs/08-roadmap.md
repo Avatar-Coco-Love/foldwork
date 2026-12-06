@@ -916,6 +916,14 @@ What each teaches, and its captions (watch steps; then the try prompt):
    it next turn. Step away from the line." / "Its cut is a scored line
    now: fold your side over the cut onto it." Try: "Hurt the Mantis
    once."
+11. **Fold verbs** (V3, D5; added after D4). a) Tuck: "The Paper Wasp
+   stings along its row, and you stand in it." / a plain fold of its
+   column, previewed and cancelled, would stand it on the stairs / "Tuck
+   slides the side under instead." b) Flip: the stairs lie under the
+   corner's top sheet; a flip brings them out on top. c) Pleat: a plain
+   fold of the top, previewed and cancelled, would turn the walls over
+   onto the player; a pleat slides the stairs one step over the gap.
+   Each part's `needs` include `verb` (no goal line without it).
 
 **Goals** (`LESSON_GOALS`, core/lessons.js; each `(state, events,
 start) → bool`, pure): `exit` (the floor is won), `unhurt` (won with
@@ -1262,8 +1270,10 @@ owned (as spirits).
   existing replay, level code and par is unchanged.
 
 **The lesson.** An eleventh Tutorial lesson, **Fold verbs**, with three
-parts (tuck an enemy away, flip an exit up, pleat a key one step), open
-to everyone so a player can see a verb before buying it. Hints `verb-
+parts (tuck an enemy away, flip an exit up, pleat the stairs one step
+over a gap; built in PR 107: each part lends its verb, and two show the
+plain fold going wrong first), open to everyone so a player can see a
+verb before buying it. Hints `verb-
 tuck`, `verb-flip`, `verb-pleat` (How to Play lines, shown when a run
 first carries the verb) point to it.
 
@@ -1276,8 +1286,8 @@ first carries the verb) point to it.
 2. **V2 Verbs in runs** (3.5.0; built in PR 106): the shop row, the spirit screen's verb
    choice, `run.verb`, save code version 9, telemetry, How to Play
    lines and hint cards.
-3. **V3 The verbs lesson** (3.6.0): lesson 11 (three parts), Show me
-   links from the verb hints.
+3. **V3 The verbs lesson** (3.6.0; built in PR 107): lesson 11 (three
+   parts), Show me links from the verb hints.
 
 ## Stage 5 — Fair competition
 **Parked** (PR 64, OPEN-QUESTIONS "Backend for leaderboards"): no

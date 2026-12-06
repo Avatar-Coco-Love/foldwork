@@ -1,6 +1,6 @@
 // The Tutorial's lessons (D4, docs/08-roadmap.md "Tutorial (D4)"). Plain
 // data plus pure helpers; no DOM. Each lesson is one idea on a small
-// board, in up to two parts; each part is watched (its demo line plays
+// board, in up to three parts; each part is watched (its demo line plays
 // through the real rules, with a ghost hand and captions:
 // ui/lessonPlayer.js) and then tried: any line that reaches the part's
 // goal passes, checked on the state after each action (LESSON_GOALS),
@@ -12,17 +12,20 @@
 //     after   what the done panel suggests next besides the next lesson:
 //             'puzzles' (after lessons 3 and 6) or 'run' (the last)
 //   Part = { rows, under?, on?, charges, material?, scores?, goal, needs,
-//            steps, try }
+//            verb?, steps, try }
 //     rows / under / on   core/maps.js map rows (parseMap): the board
 //     charges             fold charges (HP is the player's default)
 //     material / scores   core/materials.js (absent: paper)
+//     verb                a fold verb the part lends (core/verbs.js;
+//                         rules.verb, once on the board like a run's)
 //     goal                a LESSON_GOALS id
 //     needs               what the part can't be passed without, proven
 //                         by tests/lessons.test.js: 'fold' (no goal line
 //                         without folds), 'lift' (none with rules.noLifts),
 //                         'wait' (the demo line without its waits gets
 //                         bitten), 'tack' (the demo line misses the goal
-//                         with the part's tacks as plain floor)
+//                         with the part's tacks as plain floor), 'verb'
+//                         (none without the part's verb)
 //     steps               the demo line, in order (below)
 //     try                 the prompt once it's the player's turn
 //   Step = { say?, code?, preview?, cancel?, refused?, lane? }
@@ -46,6 +49,7 @@ import { materialRules } from './materials.js';
 import { findCreature } from './board.js';
 import { bossIds } from './boss.js';
 import { PLAYER_ID } from './turn.js';
+import { verbInfo, isVerbId } from './verbs.js';
 
 export const LESSONS = Object.freeze([
   {
@@ -389,7 +393,6 @@ export const LESSONS = Object.freeze([
     id: 'mantis',
     title: 'The Grand Mantis',
     hints: ['mantis-telegraph', 'mantis-cut', 'mantis-slice', 'mantis-smooth', 'mantis-quick', 'mantis-sheet'],
-    after: 'run',
     parts: [{
       rows: [
         '. . N . .',
@@ -415,10 +418,82 @@ export const LESSONS = Object.freeze([
       try: 'Hurt the Mantis once.',
     }],
   },
+  {
+    // V3 (D5): one part per verb. A run carries one verb, bought in the
+    // Shop; each part here lends the player its verb (part `verb`).
+    id: 'verbs',
+    title: 'Fold verbs',
+    hints: ['verb-tuck', 'verb-flip', 'verb-pleat'],
+    after: 'run',
+    parts: [{
+      rows: [
+        '@ . E W',
+        '# . . .',
+        '. . . .',
+      ],
+      verb: 'tuck',
+      charges: 1,
+      goal: 'unhurt',
+      needs: ['fold', 'verb'],
+      steps: [
+        { say: 'A fold verb changes how one fold a floor lands. A run can carry one, from the Shop.' },
+        { say: 'The Paper Wasp stings along its row, and you stand in it.' },
+        { say: 'A plain fold of its column would stand it on the stairs.', code: 'fv3a', preview: true },
+        { cancel: true },
+        { say: 'Tuck slides the side under instead: the stairs stay on top, and the Wasp is pinned beneath.', code: 'fv3at' },
+        { say: 'Walk to the stairs.', code: 'r' },
+        { code: 'r' },
+      ],
+      try: 'Tuck the Wasp away and reach the stairs unhurt.',
+    }, {
+      rows: [
+        '. . . .',
+        '. @ . .',
+      ],
+      // The stairs lie under the corner's top sheet.
+      under: [[
+        'E _ _ _',
+        '_ _ _ _',
+      ]],
+      verb: 'flip',
+      charges: 1,
+      goal: 'exit',
+      needs: ['fold', 'verb'],
+      steps: [
+        { say: 'The corner tile is thick: the stairs are buried under its top sheet.' },
+        { say: 'Step up.', code: 'u' },
+        { say: 'Flip lands each stack it moves upside down, so the stairs come out on top.', code: 'fv2bf' },
+        { say: 'Step onto the stairs.', code: 'r' },
+      ],
+      try: 'Flip the stairs to the top and reach them.',
+    }, {
+      rows: [
+        '# # # #',
+        'E . . .',
+        'o o o o',
+        '. . . .',
+        '# @ # #',
+      ],
+      verb: 'pleat',
+      charges: 1,
+      goal: 'exit',
+      needs: ['fold', 'verb'],
+      steps: [
+        { say: 'Pleat moves a side one step across the crease, instead of turning it over.' },
+        { say: 'Step up, then left: the stairs are across the gap.', code: 'u' },
+        { code: 'l' },
+        { say: 'A plain fold of the top would carry the stairs over the gap, but turn the walls over onto you.', code: 'fh2b', preview: true, lane: 2 },
+        { cancel: true },
+        { say: 'Pleat it: the top slides down one step, so the stairs cross the gap and the walls stop short.', code: 'fh2bl', lane: 2 },
+        { say: 'Step onto the stairs.', code: 'u' },
+      ],
+      try: 'Pleat the stairs over the gap and reach them.',
+    }],
+  },
 ]);
 
 /**
- * All ten lessons in order (the Tutorial screen's list; a lesson planned
+ * All eleven lessons in order (the Tutorial screen's list; a lesson planned
  * but not in LESSONS shows as coming soon).
  */
 export const LESSON_PLAN = Object.freeze([
@@ -432,6 +507,7 @@ export const LESSON_PLAN = Object.freeze([
   { id: 'materials', title: 'Foil and card' },
   { id: 'crane', title: 'The Great Crane' },
   { id: 'mantis', title: 'The Grand Mantis' },
+  { id: 'verbs', title: 'Fold verbs' },
 ]);
 
 /** The built lesson with `id`, or null. */
@@ -455,11 +531,14 @@ export function lessonFor(hintId) {
   return LESSONS.find((l) => l.hints.includes(hintId)) || null;
 }
 
-/** createFloorState() options for a part: its board, charges and material rules. */
+/** createFloorState() options for a part: its board, charges, material rules and verb. */
 export function lessonSetup(part) {
   const { board, player, enemies } = parseMap(part.rows, { under: part.under || [], on: part.on || null });
-  const rules = part.material ? materialRules(part.material, part.scores || null) : null;
-  return { board, player, enemies, charges: part.charges, ...(rules ? { rules } : {}) };
+  const rules = {
+    ...(part.material ? materialRules(part.material, part.scores || null) : {}),
+    ...(part.verb ? { verb: part.verb } : {}),
+  };
+  return { board, player, enemies, charges: part.charges, ...(Object.keys(rules).length ? { rules } : {}) };
 }
 
 /** The action a step plays (decoded), or null for a caption or a cancel. */
@@ -536,7 +615,7 @@ const WASD = { up: 'W', down: 'S', left: 'A', right: 'D' };
 const WHERE = { up: 'above you', down: 'below you', left: 'to your left', right: 'to your right' };
 /** Key names (KeyboardEvent.key, as ui/foldGesture.js keysFor gives them) → the glyph a key cap shows. */
 export const KEY_GLYPHS = Object.freeze({
-  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Escape: 'Esc', ' ': 'Space', f: 'F', F: 'F', r: 'R', R: 'R', u: 'U', U: 'U',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Escape: 'Esc', ' ': 'Space', f: 'F', F: 'F', r: 'R', R: 'R', u: 'U', U: 'U', v: 'V', V: 'V',
 });
 
 /** The input family a source belongs to: 'key' or 'pointer'. */
@@ -555,6 +634,8 @@ export function howText(action, source, { keys = null } = {}) {
   if (!action || action.type === 'none') return null;
   const key = source === 'key';
   const tap = source === 'mouse' ? 'Click' : 'Tap';
+  // A fold verb (D5): its button (or V) first.
+  const verb = action.fold && isVerbId(action.fold.verb) ? verbInfo(action.fold.verb) : null;
   switch (action.type) {
     case 'move':
       return key
@@ -568,18 +649,25 @@ export function howText(action, source, { keys = null } = {}) {
       return key ? 'Press Esc to cancel.' : 'Drag off the board to cancel.';
     case 'preview':
       return key
-        ? `${foldKeysText(keys, false)} Nothing folds until Enter.`
-        : 'Drag across the board and hold: nothing folds until you let go.';
+        ? `${foldKeysText(keys, false, verb)} Nothing folds until Enter.`
+        : `${verb ? `${tap} ${verb.name}, then drag` : 'Drag'} across the board and hold: nothing folds until you let go.`;
     case 'fold':
-      return key ? foldKeysText(keys, true) : 'Drag the side that folds over to where it lands, then let go.';
+      return key
+        ? foldKeysText(keys, true, verb)
+        : `${verb ? `${tap} ${verb.name}, then drag` : 'Drag'} the side that folds over to where it lands, then let go.`;
     default:
       return null;
   }
 }
 
-/** "Press F, then ↑ ↑ to move the line, F to flip the side, Enter to fold." */
-function foldKeysText(keys, confirm) {
-  if (!keys) return confirm ? 'Press F, then the arrows to move the line, F to flip the side, Enter to fold.' : 'Press F, then the arrows to move the line.';
+/**
+ * "Press F, then ↑ ↑ to move the line, F to flip the side, Enter to fold."
+ * A verb fold's keys start with V ("Press V for Tuck, then F, then …").
+ */
+function foldKeysText(keys, confirm, verb = null) {
+  const press = verb ? `Press V for ${verb.name}, then F` : 'Press F';
+  if (keys && (keys[0] === 'v' || keys[0] === 'V')) keys = keys.slice(1);
+  if (!keys) return confirm ? `${press}, then the arrows to move the line, F to flip the side, Enter to fold.` : `${press}, then the arrows to move the line.`;
   const body = keys.slice(1).filter((k) => k !== 'Enter');
   const moves = body.filter((k) => /^Arrow/.test(k)).map((k) => KEY_GLYPHS[k]);
   const flips = body.filter((k) => k === 'f' || k === 'F').length;
@@ -589,6 +677,6 @@ function foldKeysText(keys, confirm) {
   if (moves.length) parts.push(`${moves.join(' ')} to move the line`);
   if (flips) parts.push('F to flip the side');
   if (confirm) parts.push('Enter to fold');
-  if (!parts.length) return 'Press F.';
-  return `Press F, then ${parts.join(', ')}.`;
+  if (!parts.length) return `${press}.`;
+  return `${press}, then ${parts.join(', ')}.`;
 }

@@ -199,8 +199,10 @@ export const floorScreen = {
 
     // Tutorial hints: one card at a time, each shown once per player.
     const seenHints = loadSeenHints();
-    // The floor's hints, and its fold verb's first (D5: once per player).
-    const floorHints = [...(state.rules.verb && VERB_HINTS[state.rules.verb] ? [VERB_HINTS[state.rules.verb]] : []), ...(info.hints || [])];
+    // The floor's hints, and its fold verb's first (D5: once per player;
+    // not in a lesson, whose captions say it and whose dock the card shares).
+    const verbHint = !lesson && state.rules.verb ? VERB_HINTS[state.rules.verb] : null;
+    const floorHints = [...(verbHint ? [verbHint] : []), ...(info.hints || [])];
     const hintQueue = [];
     let hintShown = null;
 
@@ -748,6 +750,7 @@ export const floorScreen = {
       shownBoard = state.board;
       preview = null;
       ghost = null;
+      verbMode = false;
       hud.hideOutcome();
       ctx.music.duck(false);
       sync();
@@ -1233,6 +1236,11 @@ export const floorScreen = {
           },
           inputEnabled: (on) => input.setEnabled(on && !hud.overlayShown),
           pressButton: (id, ms) => hud.pressButton(id, ms),
+          // A demo's verb fold arms the verb as its button would (V3).
+          armVerb(on) {
+            verbMode = !!on && !!state.rules.verb && state.uses.verb > 0;
+            sync();
+          },
         },
         onPassed: lessonPassed,
       });

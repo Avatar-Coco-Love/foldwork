@@ -4,6 +4,18 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- The verbs lesson (V3) (PR 107, 2026-12-06, Claude's choice (creative
+  lead)): lesson 11 "Fold verbs" has three parts (the D4 limit of two
+  parts per lesson is lifted for it), one per verb, each lending its
+  verb on the board (part `verb`) so anyone can try a verb before buying
+  it. The boards were found by search so that each part has no goal
+  line without its verb (need `verb`, proven): Tuck pins a Paper Wasp
+  under the stairs (a plain fold would stand it on them), Flip brings
+  buried stairs to the top, Pleat slides the stairs over a gap (a plain
+  fold would also turn the walls over onto the player). The plan's
+  "pleat a key one step" became the stairs: no key board needed the
+  pleat. It is the last lesson, so the "try a run" suggestion moved to
+  it from the Mantis lesson.
 - Fold verbs (D5) (PR 104, 2026-12-06, Claude's choice (creative
   lead)): settles the roadmap's "Fold verbs as unlocks" question; the
   design is docs/08-roadmap.md "Fold verbs (D5)".

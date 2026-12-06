@@ -11,7 +11,10 @@
 //     preview(crease)    show a fold preview (null: none)
 //     ghost(g)           the canvas ghost (render pass drawGhost; null: none)
 //     inputEnabled(on)   the player's board input on or off
-//     pressButton(id)    light a HUD button ('undo', 'wait') as if tapped
+//     pressButton(id)    light a HUD button ('undo', 'wait', 'verb') as if
+//                        tapped
+//     armVerb(on)        arm (or drop) the floor's fold verb (D5), as its
+//                        button or V would; a verb fold's input starts so
 //   }
 //
 // The floor screen calls settled(events) once each action's playback has
@@ -146,7 +149,17 @@ export function createLessonPlayer({
 
   function foldKeys(kind) {
     const s = hooks.state();
-    return keysFor(s.board, kind.fold, { diagonal: !!s.rules.diagonal, scores: s.rules.scores || null });
+    return withVerbKey(kind.fold, keysFor(s.board, kind.fold, { diagonal: !!s.rules.diagonal, scores: s.rules.scores || null }));
+  }
+
+  /** A verb fold's keys start with V (the verb's toggle), then the fold's own. */
+  function withVerbKey(fold, keys) {
+    return fold.verb && keys ? ['v', ...keys] : keys;
+  }
+
+  /** A crease as the demo's fold plays it: with its verb, if it has one. */
+  function withVerb(fold, crease) {
+    return crease && fold.verb ? { ...crease, verb: fold.verb } : crease;
   }
 
   // --- Demo clock: pause-aware waits and animations ---------------------------
@@ -272,7 +285,7 @@ export function createLessonPlayer({
     const s = hooks.state();
     const action = stepAction(step);
     const opts = { diagonal: !!s.rules.diagonal, scores: s.rules.scores || null, lane: step.lane };
-    return { action, drag: dragFor(s.board, action.fold, opts), keys: keysFor(s.board, action.fold, opts) };
+    return { action, drag: dragFor(s.board, action.fold, opts), keys: withVerbKey(action.fold, keysFor(s.board, action.fold, opts)) };
   }
 
   /** Reduced motion: the hand where the input starts, an arrow to its end, the preview in full. */
@@ -294,6 +307,7 @@ export function createLessonPlayer({
     const action = stepAction(step);
     if (action.type === 'fold') {
       const { drag, keys } = scriptFor(step);
+      if (action.fold.verb) armVerb(true);
       setPreview(action.fold);
       if (key) setGhost({ keys: caps(step.preview ? keys.slice(0, -1) : keys, -1) });
       else setGhost({ x: drag.from.x, y: drag.from.y, down: true, arrow: { from: drag.from, to: drag.to } });
@@ -432,10 +446,21 @@ export function createLessonPlayer({
     await wait(token, timing().tap * 1.4);
   }
 
+  /** Arm the verb (its HUD button lit as if tapped, a beat for it to read). */
+  function armVerb(on) {
+    hooks.armVerb?.(on);
+  }
+
   async function dragFold(token, step) {
     const { action, drag } = scriptFor(step);
     const t = timing();
     const opts = gestureOpts();
+    if (action.fold.verb) {
+      setGhost(null);
+      hooks.pressButton('verb', t.tap * 1.4);
+      armVerb(true);
+      await wait(token, t.tap * 1.4);
+    }
     await glide(token, drag.from, t.tap);
     setGhost({ x: drag.from.x, y: drag.from.y, down: true, from: drag.from });
     await wait(token, t.tap * 0.4);
@@ -443,14 +468,14 @@ export function createLessonPlayer({
       const e = ease(u);
       const p = { x: drag.from.x + (drag.to.x - drag.from.x) * e, y: drag.from.y + (drag.to.y - drag.from.y) * e };
       setGhost({ x: p.x, y: p.y, down: true, from: drag.from });
-      setPreview(creaseFromDrag(unitLayout(), drag.from, p, opts));
+      setPreview(withVerb(action.fold, creaseFromDrag(unitLayout(), drag.from, p, opts)));
     });
     setPreview(action.fold);
     await wait(token, t.tap);
   }
 
   async function keyFold(token, step) {
-    const { keys } = scriptFor(step);
+    const { action, keys } = scriptFor(step);
     const list = step.preview ? keys.slice(0, -1) : keys;
     const s = hooks.state();
     const opts = { diagonal: !!s.rules.diagonal, scores: s.rules.scores || null };
@@ -460,9 +485,10 @@ export function createLessonPlayer({
     for (let i = 0; i < list.length; i++) {
       setGhost({ keys: caps(list, i) });
       const k = list[i];
-      if (k === 'F' && i === 0) crease = defaultCrease(s.board, { scores: opts.scores });
+      if (k === 'v') armVerb(true); // the verb's toggle, before F
+      else if (k === 'F' && !crease) crease = defaultCrease(s.board, { scores: opts.scores });
       else if (k !== 'Enter') crease = stepCrease(s.board, crease, k, opts);
-      if (k !== 'Enter') setPreview(crease);
+      if (k !== 'Enter' && k !== 'v') setPreview(withVerb(action.fold, crease));
       await wait(token, timing().key * (i === 0 ? 1.6 : 1.2));
     }
     setGhost({ keys: caps(list, list.length) });
