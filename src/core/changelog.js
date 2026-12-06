@@ -25,6 +25,17 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.5.0', date: '2026-12-06', pr: 106,
+    title: 'Fold verbs',
+    notes: [
+      'Three fold verbs are in Unlocks: Tuck (40 scraps) slides the side you fold under the other side, so nothing there gets covered and anyone riding it is pinned beneath. Flip (50) lands each stack upside down, bringing buried paper to the top. Pleat (60) shifts a side one step across the crease instead of turning it over.',
+      'Once you own one, pick it above the spirits when you start a run; the game remembers your last pick. Daily runs offer every verb.',
+      'On a floor, press the verb\'s button (or V), then fold. You get one verb fold per floor, and it costs a charge like any fold. Undo gives it back.',
+      'Save codes now carry your fold verb, and the run summary shows it.',
+      'Play data now includes which fold verb a run used (see Privacy).',
+    ],
+  },
+  {
     version: '3.4.0', date: '2026-12-06', pr: 105,
     title: 'Fold verbs, under the hood',
     notes: [

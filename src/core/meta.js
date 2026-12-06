@@ -18,6 +18,8 @@
 //               (core/puzzles.js; 2.0 L4)
 //     potd,     { last, run, best, days }: the Puzzle of the Day
 //               streak (core/potdStreak.js; 2.5 P1)
+//     verb,     the fold verb picked for the last run (core/verbs.js;
+//               D5), or null: the spirit screen starts on it
 //   }
 //
 // The meta only grows: later phases add fields, and parseMeta() fills any
@@ -50,7 +52,7 @@ function emptyUnlocks() {
 /** A new player's meta. */
 export function createMeta() {
   return {
-    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(),
+    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(), verb: null,
   };
 }
 
@@ -87,6 +89,7 @@ export function parseMeta(data) {
     layouts: parseLayouts(m.layouts, count(m.runs)),
     puzzles: parsePuzzles(m.puzzles),
     potd: parsePotdStreak(m.potd),
+    verb: typeof m.verb === 'string' ? m.verb : null, // an id this build lacks is kept (and not offered)
   };
 }
 

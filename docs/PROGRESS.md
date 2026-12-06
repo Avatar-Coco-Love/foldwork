@@ -13,9 +13,9 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-V1 is done (PR 105): next is **V2 Verbs in runs** (docs/08-roadmap.md
-"Fold verbs (D5)", build order 2; seams in CONVENTIONS "Rules engine").
-After V2-V3, optional work, Claude's
+V2 is done (PR 106): next is **V3 The verbs lesson** (docs/08-roadmap.md
+"Fold verbs (D5)", build order 3; seams in CONVENTIONS "Rules engine"
+and "Tutorial (D4)"). After V3, optional work, Claude's
 pick of order:
 1. More foil-only layouts (OPEN-QUESTIONS "Foil-only layouts (A3b)" says
    how they were found), and card-only ones.
@@ -92,27 +92,10 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [ ] **Fold verbs** (D5; docs/08-roadmap.md "Fold verbs (D5)")
   - [x] D5 Design round: fold verbs (3.3.2) (PR 104)
   - [x] V1 Verbs engine: tuck, flip, pleat (3.4.0) (PR 105)
-  - [ ] V2 Verbs in runs: shop, spirit screen, save codes (3.5.0)
+  - [x] V2 Verbs in runs: shop, spirit screen, save codes (3.5.0) (PR 106)
   - [ ] V3 The verbs lesson (3.6.0)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 103: H4 Health check after 3.x (3.3.1)
-- Fixes: a lesson's HUD label fits phones (`shortLabel`: the title alone
-  on narrow portrait and short landscape; tall landscape wraps it); big
-  boards keep their frame and a tall top-row stack on screen
-  (`BOARD_EXTENT` in `computeLayout`); 568x320 captions fit unscrolled
-  (all 102 demo steps); short portrait (320x568) lesson bars compact;
-  the docked HUD row is 4 columns only in short landscape; the act/loop
-  gate scrolls on short screens; a paused demo stops ticking frames. CLAUDE.md version scheme `3.x`.
-- Audit: no dead code or unused imports; CONVENTIONS paths and symbols
-  all real; telemetry types documented; lesson store and Long Fold stats
-  safe with junk and older saves. Docs 02/03/04/05 caught up (materials,
-  Long Fold, the Tutorial row, `foldwork.lessons`). Layout audit gains
-  Long Fold and Tutorial screens: 1232/1232 clean. Playwright smoke (title, lesson, Short
-  Run, Long Fold, puzzles, editor) at 390x844 and 1440x900: no console
-  errors. Full suite 1278 tests in ~2.6 min on 4 cores.
-  Decisions: OPEN-QUESTIONS "Health check (H4)". Changelog 3.3.1.
 
 ### PR 104: D5 Design round: fold verbs (3.3.2)
 - Docs only: docs/08-roadmap.md "Fold verbs (D5)" (three verbs: Tuck,
@@ -137,3 +120,14 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   (⤓ ⇅ ⇶, ghost and base per landing), pleat slide animation, three
   sounds, HUD verb button (V), "Tuck off here" tag, tray entry, fold
   history text, loadout `verb`. Dev param `?verb=`. Changelog 3.4.0.
+
+### PR 106: V2 Verbs in runs (3.5.0)
+- Shop kind `verb` ("Fold verbs", after Spirits; `optional`: no
+  starter) with Tuck 40, Flip 50, Pleat 60; its card shows the perk.
+  The spirit screen's Fold verb row (Plain plus each owned verb; every
+  verb on a daily run) remembers the pick in `meta.verb`
+  (`ctx.setVerb`); `startRun({ verb })`. Save codes version 9
+  (`CODE_VERBS`, 2 bits). Hints `verb-tuck` / `verb-flip` /
+  `verb-pleat` on a verb run's floors (`VERB_HINTS`) and in How to Play.
+  Run summary row. Telemetry: `run.start` dv 3 adds `verb`,
+  `spirit.pick` `verb`; Privacy line. Changelog 3.5.0.

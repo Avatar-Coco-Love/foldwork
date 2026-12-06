@@ -33,6 +33,15 @@ const CARDS = {
     ],
     label: (def) => `${def.hp} HP. ${def.perk}`,
   },
+  // Fold verbs (D5): the perk says what it does once a floor.
+  verb: {
+    ...PLAIN_CARD,
+    body: (def) => [
+      el('span', { class: 'offer-tags', text: 'Fold verb' }),
+      el('span', { class: 'offer-text', text: def.perk }),
+    ],
+    label: (def) => `Fold verb. ${def.perk}`,
+  },
   relic: {
     ...PLAIN_CARD,
     body: (def) => [

@@ -32,11 +32,23 @@ test('save code: every spirit and relic has a code slot', () => {
   assert.equal(new Set(CODE_RELICS).size, CODE_RELICS.length);
 });
 
+test('save code: every fold verb has a code slot, and a run\'s verb round-trips (v9)', async () => {
+  const { CODE_VERBS } = await import('../src/core/saveCode.js');
+  const { VERB_IDS } = await import('../src/core/verbs.js');
+  for (const id of VERB_IDS) assert.ok(CODE_VERBS.includes(id), id);
+  for (const verb of VERB_IDS) {
+    const run = createRun({ seed: '77', spirit: 'fox', verb });
+    assert.equal(run.verb, verb);
+    assert.deepEqual(decodeSaveCode(encodeSaveCode(run)), { ok: true, run });
+  }
+  assert.equal('verb' in createRun({ seed: '77' }), false, 'no verb: no field');
+});
+
 test('save code: a new run round-trips, short and readable', () => {
   const run = createRun({ seed: '4294967295', spirit: 'turtle' });
   const code = encodeSaveCode(run);
   assert.match(code, CODE_CHARS);
-  assert.ok(code.length <= 26, code); // 24 before fold kills (v2), 25 before rewinds (v4)
+  assert.ok(code.length <= 27, code); // 24 before fold kills (v2), 25 before rewinds (v4), 26 before the verb (v9)
   assert.deepEqual(decodeSaveCode(code), { ok: true, run });
 });
 

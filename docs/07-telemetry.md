@@ -223,7 +223,7 @@ through it (`--type feedback`, `--after N` for only new rows), and
 `node tools/replay-check.js events.ndjson` reads the result.
 
 ## Events (data dictionary)
-All `dv: 1` except `session.start` and `run.start` (`dv: 2`) and `run.end` (`dv: 3`). Floor events share a tag: `floor`, `seed`, `source`
+All `dv: 1` except `session.start` (`dv: 2`), `run.start` (`dv: 3`) and `run.end` (`dv: 3`). Floor events share a tag: `floor`, `seed`, `source`
 (`template` | `dev`), `templateId`, `variant`, `loadout` (what the floor
 started with: `spirit`, `relics`, `hp`, `maxHp`, `landings`, and `twists`
 on endless floors with twists held (1.1; absent: none), `verb` when the
@@ -240,13 +240,13 @@ Run events share a run tag: `seed`, `floor`, `hp`, `maxHp`, `relics`,
 | `session.start` | Page load | `device` (viewport, screen, dpr, orientation, pointer, hover, touchPoints, reducedMotion, colorScheme, lang, standalone; `dv: 2` dropped `tzOffset` and `ua`, which `dv: 1` events still carry), `settings`, `palette`, `meta` (progress so far: `scraps`, `earned`, `runs` and `won` since stats were kept, `unlocks` {kind: count bought}, `dailyDays`, `dailyStreak`), `entry` (start screen, dev params used, `challenge`: opened from a challenge link) |
 | `session.hide` | Page hidden / closed | `ms` since load |
 | `screen.view` | Every screen change | `name`, `floor` |
-| `run.start` | New Run, or Daily Seed | run tag, `daily` (the daily's date, else null), `practice` (a daily run after the day's scored one), `challenge` (on a friend's challenge seed), `retry` (Retry this seed on the run summary), `lastFloor` (a Long Fold run's: its act's, 7); `dv: 2` (3.0.0) adds `mode` (`short`, or `long` for Long Fold; daily and endless runs are `short`) |
+| `run.start` | New Run, or Daily Seed | run tag, `daily` (the daily's date, else null), `practice` (a daily run after the day's scored one), `challenge` (on a friend's challenge seed), `retry` (Retry this seed on the run summary), `lastFloor` (a Long Fold run's: its act's, 7); `dv: 2` (3.0.0) adds `mode` (`short`, or `long` for Long Fold; daily and endless runs are `short`); `dv: 3` (3.5.0) adds `verb` (the run's fold verb, `tuck` / `flip` / `pleat`, or null) |
 | `run.end` | Run won, lost, or given up (`abandoned`: a new run started over it; Menu no longer ends a run, it stays saved), or an endless run's end (`endless`: lost or End here, 1.1) | run tag, `outcome`, `cause`, `cleared`, `lastFloor`, `foldKills`, `scraps` (earned; 0 when abandoned or practice; for `endless`, those since the win), `daily`, `practice` (as in `run.start`); `dv: 2` (1.1) adds `endless` (null, or `{ loop, floor, twists }`: the deepest point reached and the twists held); `dv: 3` (3.0.0) adds `mode` (as in `run.start`) and `act` (null, or for Long Fold `{ act, bosses }`: the act it ended in and the act bosses beaten; `floor` and `lastFloor` count within the act, `cleared` is the run total) |
 | `run.endless` | Keep folding on a won run's summary (1.1): the same run goes on as loop 2, under the same run id; its later `run.end` has `outcome` `endless` (lost, or End here on a loop screen; scraps are those since the win) | run tag, `loop` |
 | `twist.pick` | A twist taken on an endless loop screen (1.1), which begins the loop | run tag, `loop`, `pick`, `index`, `offered`, `twists` (all held after it) |
 | `run.resume` | Continue Run on the title screen (the session's later events carry the run's saved id) | run tag, `cleared`, `lastFloor`, `offer` (resumed on a relic offer), `savedMs` (age of the save) |
 | `run.load` | Load run pressed in Settings > Data > Save code (title screen). Loaded: a new run id, the run starts at its floor's start or on its offer; any run in progress ends as `abandoned` first | `ok`; when loaded, run tag, `cleared`, `lastFloor`, `offer`; when refused, `reason` (`empty`, `format`, `check`, `version`, `data`) |
-| `spirit.pick` | Spirit chosen on the select screen (the run starts right after) | run tag, `index` (card position), `offered` [spirit ids, in card order] |
+| `spirit.pick` | Spirit chosen on the select screen (the run starts right after) | run tag, `index` (card position), `offered` [spirit ids, in card order], `verb` (the fold verb picked with it, or null; 3.5.0) |
 | `relic.offer` | Relic choice shown after a floor | run tag, `cleared` (the floor just cleared), `offered` [relic ids, in card order], `rest` |
 | `relic.pick` | A choice taken | run tag (after taking it), `cleared`, `pick` (relic id, `rest`, or null when nothing was offered), `index` (card position), `offered` |
 | `floor.start` | Floor shown | floor tag, `map` (dev), `attempt`, `checked`, `size`, `charges`, `enemies` [{kind, col, row}], `resumedFrom` (continued from a save: the action codes replayed first; prepend them to this floor's `log` to replay it), `restarted` (the save no longer matched the floor, so it started over) |

@@ -36,6 +36,7 @@
 //   gate 1 (between acts: floor 1, its relic offer the between-acts one);
 //   its cleared field is then the floors cleared in this act (floor - 1),
 //   the total being derived) |
+//   verb 2 (version 9+: the run's fold verb, CODE_VERBS index; 0 = none) |
 //   hint floors 4, then floor 4 + presses 6 each (capped at 63) |
 //   CRC-10 of everything before it | zero padding to a whole character
 //
@@ -47,7 +48,7 @@
 // 4 no relic gave rewinds, so older codes read 0. Before version 5
 // there were no daily runs, before version 6 no endless runs, before
 // version 7 no twists (read: none held), before version 8 no Long Fold
-// runs (read: a Short Run).
+// runs (read: a Short Run), before version 9 no fold verbs (read: none).
 //
 // Room to grow: 6 bits per relic index (64 relics) and a 5-bit relic
 // count (31 held). Content past that takes a new version with wider
@@ -66,8 +67,9 @@ import {
   ACT_COUNT, ACT_LENGTH, atActGate, clearedBefore, isLongRun,
 } from './acts.js';
 import { fieldsToCode, codeToBits, bitReader } from './codeBits.js';
+import { VERBS } from './verbs.js';
 
-export const SAVE_CODE_VERSION = 8;
+export const SAVE_CODE_VERSION = 9;
 
 /**
  * Code order for spirits and relics. Append only: an id's position is
@@ -87,6 +89,9 @@ export const CODE_TWISTS = Object.freeze([
   'brittle-paper', 'no-rest', 'glass-heart', 'lean-offers', 'sharp-teeth', 'quiet-spirits', 'swarm', 'foil',
 ]);
 const MAX_TWIST_FLOORS = 1023;
+
+/** Code order for fold verbs (core/verbs.js; D5). Append only: 0 = none. */
+export const CODE_VERBS = Object.freeze([null, 'tuck', 'flip', 'pleat']);
 
 const PREFIX = 'FW';
 const MAX_HINTS = 63;
@@ -130,6 +135,7 @@ export function encodeSaveCode(run) {
       [Math.min(MAX_TWIST_FLOORS, endless.twistFloors || 0), 10],
     ] : []),
     [act ? 1 : 0, 1], ...(act ? [[act.act, 2], [atActGate(run) ? 1 : 0, 1]] : []),
+    [CODE_VERBS.indexOf(run.verb ?? null), 2],
     [hints.length, 4], ...hints.flatMap(([floor, n]) => [[floor, 4], [n, 6]]),
   ];
   // Anything that doesn't fit (or is unknown) means no code, never a wrong one.
@@ -171,6 +177,7 @@ export function decodeSaveCode(text, { floors = templateFloors(), pool = RELIC_P
       f.endless.twistFloors = version >= 7 ? read(10) : 0;
     }
     f.act = version >= 8 && read(1) ? { act: read(2), gate: read(1) } : null;
+    f.verb = version >= 9 ? read(2) : 0;
     f.hints = Array.from({ length: read(4) }, () => [read(4), read(6)]);
     if (!check()) return { ok: false, reason: 'check' };
   } catch {
@@ -203,6 +210,8 @@ function toRun(f, floors) {
   const e = f.endless;
   if (e && (daily || f.lastFloor !== BOSS_FLOOR || e.loop < FIRST_LOOP || e.cleared > f.lastFloor
     || (e.gate && (f.floor !== 1 || f.offer)))) return null;
+  const verb = CODE_VERBS[f.verb];
+  if (verb === undefined || (verb && !VERBS[verb])) return null;
   const twists = e ? e.twists.map((t) => CODE_TWISTS[t]) : [];
   if (twists.some((id) => !id || !TWIST_DEFS[id]) || new Set(twists).size !== twists.length) return null;
   const run = {
@@ -231,6 +240,7 @@ function toRun(f, floors) {
       },
     } : {}),
     ...(a ? { act: { act: a.act, ...(a.gate ? { gate: true } : {}) } } : {}),
+    ...(verb ? { verb } : {}),
   };
   // The offer waiting after the floor before this one (core/run.js
   // finishFloor), or between acts the one after the last act's boss.

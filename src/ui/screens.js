@@ -25,6 +25,7 @@ import { runSummary } from '../core/summary.js';
 import { dailyTitle, dailyName, isPractice } from '../core/daily.js';
 import { parseStats, actReachedText, longFoldOpen } from '../core/stats.js';
 import { SPIRIT_DEFS, spiritDef } from '../core/spirits.js';
+import { VERBS, VERB_IDS, isVerbId } from '../core/verbs.js';
 import { HINTS } from '../core/hints.js';
 import { saveSeenHints, loadSeenHints } from './hintStore.js';
 import { puzzlesNote, potdNote, playPotd, todaysPuzzle } from './puzzles.js';
@@ -705,17 +706,23 @@ export const spiritScreen = {
     // Daily runs offer every spirit too (and every relic: createRun).
     const locked = (id) => !daily && !ctx.owns('spirit', id);
     const practice = daily && isPractice(ctx.meta, daily);
+    // The fold verb (D5): owned ones (every one on a daily run), last
+    // pick first; the row shows only when there is one to pick.
+    const verbs = VERB_IDS.filter((v) => daily || ctx.owns('verb', v));
+    let verb = verbs.includes(ctx.meta.verb) ? ctx.meta.verb : null;
+    if (params.verb !== undefined) verb = isVerbId(params.verb) && verbs.includes(params.verb) ? params.verb : null;
     const choose = (id, index) => {
       if (locked(id)) {
         ctx.router.go('unlocks', { from: 'spirit', back: params, focus: `spirit:${id}` });
         return;
       }
       ctx.abandonRun(); // the title screen already asked
+      ctx.setVerb(verb);
       ctx.startRun({
-        spirit: id, seed, retry: !params.challenge && (!!params.retry || !!fromSummary), openPool, daily, long,
+        spirit: id, seed, retry: !params.challenge && (!!params.retry || !!fromSummary), openPool, daily, long, verb,
       });
       if (seed) ctx.clearChallenge();
-      ctx.telemetry.track('spirit.pick', { ...runTag(ctx.run), index, offered: spirits.map((d) => d.id) });
+      ctx.telemetry.track('spirit.pick', { ...runTag(ctx.run), index, offered: spirits.map((d) => d.id), verb: verb || null });
       ctx.router.go('floor', { floor: ctx.run.floor });
     };
     const cards = spirits.map((def, i) => {
@@ -739,12 +746,46 @@ export const spiritScreen = {
         el('h2', { class: 'outcome-title', text: 'Choose your spirit' }),
         el('p', { class: 'subtitle', text: 'It sets your HP and gives one perk for the whole run.' }),
         seedNote() ? el('p', { class: 'save-summary', text: seedNote() }) : null,
+        verbRow(),
         el('div', { class: 'offer-cards', role: 'group', 'aria-label': 'Spirits' }, cards),
         el('div', { class: 'menu-buttons' },
           el('button', { class: 'btn btn-secondary', type: 'button', onclick: back }, 'Back')),
       ),
     );
     cards[0]?.focus({ preventScroll: true });
+
+    /**
+     * The fold verb choice (D5): Plain, then each owned verb, as a group of
+     * toggle buttons (aria-pressed and a check mark, never color alone).
+     * Its perk line says what the pick does.
+     */
+    function verbRow() {
+      if (!verbs.length) return null;
+      const note = el('p', { class: 'verb-note', role: 'status' });
+      const options = [null, ...verbs];
+      const buttons = options.map((v) => el('button', {
+        class: 'btn verb-option', type: 'button', 'data-verb': v || 'plain',
+        onclick: () => {
+          verb = v;
+          sync();
+        },
+      }));
+      const sync = () => {
+        buttons.forEach((b, i) => {
+          const v = options[i];
+          const on = v === verb;
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          b.classList.toggle('btn-primary', on);
+          b.textContent = `${v ? `${VERBS[v].glyph} ${VERBS[v].name}` : 'Plain'}${on ? ' ✓' : ''}`;
+        });
+        note.textContent = verb ? VERBS[verb].perk : 'No fold verb: every fold is a plain fold.';
+      };
+      sync();
+      return el('div', { class: 'verb-pick' },
+        el('h3', { class: 'settings-heading', text: 'Fold verb' }),
+        el('div', { class: 'verb-options', role: 'group', 'aria-label': 'Fold verb' }, buttons),
+        note);
+    }
 
     /** What the run about to start is, under the heading (or nothing for a new run). */
     function seedNote() {
