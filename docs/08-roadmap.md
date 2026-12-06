@@ -577,7 +577,9 @@ designed in its own round (B0). Long Fold ships only with it.
    (both win without lifts after all: the twist table's search had hit
    its cap). New foil-only layouts moved to A3b, before or after A4.
    **A3b** (done in PR 97, 2.16.0; OPEN-QUESTIONS "Foil-only layouts
-   (A3b)"): two foil-only layouts, `f4-perch` and `f5-hem`.
+   (A3b)"): two foil-only layouts, `f4-perch` and `f5-hem`; PR 109
+   adds `f4-fence` and `f6-postbox` (OPEN-QUESTIONS "More foil-only
+   layouts").
 4. **A4 Card act** (done in PR 94, 2.14.0; OPEN-QUESTIONS "Card act
    (A4)"): `tools/score-template.js` and 18 card copies of F5-F8 layouts
    (act 3 draws F5-F8: `actTier`; every tier has card floors); the boss

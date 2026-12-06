@@ -496,8 +496,8 @@ const FAIR_OPENINGS = ['f3-vault', 'f4-relay', 'f6-twin',
   'f7-moat', 'f8-roll',
   // B1: the Grand Mantis wakes for 2 enemy phases, so its first cut comes on turn 4.
   'f9-mantis', 'f9-thicket',
-  // A3b: foil-only layouts.
-  'f4-perch', 'f5-hem'];
+  // A3b: foil-only layouts (and PR 109's).
+  'f4-perch', 'f5-hem', 'f4-fence', 'f6-postbox'];
 // A3, A4: foil and card copies, of every layout (a copy is a new template, so the 9h
 // rule holds it to a fair opening even where its paper one predates it).
 FAIR_OPENINGS.push(...COPIES.map((t) => t.id));
@@ -647,6 +647,10 @@ TIP_LINES.push(
   // The bottom row hems onto the next; the doubled row bridges the void
   // and leaves the key clear.
   { id: 'f5-hem', line: 'l fh5a fh4a u l l l u l u', events: ['fold', 'fold', 'pickup', 'unlock'] },
+  // PR 109: bridge, step up, fold the bottom row over the lower wall.
+  { id: 'f4-fence', line: 'fh2b u r fh5a d r r u r', events: ['fold', 'fold'] },
+  // Bridge, walk under the lock, fold the key's row down onto it.
+  { id: 'f6-postbox', line: 'r fh4a u r r fh1a r r', events: ['fold', 'fold', 'unlock'] },
 );
 
 for (const { id, line, events, never = [] } of TIP_LINES) {

@@ -13,10 +13,12 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-The fold verbs (D5) are done (PR 107). Optional work next, Claude's
+The fold verbs (D5) are done (PR 107), H5 (PR 108), two more foil
+floors (PR 109). Optional work next, Claude's
 pick of order:
-1. More foil-only layouts (OPEN-QUESTIONS "Foil-only layouts (A3b)" says
-   how they were found), and card-only ones.
+1. Card-only layouts, and a foil layout whose answer is a tack (OPEN-
+   QUESTIONS "More foil-only layouts": the search found none yet; its
+   method is in "Foil-only layouts (A3b)").
 2. Watch the full suite's time (~3 min on 4 cores with the verb proofs):
    if it passes ~4 min, shard the heaviest template proofs or cache
    their solves.
@@ -76,7 +78,8 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] A1 Acts engine (behind `?mode=long`) (2.11.0) (PR 91)
   - [x] A2 Template materials (2.12.0) (PR 92)
   - [x] A3 Foil act (2.13.0) (PR 93)
-  - [x] A3b Foil-only templates: f4-perch, f5-hem (2.16.0) (PR 97)
+  - [x] A3b Foil-only templates: f4-perch, f5-hem (2.16.0) (PR 97);
+    f4-fence, f6-postbox (3.7.0) (PR 109)
   - [x] A4 Card act (2.14.0) (PR 94)
   - [x] B0 Design round: the act 3 boss (2.14.1) (PR 95)
   - [x] B1 The Grand Mantis (act 3's boss) (2.15.0) (PR 96)
@@ -95,17 +98,6 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] V3 The verbs lesson (3.6.0) (PR 107)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 106: V2 Verbs in runs (3.5.0)
-- Shop kind `verb` ("Fold verbs", after Spirits; `optional`: no
-  starter) with Tuck 40, Flip 50, Pleat 60; its card shows the perk.
-  The spirit screen's Fold verb row (Plain plus each owned verb; every
-  verb on a daily run) remembers the pick in `meta.verb`
-  (`ctx.setVerb`); `startRun({ verb })`. Save codes version 9
-  (`CODE_VERBS`, 2 bits). Hints `verb-tuck` / `verb-flip` /
-  `verb-pleat` on a verb run's floors (`VERB_HINTS`) and in How to Play.
-  Run summary row. Telemetry: `run.start` dv 3 adds `verb`,
-  `spirit.pick` `verb`; Privacy line. Changelog 3.5.0.
 
 ### PR 107: V3 The verbs lesson (3.6.0)
 - Lesson 11 "Fold verbs" (`core/lessons.js`), three parts, each lending
@@ -130,3 +122,11 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   audit gains `floor-verb` and `floor-lesson-verb`: 1320/1320 clean.
   Full suite 1525 tests, ~2.8 min on 4 cores. Decisions: OPEN-QUESTIONS
   "Health check (H5)". Changelog 3.6.1.
+
+### PR 109: Two more foil-only layouts (3.7.0)
+- `f4-fence` (the bridge's wall boxes you in: fold the bottom row up
+  over the wall below you) and `f6-postbox` (the key is walled off: fold
+  its row down onto the lock), found with A3b's search method; both
+  pass the foil-only test (paper's shortest line lifts a flap), fair
+  openings, tip lines; twist and par tables re-run. Decisions:
+  OPEN-QUESTIONS "More foil-only layouts". Changelog 3.7.0.

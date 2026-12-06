@@ -25,6 +25,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.7.0', date: '2026-12-06', pr: 109,
+    title: 'Two new foil floors',
+    notes: [
+      'Two new floors made for foil, in the Long Fold\'s foil act and as Puzzles of the Day. On one, the bridge you fold boxes you in, so make a way around. On the other, the key is walled off, so bring the lock to it.',
+    ],
+  },
+  {
     version: '3.6.1', date: '2026-12-06', pr: 108,
     title: 'Health check',
     notes: [

@@ -4,6 +4,17 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 106: V2 Verbs in runs (3.5.0)
+- Shop kind `verb` ("Fold verbs", after Spirits; `optional`: no
+  starter) with Tuck 40, Flip 50, Pleat 60; its card shows the perk.
+  The spirit screen's Fold verb row (Plain plus each owned verb; every
+  verb on a daily run) remembers the pick in `meta.verb`
+  (`ctx.setVerb`); `startRun({ verb })`. Save codes version 9
+  (`CODE_VERBS`, 2 bits). Hints `verb-tuck` / `verb-flip` /
+  `verb-pleat` on a verb run's floors (`VERB_HINTS`) and in How to Play.
+  Run summary row. Telemetry: `run.start` dv 3 adds `verb`,
+  `spirit.pick` `verb`; Privacy line. Changelog 3.5.0.
+
 ### PR 105: V1 Verbs engine (3.4.0)
 - Tuck, Flip and Pleat in `core/fold.js` (`VERB_DEFS`, `fold.verb`):
   a tuck slides the side under (riders pinned, nothing covered), a flip
