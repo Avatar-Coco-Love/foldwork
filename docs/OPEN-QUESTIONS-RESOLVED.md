@@ -4,6 +4,33 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Verbs in puzzles and the Fold Book (D6) (PR 110, 2026-12-07,
+  Claude's choice (creative lead)): the next stage after the verbs; the
+  design is docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)".
+  - **Why these two:** the verbs reached runs and the lesson but not the
+    puzzles, and the bestiary heads "Further out". Both are small,
+    player-facing and change no run rule. A new material (Washi, Silk)
+    is bigger: it needs an act and a boss, so it waits for its own round.
+  - **Levels carry one verb** (`verb`, level code version 4, 2 bits,
+    and 1 bit per fold in the line), written only when a level has one,
+    so every existing code, puzzleKey and par is unchanged. The editor
+    offers all three verbs, owned or not (a sandbox; the lesson already
+    lends them). The Puzzle of the Day stays verb-free.
+  - **Chapter 6 "Fold verbs":** six levels, two per verb, each proven to
+    have no win without its verb; the second of each pair mixes the verb
+    with an earlier chapter's idea.
+  - **Fold Book:** a title row with four pages (creatures, tiles,
+    materials, verbs), drawn with the game's painters; entries open when
+    met (any floor played), with backfill from Layouts found, boss stats
+    and owned verbs. Unmet entries say where to look, never how they
+    work. FB2 adds per-creature folded-away tallies. Nothing new is
+    sent, so the Privacy page is unchanged.
+  - Rejected: a separate verb unlock for the editor (it is a sandbox),
+    verb Puzzles of the Day (the par table would need a column per verb
+    and the daily should stay one shared puzzle), a book of relics (the
+    relic list already shows them in a run; the book is about the
+    floor).
+
 - More foil-only layouts (PR 109, 2026-12-06, Claude's choice (creative
   lead)): the A3b method again, same bar (as paper the shortest 1 HP
   line lifts a flap and foil refuses it; foil wins another way; no win

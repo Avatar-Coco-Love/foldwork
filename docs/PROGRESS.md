@@ -13,15 +13,13 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-The fold verbs (D5) are done (PR 107), H5 (PR 108), two more foil
-floors (PR 109). Optional work next, Claude's
-pick of order:
-1. Card-only layouts, and a foil layout whose answer is a tack (OPEN-
-   QUESTIONS "More foil-only layouts": the search found none yet; its
-   method is in "Foil-only layouts (A3b)").
-2. Watch the full suite's time (~3 min on 4 cores with the verb proofs):
-   if it passes ~4 min, shard the heaviest template proofs or cache
-   their solves.
+D6 is designed (PR 110): docs/08-roadmap.md "Verbs in puzzles and the
+Fold Book (D6)". Next: **VL1 Verbs in levels** (3.8.0): level `verb`,
+level code version 4, lint, the editor's verb choice, prove and play.
+Then VL2 (chapter 6), FB1, FB2, H6, in that order. Still optional, any
+time: card-only layouts and a foil tack layout (OPEN-QUESTIONS "More
+foil-only layouts"); watch the full suite's time (shard or cache the
+heaviest proofs past ~4 min on 4 cores).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -96,20 +94,16 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] V1 Verbs engine: tuck, flip, pleat (3.4.0) (PR 105)
   - [x] V2 Verbs in runs: shop, spirit screen, save codes (3.5.0) (PR 106)
   - [x] V3 The verbs lesson (3.6.0) (PR 107)
+- [ ] **Verbs in puzzles and the Fold Book** (D6; docs/08-roadmap.md
+  "Verbs in puzzles and the Fold Book (D6)")
+  - [x] D6 Design round (3.7.1) (PR 110)
+  - [ ] VL1 Verbs in levels: code version 4, editor, prove (3.8.0)
+  - [ ] VL2 Campaign chapter 6 "Fold verbs" (3.9.0)
+  - [ ] FB1 Fold Book: screen, pages, met tracking (3.10.0)
+  - [ ] FB2 Fold Book tallies (3.11.0)
+  - [ ] H6 Health check after D6
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 107: V3 The verbs lesson (3.6.0)
-- Lesson 11 "Fold verbs" (`core/lessons.js`), three parts, each lending
-  its verb (part `verb` → `rules.verb`): Tuck a Paper Wasp under the
-  stairs, Flip buried stairs to the top, Pleat the stairs over a gap;
-  two preview the plain fold going wrong first. New need `verb` (no goal
-  line without the part's verb), proven in `tests/lessons.test.js`.
-  Show me links from the verb hints; "try a run" moved to it.
-- Lesson player: a verb fold's ghost taps the verb button, or its keys
-  start with V (`withVerbKey`); hook `armVerb`; `hud.pressButton('verb')`;
-  how lines "Tap Tuck, then drag…" / "Press V for Tuck, then F…".
-  Lessons show no verb hint card. Changelog 3.6.0.
 
 ### PR 108: H5 Health check after the verbs (3.6.1)
 - Fixes: seven HUD actions (Pocket and a verb) wrap to two rows in
@@ -130,3 +124,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   pass the foil-only test (paper's shortest line lifts a flap), fair
   openings, tip lines; twist and par tables re-run. Decisions:
   OPEN-QUESTIONS "More foil-only layouts". Changelog 3.7.0.
+
+### PR 110: D6 Design round: verbs in puzzles, the Fold Book (3.7.1)
+- docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)": levels
+  carry a fold verb (`verb`, level code version 4, written only for a
+  level with one), the editor's verb choice; campaign chapter 6 "Fold
+  verbs" (six levels, each proven to need its verb); the Fold Book (a
+  title row, four pages drawn in code, entries open when met, backfill
+  from Layouts found, boss stats and owned verbs; FB2 tallies). Build
+  order VL1, VL2, FB1, FB2, H6. Decisions: OPEN-QUESTIONS "Verbs in
+  puzzles and the Fold Book (D6)". Changelog 3.7.1.

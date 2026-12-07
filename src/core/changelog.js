@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.7.1', date: '2026-12-07', pr: 110,
+    title: 'Planning verb puzzles and the Fold Book',
+    notes: [
+      'No change to play yet: this update plans what comes next. The level editor will let a puzzle carry a fold verb, and a new Puzzles chapter will be built around Tuck, Flip and Pleat.',
+      'A Fold Book is coming too: every creature, tile, material and fold verb you have met, drawn on its own page.',
+    ],
+  },
+  {
     version: '3.7.0', date: '2026-12-06', pr: 109,
     title: 'Two new foil floors',
     notes: [
