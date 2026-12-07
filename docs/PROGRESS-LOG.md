@@ -4,6 +4,17 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 111: VL1 Verbs in levels (3.8.0)
+- Level field `verb` (`LEVEL_VERBS`: tuck, flip, pleat), lent as
+  `rules.verb` by `levelSetup`; lint 'Unknown fold verb.'. Level code
+  version 4: verb 2 bits, 1 bit per stored fold; written only for a
+  level with a verb, so every older code, puzzleKey and par stays.
+- Editor: `setVerb`, a Fold verb group in the Spirit sheet (the bar
+  reads "None, Tuck"); test play, shared links and Prove & share all
+  play it (the solver already tries verb folds). The tray lists a
+  level's verb. Tests: level.test.js (prove with and without the verb,
+  code round trips), editor.test.js. Changelog 3.8.0.
+
 ### PR 110: D6 Design round: verbs in puzzles, the Fold Book (3.7.1)
 - docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)": levels
   carry a fold verb (`verb`, level code version 4, written only for a

@@ -12,8 +12,10 @@
 // Fold reached and the verbs they own, so nobody who has played starts
 // at zero.
 //
-//   meta.book = { met: [id] }   ids 'creature:mite', 'tile:ink',
-//                                'material:foil', 'verb:tuck'
+//   meta.book = { met: [id], folded: { [kind]: n } }
+//     met      ids 'creature:mite', 'tile:ink', 'material:foil', 'verb:tuck'
+//     folded   enemies the player's folds killed in runs, by kind (FB2:
+//              turn.js foldKillsBy, added at each run floor's end)
 //
 // Entry text is the game's own hint or How to Play line (core/hints.js,
 // core/materials.js, core/verbs.js), never a second copy of the rules.
@@ -100,7 +102,21 @@ export function bookName(id) {
 /** meta.book read back: string ids, no repeats (unknown ids kept, from a newer build). */
 export function parseBook(data) {
   const met = data && Array.isArray(data.met) ? data.met : [];
-  return { met: [...new Set(met.filter((id) => typeof id === 'string' && id))] };
+  const folded = {};
+  if (data && data.folded && typeof data.folded === 'object' && !Array.isArray(data.folded)) {
+    for (const [kind, n] of Object.entries(data.folded)) if (Number.isInteger(n) && n > 0) folded[kind] = n;
+  }
+  return { met: [...new Set(met.filter((id) => typeof id === 'string' && id))], folded };
+}
+
+/** The meta with a run floor's fold kills (`by`: { [kind]: n }) added to the tallies; unchanged for none. */
+export function tallyBook(meta, by) {
+  const kinds = Object.entries(by || {}).filter(([, n]) => Number.isInteger(n) && n > 0);
+  if (!kinds.length) return meta;
+  const book = parseBook(meta.book);
+  const folded = { ...book.folded };
+  for (const [kind, n] of kinds) folded[kind] = (folded[kind] || 0) + n;
+  return { ...meta, book: { ...book, folded } };
 }
 
 /**
@@ -188,9 +204,20 @@ export function meetBook(meta, ids) {
   return { meta: { ...meta, book: { ...book, met: [...book.met, ...fresh] } }, fresh };
 }
 
-/** The page `pageId` for `meta`: its entries, each with `met`. */
+/**
+ * The page `pageId` for `meta`: its entries, each with `met` and, for a
+ * creature, `tally`: { label, n } ("Folded away" for an enemy, "Beaten"
+ * for a boss, from the stats), or null.
+ */
 export function bookPage(meta, pageId) {
   const page = BOOK_PAGES.find((p) => p.id === pageId) || BOOK_PAGES[0];
   const met = metIds(meta);
-  return { ...page, entries: page.entries.map((e) => ({ ...e, met: met.has(e.id) })) };
+  const { folded } = parseBook(meta.book);
+  const stats = meta.stats || {};
+  const tallyOf = (e) => {
+    if (e.kind !== 'creature') return null;
+    if (e.boss) return { label: 'Beaten', n: Number.isInteger(stats[e.ref]) ? stats[e.ref] : 0 };
+    return { label: 'Folded away', n: folded[e.ref] || 0 };
+  };
+  return { ...page, entries: page.entries.map((e) => ({ ...e, met: met.has(e.id), tally: tallyOf(e) })) };
 }

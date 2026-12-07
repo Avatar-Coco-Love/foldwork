@@ -78,6 +78,7 @@ function entryCard(entry, palette, showMe) {
     el('div', { class: 'book-text' },
       el('strong', { text: entry.name }),
       el('span', { class: 'setting-note', text: entry.text }),
+      entry.tally ? el('span', { class: 'book-tally', text: `${entry.tally.label}: ${entry.tally.n}` }) : null,
       lesson ? el('button', {
         class: 'btn howto-show', type: 'button', 'aria-label': `Show me ${entry.name}: the ${lesson.title} lesson`,
         onclick: () => showMe(lesson.id),

@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.11.0', date: '2026-12-07', pr: 114,
+    title: 'Fold Book tallies',
+    notes: [
+      'Each creature\'s page in the Fold Book now counts how many your folds have finished off in runs.',
+      'The bosses\' pages count your wins against them.',
+    ],
+  },
+  {
     version: '3.10.0', date: '2026-12-07', pr: 113,
     title: 'The Fold Book',
     notes: [

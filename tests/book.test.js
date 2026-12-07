@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
-  BOOK_PAGES, BOOK_IDS, parseBook, floorBookIds, meetBook, metIds, derivedMet, bookCount, bookPage, bookName,
+  BOOK_PAGES, BOOK_IDS, parseBook, floorBookIds, meetBook, metIds, derivedMet, bookCount, bookPage, bookName, tallyBook,
 } from '../src/core/book.js';
 import { HINTS } from '../src/core/hints.js';
 import { FLOOR_TEMPLATES, buildFloor, baseVariant } from '../src/core/floors.js';
 import { createFloorState } from '../src/core/turn.js';
+import { parseMap } from '../src/core/maps.js';
+import { replay } from '../src/core/replay.js';
 import { createMeta, parseMeta } from '../src/core/meta.js';
 import { LESSONS, lessonSetup } from '../src/core/lessons.js';
 
@@ -74,4 +76,32 @@ test('book: an older player is backfilled from layouts, stats and owned verbs', 
   assert.ok(metIds(meta).has('verb:flip'));
   // Backfilled ids aren't written again.
   assert.deepEqual(meetBook(meta, ['verb:flip']).fresh, []);
+});
+
+test('book tallies (FB2): fold kills by kind, added per run floor; bosses read the stats', () => {
+  const meta = createMeta();
+  assert.equal(tallyBook(meta, {}), meta);
+  const m1 = tallyBook(tallyBook(meta, { mite: 2, wasp: 1 }), { mite: 1, bad: -1 });
+  assert.deepEqual(m1.book.folded, { mite: 3, wasp: 1 });
+  assert.deepEqual(parseMeta(JSON.parse(JSON.stringify(m1))).book.folded, { mite: 3, wasp: 1 });
+  const page = bookPage({ ...m1, stats: { ...m1.stats, crane: 2 } }, 'creatures');
+  const by = Object.fromEntries(page.entries.map((e) => [e.ref, e.tally]));
+  assert.deepEqual(by.mite, { label: 'Folded away', n: 3 });
+  assert.deepEqual(by.moth, { label: 'Folded away', n: 0 });
+  assert.deepEqual(by.crane, { label: 'Beaten', n: 2 });
+  assert.equal(bookPage(m1, 'tiles').entries[0].tally, null);
+});
+
+test('book tallies (FB2): a fold that drops an enemy counts it by kind, and undo takes it back', () => {
+  // A Mite on a sheet folded over a void falls in.
+  const rows = ['. m .', 'o o o', '. @ E'];
+  const board = parseMap(rows);
+  const state = createFloorState({ ...board, charges: 2 });
+  let found = null;
+  for (const code of ['fh1a', 'fh1b', 'fh2a', 'fh2b']) {
+    const { state: s } = replay(state, [code]);
+    if (s.foldKills) found = s;
+  }
+  assert.ok(found, 'some fold drops the Mite');
+  assert.deepEqual(found.foldKillsBy, { mite: found.foldKills });
 });
