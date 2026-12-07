@@ -1595,6 +1595,21 @@ function skipId(r) {
   return a && a.skip ? a.id : null;
 }
 
+/**
+ * One cell drawn on its own (the Fold Book, D6 FB1): `layers` bottom
+ * first, as the board draws a stack (raised by layerLift, with shadows),
+ * in a size x size box whose bottom sheet sits at (x, y + lift * (n - 1)).
+ */
+export function drawSwatch(ctx, p, layers, x, y, size) {
+  const lift = layerLift(size);
+  const base = y + lift * (layers.length - 1);
+  drawLayer(ctx, p, layers[0], x, base, size, layers.length === 1, null);
+  for (let i = 1; i < layers.length; i++) {
+    layerShadow(ctx, p, x, base - i * lift, size, lift);
+    drawLayer(ctx, p, layers[i], x, base - i * lift, size, i === layers.length - 1, null);
+  }
+}
+
 function drawLayer(ctx, p, layer, x, y, size, isTop, skip) {
   const gap = layerGap(size);
   const s = size - gap * 2;

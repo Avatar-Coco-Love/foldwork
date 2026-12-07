@@ -14,9 +14,8 @@ first; search it, don't read it whole).
 
 ## Next up
 D6 (docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)"):
-VL2 done (PR 112). Next: **FB1 The Fold Book** (3.10.0): the screen,
-the four pages, `meta.book`, met tracking from the floor screen,
-backfill. Then FB2, H6. Still optional, any time: card-only layouts and a foil tack layout
+FB1 done (PR 113). Next: **FB2 Fold Book tallies** (3.11.0). Then H6.
+Still optional, any time: card-only layouts and a foil tack layout
 (OPEN-QUESTIONS "More foil-only layouts"); watch the full suite's time
 (3.0 min on 4 cores at PR 110; shard or cache past ~4 min).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
@@ -98,21 +97,11 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] D6 Design round (3.7.1) (PR 110)
   - [x] VL1 Verbs in levels: code version 4, editor, prove (3.8.0) (PR 111)
   - [x] VL2 Campaign chapter 6 "Fold verbs" (3.9.0) (PR 112)
-  - [ ] FB1 Fold Book: screen, pages, met tracking (3.10.0)
+  - [x] FB1 Fold Book: screen, pages, met tracking (3.10.0) (PR 113)
   - [ ] FB2 Fold Book tallies (3.11.0)
   - [ ] H6 Health check after D6
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 110: D6 Design round: verbs in puzzles, the Fold Book (3.7.1)
-- docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)": levels
-  carry a fold verb (`verb`, level code version 4, written only for a
-  level with one), the editor's verb choice; campaign chapter 6 "Fold
-  verbs" (six levels, each proven to need its verb); the Fold Book (a
-  title row, four pages drawn in code, entries open when met, backfill
-  from Layouts found, boss stats and owned verbs; FB2 tallies). Build
-  order VL1, VL2, FB1, FB2, H6. Decisions: OPEN-QUESTIONS "Verbs in
-  puzzles and the Fold Book (D6)". Changelog 3.7.1.
 
 ### PR 111: VL1 Verbs in levels (3.8.0)
 - Level field `verb` (`LEVEL_VERBS`: tuck, flip, pleat), lent as
@@ -133,3 +122,18 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   is 'unsolvable' without its verb; chapters 1-5 have no verb. The
   fair-opening and needs-a-fold loops cover it. Show me: the verb's hint
   card already links the verbs lesson. Changelog 3.9.0.
+
+### PR 113: FB1 The Fold Book (3.10.0)
+- `core/book.js` (pure): `BOOK_PAGES` (creatures, tiles, materials,
+  fold verbs; text from the game's own hints, `from` held to the
+  templates by a test), `floorBookIds(state)`, `meetBook`, `metIds`
+  (recorded `meta.book.met` plus `derivedMet`: Layouts found, boss
+  stats, Long Fold acts, owned verbs), `bookCount`, `bookPage`.
+- Screen `ui/book.js` (route `book`, title row "Fold Book", note "N of
+  M met"): page tabs, each entry drawn with the game's painters
+  (`drawSwatch`, renderer.js; `drawCreature`), unmet ones a dashed "?"
+  with where to look; Show me opens the entry's lesson, which returns
+  to the page (`lessonBack` `{ to: 'book', page }`). The floor screen
+  meets each floor's ids (`ctx.meetBook`) and tags a first meeting
+  ("✦ Fold Book: Ink"; lessons stay quiet). Tests: book.test.js.
+  Changelog 3.10.0.

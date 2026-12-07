@@ -97,6 +97,9 @@ const SCREENS = [
   // verbs lesson's tallest board.
   { name: 'floor-verb', url: '?screen=floor&floor=5&seed=7&verb=pleat&relics=all' },
   { name: 'floor-lesson-verb', url: '?screen=lesson&lesson=verbs&part=3' },
+  // The Fold Book (3.10.0, D6 FB1): a new player's (all unmet) and the tiles page.
+  { name: 'book', url: '', steps: [['click', 'Fold Book']] },
+  { name: 'book-tiles', url: '', steps: [['click', 'Fold Book'], ['click', 'Tiles']] },
 ];
 
 const TEXT = [

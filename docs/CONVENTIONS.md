@@ -379,6 +379,18 @@ working. Read this at the start of every conversation (after
   CSS shows `shortLabel` on narrow portrait (≤420px) and short landscape
   (lessons pass their title alone). Tall landscape wraps the label.
 
+## Fold Book (D6)
+
+- `core/book.js` (pure): `BOOK_PAGES` (creatures, tiles, materials,
+  fold verbs), `floorBookIds(state)`, `meetBook`, `metIds` (recorded
+  `meta.book.met` plus the `derivedMet` backfill). Screen `ui/book.js`,
+  route `book`, title row `book`; entries drawn with the renderer's
+  `drawSwatch` (and `drawCreature`). The floor screen meets ids through
+  `ctx.meetBook`; Show me opens a lesson with `lessonBack`
+  `{ to: 'book', page }`.
+- A new creature, tile, material or fold verb gets a `BOOK_PAGES` entry
+  (`tests/book.test.js` holds each entry's `from` to the templates).
+
 ## Tutorial (D4)
 
 - Lessons (TU1) → `LESSONS` in `core/lessons.js` (pure data: `{ id, title,

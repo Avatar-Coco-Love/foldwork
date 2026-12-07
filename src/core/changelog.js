@@ -25,6 +25,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.10.0', date: '2026-12-07', pr: 113,
+    title: 'The Fold Book',
+    notes: [
+      'A new Fold Book on the title screen: every creature, tile, material and fold verb you have met, each drawn on its own page with what it does and a Show me link.',
+      'Ones you haven\'t met yet say where to find them.',
+      'If you\'ve played before, what you\'ve already met is filled in.',
+    ],
+  },
+  {
     version: '3.9.0', date: '2026-12-07', pr: 112,
     title: 'Puzzles chapter 6: Fold verbs',
     notes: [

@@ -25,12 +25,14 @@ export function playLesson(ctx, id, from = 'title', back = null) {
  *                                       started again from the same route
  *                                       params; kind 'puzzle' | 'level' | 'test'
  *   { to: 'howto' }                     How to Play (from the title)
+ *   { to: 'book', page }                the Fold Book's page (D6, FB1)
  * Returns { label, go(ctx) }, or null for no return path.
  */
 export function lessonBack(back) {
   if (!back || typeof back !== 'object') return null;
   if (back.to === 'run') return { label: 'Back to the run', go: (ctx) => ctx.continueRun() || ctx.router.go('title') };
   if (back.to === 'howto') return { label: 'Back to How to Play', go: (ctx) => ctx.router.go('howto') };
+  if (back.to === 'book') return { label: 'Back to the Fold Book', go: (ctx) => ctx.router.go('book', { page: back.page || null }) };
   if (back.to === 'floor' && back.params) {
     const label = { puzzle: 'Back to the puzzle', level: 'Back to the level', test: 'Back to test play' }[back.kind] || 'Back';
     return { label, go: (ctx) => ctx.router.go('floor', back.params) };

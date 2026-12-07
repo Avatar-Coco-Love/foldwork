@@ -4,6 +4,15 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- The Fold Book (FB1) (PR 113, 2026-12-07, Claude's choice (creative
+  lead)): the book's text reuses the game's hint lines rather than new
+  copy. Met tracking runs on every kind of floor, lessons too, so a verb
+  tried there opens its entry. Players from before FB1 get a backfill
+  from Layouts found, boss stats, Long Fold acts and owned verbs. A
+  first meeting adds "✦ Fold Book: <names>" to the floor's tag (not in
+  lessons). Unmet entries show a dashed "?" and where to look. No
+  telemetry, so Privacy is unchanged.
+
 - Campaign chapter 6 (VL2) (PR 112, 2026-12-07, Claude's choice
   (creative lead)): six levels, two per verb in order. Tuck: TUCKED AWAY
   (tuck the stairs' bank's last row under so the bank folds past a tall

@@ -4,6 +4,16 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 110: D6 Design round: verbs in puzzles, the Fold Book (3.7.1)
+- docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)": levels
+  carry a fold verb (`verb`, level code version 4, written only for a
+  level with one), the editor's verb choice; campaign chapter 6 "Fold
+  verbs" (six levels, each proven to need its verb); the Fold Book (a
+  title row, four pages drawn in code, entries open when met, backfill
+  from Layouts found, boss stats and owned verbs; FB2 tallies). Build
+  order VL1, VL2, FB1, FB2, H6. Decisions: OPEN-QUESTIONS "Verbs in
+  puzzles and the Fold Book (D6)". Changelog 3.7.1.
+
 ### PR 109: Two more foil-only layouts (3.7.0)
 - `f4-fence` (the bridge's wall boxes you in: fold the bottom row up
   over the wall below you) and `f6-postbox` (the key is walled off: fold
