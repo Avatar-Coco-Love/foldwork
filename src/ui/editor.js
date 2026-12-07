@@ -30,14 +30,15 @@ import {
 } from '../core/prove.js';
 import {
   EDITOR_TOOLS, toolDef, toolForKey, linkName, createEditor, commit, paintCell, setLink, undo, redo, canUndo, canRedo,
-  resizeLevel, setCharges, setSpirit, setTitle, previewBoard, LEVEL_SPIRITS, setMaterial, toggleScore,
+  resizeLevel, setCharges, setSpirit, setVerb, setTitle, previewBoard, LEVEL_SPIRITS, setMaterial, toggleScore,
 } from '../core/editor.js';
 import {
   emptyLevel, lintLevel, encodeLevel, decodeLevel, checkLine, LEVEL_MIN, LEVEL_MAX, MAX_CHARGES, TITLE_MAX,
-  LEVEL_MATERIALS, materialOf, levelScores,
+  LEVEL_MATERIALS, materialOf, levelScores, LEVEL_VERBS,
 } from '../core/level.js';
 import { materialDef, allScores } from '../core/materials.js';
 import { spiritDef } from '../core/spirits.js';
+import { verbInfo } from '../core/verbs.js';
 import { drawCreature } from '../render/creatures.js';
 import { cellAtPoint, cellOrigin, HUD_METRICS } from '../render/layout.js';
 
@@ -206,7 +207,9 @@ export const editorScreen = {
       const material = materialOf(level);
       sizeBtn.value.textContent = `${material === 'paper' ? '' : `${materialDef(material).name} `}${level.w}×${level.h}`;
       chargesBtn.value.textContent = String(level.charges);
-      spiritBtn.value.textContent = level.spirit ? spiritDef(level.spirit).name : 'None';
+      // The Spirit sheet also holds the level's fold verb (D6, VL1).
+      const spiritName = level.spirit ? spiritDef(level.spirit).name : 'None';
+      spiritBtn.value.textContent = level.verb ? `${spiritName}, ${verbInfo(level.verb).name}` : spiritName;
       for (const b of [sizeBtn, chargesBtn, spiritBtn]) b.btn.setAttribute('aria-label', `${b.label}: ${b.value.textContent}`);
       const problems = lintLevel(level);
       proveBtn.setAttribute('aria-disabled', String(problems.length > 0));
@@ -640,8 +643,26 @@ export const editorScreen = {
           el('span', { class: 'setting-note', text: def ? def.perk : 'The player as in a run with no spirit.' })),
         on ? el('span', { class: 'setting-value', text: 'Chosen' }) : null);
       });
+      // The level's fold verb (D6, VL1): any verb, owned or not (a sandbox).
+      const verbRows = [null, ...LEVEL_VERBS].map((id) => {
+        const v = id ? verbInfo(id) : null;
+        const on = (s.ed.level.verb ?? null) === id;
+        return el('button', {
+          class: `btn setting-row${on ? ' sheet-focus' : ''}`, type: 'button', 'aria-pressed': String(on), 'data-verb': id || 'none',
+          onclick: () => {
+            update(commit(s.ed, setVerb(s.ed.level, id)));
+            closeSheet();
+          },
+        },
+        el('span', { class: 'setting-text' },
+          el('span', { class: 'setting-label', text: v ? `${v.glyph} ${v.name}` : 'No fold verb' }),
+          el('span', { class: 'setting-note', text: v ? v.perk : 'Plain folds only.' })),
+        on ? el('span', { class: 'setting-value', text: 'Chosen' }) : null);
+      });
       openSheet('Spirit', el('div', { class: 'settings-groups' },
-        el('p', { class: 'setting-note', text: 'The spirit\'s HP and rules apply when the level is played.' }), rows));
+        el('p', { class: 'setting-note', text: 'The spirit\'s HP and rules apply when the level is played.' }), rows,
+        el('h3', { class: 'settings-heading', text: 'Fold verb' }),
+        el('p', { class: 'setting-note', text: 'Lend the player one fold verb, once on this level.' }), verbRows));
     }
 
     function openMenu() {

@@ -99,7 +99,7 @@ test('level lint: card needs a score; scores must fit the board; materials are k
 });
 
 test('level codes v3: foil and card round-trip; paper keeps its older code', () => {
-  assert.equal(LEVEL_CODE_VERSION, 3);
+  assert.ok(LEVEL_CODE_VERSION >= 3); // 4 (VL1) adds the verb: tests/level.test.js
   const paper = gapLevel();
   const code = encodeLevel(paper);
   assert.ok(code.startsWith('FL-2') || code.startsWith('FL-3'), `version 1: ${code}`);

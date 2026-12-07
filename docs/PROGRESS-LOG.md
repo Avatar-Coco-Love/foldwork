@@ -4,6 +4,18 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 108: H5 Health check after the verbs (3.6.1)
+- Fixes: seven HUD actions (Pocket and a verb) wrap to two rows in
+  portrait, the board and hint card making room (`hud-actions-crowded`,
+  `--hud-actions-extra`); the verbs lesson's Pleat part is a 5x4 board
+  (holes box you in; a plain fold turns one over beside you), since the
+  4x5 one fell under 32 px cells at 320x568 Large text.
+- Audit: unused imports (fold.js, preview.js) removed; doc paths and
+  CONVENTIONS symbols all real; docs 03 and 04 gain the verbs. Layout
+  audit gains `floor-verb` and `floor-lesson-verb`: 1320/1320 clean.
+  Full suite 1525 tests, ~2.8 min on 4 cores. Decisions: OPEN-QUESTIONS
+  "Health check (H5)". Changelog 3.6.1.
+
 ### PR 107: V3 The verbs lesson (3.6.0)
 - Lesson 11 "Fold verbs" (`core/lessons.js`), three parts, each lending
   its verb (part `verb` → `rules.verb`): Tuck a Paper Wasp under the

@@ -4,6 +4,12 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Verbs in levels (VL1) (PR 111, 2026-12-07, Claude's choice (creative
+  lead)): built as D6 planned. The verb choice lives in the editor's
+  Spirit sheet (a "Fold verb" group under the spirits), not a seventh
+  bar button: the bar already fills a 320 px phone. The bar's Spirit
+  value reads "None, Tuck". A level's line may only hold folds of its
+  own verb (a level lends one), so one bit per fold is enough.
 - Verbs in puzzles and the Fold Book (D6) (PR 110, 2026-12-07,
   Claude's choice (creative lead)): the next stage after the verbs; the
   design is docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)".
