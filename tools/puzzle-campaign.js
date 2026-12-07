@@ -15,6 +15,8 @@
 // standing on a tack.
 // `material` ('foil', 'card'; absent: paper) and, for card, `scores`: the
 // scored lines as score keys (core/materials.js: 'h2', 'v3', 'd5').
+// `verb` ('tuck', 'flip', 'pleat'; chapter 6, D6): the fold verb the level
+// lends (core/level.js); the tool prints its proof without the verb.
 // A 3-high cell can't take a landing or move onto anything: it pins a
 // piece of the puzzle in place (docs/02 "Max stack height").
 
@@ -32,7 +34,7 @@ const CREATURES = {
 };
 
 /** A level from map rows (spaces ignored) and optional height rows. */
-export function buildLevel({ rows, heights = null, on = null, charges, title, material = null, scores = null }) {
+export function buildLevel({ rows, heights = null, on = null, charges, title, material = null, scores = null, verb = null }) {
   const grid = rows.map((r) => r.replace(/\s/g, ''));
   const tall = heights && heights.map((r) => r.replace(/\s/g, ''));
   const under = on && on.map((r) => r.replace(/\s/g, ''));
@@ -54,6 +56,7 @@ export function buildLevel({ rows, heights = null, on = null, charges, title, ma
   const out = { ...level, charges, title };
   if (material) out.material = material;
   if (scores) out.scores = [...scores];
+  if (verb) out.verb = verb;
   return out;
 }
 
