@@ -22,7 +22,7 @@
 
 import {
   LEVEL_TILES, LEVEL_MIN, LEVEL_MAX, MAX_HEIGHT, MAX_CHARGES, plainCell, cleanTitle, footingTile, levelBoard,
-  LEVEL_MATERIALS, materialOf,
+  LEVEL_MATERIALS, materialOf, LEVEL_VERBS,
 } from './level.js';
 import { DEFAULT_MATERIAL, scoreFits, sortScores } from './materials.js';
 import { getCell } from './board.js';
@@ -201,6 +201,12 @@ export function setCharges(level, n) {
 export function setSpirit(level, spirit) {
   const id = LEVEL_SPIRITS.includes(spirit) ? spirit : null;
   return id === level.spirit ? level : { ...level, spirit: id, line: null };
+}
+
+/** `level` lending fold verb `verb` (D6, VL1: null or a LEVEL_VERBS id; anything else is none). */
+export function setVerb(level, verb) {
+  const id = LEVEL_VERBS.includes(verb) ? verb : null;
+  return id === (level.verb ?? null) ? level : { ...level, verb: id, line: null };
 }
 
 /** `level` made of `material` (a LEVEL_MATERIALS id; anything else is paper). Its scores stay for a later switch back to card. */

@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.8.0', date: '2026-12-07', pr: 111,
+    title: 'Fold verbs in the level editor',
+    notes: [
+      'A level can now lend the player a fold verb: in the editor, open Spirit and pick Tuck, Flip or Pleat under Fold verb. Every verb is there to build with, bought or not.',
+      'Prove & share proves the level with its verb, and its code carries it, so a friend who opens the link plays it the same way.',
+    ],
+  },
+  {
     version: '3.7.1', date: '2026-12-07', pr: 110,
     title: 'Planning verb puzzles and the Fold Book',
     notes: [

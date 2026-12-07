@@ -104,8 +104,11 @@ export const floorScreen = {
     // Likewise a Long Fold run between acts (core/acts.js): the act begins
     // (an untaken between-acts offer is passed up).
     if (!outsideRun && atActGate(ctx.run)) ctx.run = beginAct({ ...ctx.run, offer: null });
-    // A test play's stand-in run: the level's spirit (shown in the tray), no relics.
-    const run = outsideRun ? { spirit: testLevel ? testLevel.spirit : null, relics: [], lastFloor: null, seed: null } : ctx.run;
+    // A test play's stand-in run: the level's spirit and fold verb (D6,
+    // VL1; shown in the tray), no relics.
+    const run = outsideRun ? {
+      spirit: testLevel ? testLevel.spirit : null, verb: testLevel ? testLevel.verb ?? null : null, relics: [], lastFloor: null, seed: null,
+    } : ctx.run;
     const loop = loopOf(run);
     const actNo = actOf(run); // Long Fold (core/acts.js), else 0
     const { setup: base, info } = lessonPart
@@ -256,7 +259,7 @@ export const floorScreen = {
     }
     // The run's fold verb (D5), after the spirit; off on some layouts.
     const verbOff = !!run.verb && isVerbId(run.verb) && !state.rules.verb && !outsideRun;
-    if (isVerbId(run.verb) && !outsideRun) {
+    if (isVerbId(run.verb) && (!outsideRun || testLevel)) {
       const v = verbInfo(run.verb);
       relicList.unshift({ id: `verb-${v.id}`, name: `${v.name} (fold verb${verbOff ? ', off this floor' : ''})`, text: v.perk, glyph: v.glyph });
       if (run.spirit) relicList.push(relicList.shift()); // the spirit stays first

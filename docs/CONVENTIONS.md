@@ -269,6 +269,13 @@ working. Read this at the start of every conversation (after
   version that holds the level (`CREATURE_BITS`, `codeVersionFor`: 3 for
   a foil or card level), so a paper level without a newer creature keeps its code and its `puzzleKey`; a
   later field change adds a version the same way.
+- Verbs in levels (D6, VL1) → level `verb` (`LEVEL_VERBS`, append only;
+  `verbOfLevel`), lent by `levelSetup` as `rules.verb`. Level code
+  version 4 (`VERB_VERSION`): verb 2 bits after the material, and 1 bit
+  per stored fold (the level's verb or not); written only for a level
+  with a verb. The editor's `setVerb` (core/editor.js), shown in the
+  Spirit sheet; the floor screen's stand-in run carries `verb` for the
+  tray.
 - Level editor (L2) → `core/editor.js` (pure: `EDITOR_TOOLS` with keys,
   `paint` (the latest paint wins), `resizeLevel`, `setCharges` /
   `setSpirit` / `setTitle`, editor state with `commit` (a `stroke` id

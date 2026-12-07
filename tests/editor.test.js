@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
-  EDITOR_TOOLS, toolForKey, paint, resizeLevel, setCharges, setSpirit, setTitle, createEditor, commit, paintCell,
+  EDITOR_TOOLS, toolForKey, paint, resizeLevel, setCharges, setSpirit, setVerb, setTitle, createEditor, commit, paintCell,
   setLink, undo, redo, canUndo, canRedo, previewBoard, HISTORY_MAX, LEVEL_SPIRITS,
 } from '../src/core/editor.js';
 import {
@@ -339,4 +339,15 @@ test('title menu has the Level editor row', () => {
   const went = [];
   row.go({ router: { go: (name) => went.push(name) } }, {});
   assert.deepEqual(went, ['editor']);
+});
+
+test('editor: a level lends one fold verb (D6, VL1); changing it clears the proof', () => {
+  const lv = { ...emptyLevel(5, 5), line: ['u'] };
+  const tuck = setVerb(lv, 'tuck');
+  assert.equal(tuck.verb, 'tuck');
+  assert.equal(tuck.line, null);
+  assert.equal(setVerb(tuck, 'tuck'), tuck, 'the same verb changes nothing');
+  assert.equal(setVerb(tuck, 'scissors').verb, null, 'anything else is none');
+  assert.equal(setVerb(lv, null), lv);
+  assert.equal(levelSetup(tuck).rules.verb, 'tuck');
 });

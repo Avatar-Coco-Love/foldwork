@@ -3,8 +3,10 @@ import { test } from './harness.js';
 import {
   emptyLevel, plainCell, lintLevel, levelSetup, encodeLevel, decodeLevel, checkLine, levelFromBuilt, cleanTitle,
   LEVEL_TILES, LEVEL_CREATURES, LEVEL_MAX, LINE_MAX, TITLE_MAX, TITLE_CHARS,
-  LEVEL_CODE_VERSION,
+  LEVEL_CODE_VERSION, LEVEL_VERBS,
 } from '../src/core/level.js';
+import { proveLevel } from '../src/core/prove.js';
+import { codeToBits } from '../src/core/codeBits.js';
 import { FLOOR_TEMPLATES, buildFloor, baseVariant, RUNTIME_SOLVE } from '../src/core/floors.js';
 import { createFloorState } from '../src/core/turn.js';
 import { solve } from '../src/core/solver.js';
@@ -236,3 +238,64 @@ test('level: the biggest level fits a code of known length', () => {
   assert.equal(encodeLevel({ ...level, line: ['fv2bp4'] }), null, 'no code for a pocket fold');
   assert.deepEqual(plainCell(), { height: 1, tile: 'floor', key: false, creature: null });
 });
+
+// --- Fold verbs in levels (D6, VL1) ---------------------------------------
+
+/** The verbs lesson's pleat board (core/lessons.js) as a level lending `verb`. */
+function pleatLevel(verb) {
+  const rows = ['...E.', '.o...', '.o...', 'o@o..'];
+  const cell = (ch) => ({
+    height: 1, tile: { E: 'exit', o: 'void' }[ch] || 'floor', key: false, creature: ch === '@' ? 'player' : null,
+  });
+  return {
+    ...emptyLevel(5, 4), cells: rows.flatMap((r) => Array.from(r, cell)), charges: 1, title: 'PLEAT', verb,
+  };
+}
+
+test('level: a fold verb is lent as rules.verb, once a floor', () => {
+  const setup = levelSetup(pleatLevel('pleat'));
+  assert.equal(setup.rules.verb, 'pleat');
+  assert.equal(createFloorState(setup).uses.verb, 1);
+  assert.equal(levelSetup(pleatLevel(null)).rules.verb, null);
+  assert.deepEqual(lintLevel({ ...pleatLevel(null), verb: 'scissors' }).map((p) => p.code), ['shape']);
+});
+
+test('level: verb levels prove with the verb, and only with it', () => {
+  const proof = proveLevel(pleatLevel('pleat'));
+  assert.equal(proof.status, 'won');
+  assert.ok(proof.level.line.some((code) => code.startsWith('f') && code.endsWith('l')), proof.level.line.join(' '));
+  assert.equal(proveLevel(pleatLevel(null)).status, 'unsolvable');
+});
+
+test('level: code version 4 carries the verb and its folds; others keep their version', () => {
+  const plain = encodeLevel(pleatLevel(null));
+  assert.equal(decodeLevel(plain).level.verb, null);
+  assert.equal(codeToBitsVersion(plain), 1, 'a level without a verb keeps its old code');
+  const level = { ...pleatLevel('pleat'), line: ['fv2bl', 'r', 'u', 'u', 'u'] };
+  assert.ok(checkLine(level).won);
+  const code = encodeLevel(level);
+  assert.equal(codeToBitsVersion(code), LEVEL_CODE_VERSION);
+  const back = decodeLevel(code);
+  assert.ok(back.ok, back.reason);
+  assert.equal(back.level.verb, 'pleat');
+  assert.deepEqual(back.level.line, level.line);
+  assert.ok(checkLine(back.level).won);
+  // A fold with another verb than the level's can't be written.
+  assert.equal(encodeLevel({ ...level, line: ['fv2bt'] }), null);
+  assert.equal(encodeLevel({ ...level, verb: null }), null, 'a verb fold needs the level to lend it');
+  assert.equal(encodeLevel(level, { version: 3 }), null);
+});
+
+test('level: every verb round-trips', () => {
+  for (const verb of LEVEL_VERBS) {
+    const back = decodeLevel(encodeLevel(pleatLevel(verb)));
+    assert.ok(back.ok);
+    assert.equal(back.level.verb, verb);
+  }
+});
+
+/** A level code's version field (its first 4 bits). */
+function codeToBitsVersion(code) {
+  const { bits } = codeToBits(code, 'FL');
+  return parseInt(bits.slice(0, 4).join(''), 2);
+}

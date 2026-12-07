@@ -2,7 +2,7 @@
 // floor setup and its level code. Pure; no DOM. Design: docs/08-roadmap.md
 // "2.0 design (D0)", OPEN-QUESTIONS "Level editor design".
 //
-//   Level = { w, h, cells, charges, spirit, title, line, logic, material, scores }
+//   Level = { w, h, cells, charges, spirit, title, line, logic, material, scores, verb }
 //     w, h     4-7 each
 //     cells    w*h Cells, row-major
 //     charges  fold charges, 0-9 (a spirit's setup hook may add to them:
@@ -19,6 +19,9 @@
 //              core/materials.js)
 //     scores   optional: card's scored lines, score keys ('v3', 'd5') in
 //              allScores order; ignored on other materials
+//     verb     optional (absent or null: none): a fold verb the level
+//              lends (D6, VL1; a LEVEL_VERBS id), as rules.verb, once a
+//              floor like a run's (core/verbs.js)
 //   Cell = { height, tile, key, creature }
 //     height    1-3 layers of paper; the lower ones are plain floor
 //     tile      the top layer: a LEVEL_TILES id
@@ -33,16 +36,19 @@
 //   (CODE_SPIRITS index) | title length 5, then 6 per character
 //   (TITLE_CHARS index) | from code version 3: material 2
 //   (LEVEL_MATERIALS index), and for card a score count 6 then per score
-//   axis 2 (FOLD_AXES index), index 4 | per cell, row-major: special 1 (0 = height 1
+//   axis 2 (FOLD_AXES index), index 4 | from code version 4: verb 2
+//   (LEVEL_VERBS index + 1; 0 = none) | per cell, row-major: special 1 (0 = height 1
 //   floor with nothing on it), then height-1 2, tile 4 (LEVEL_TILES
 //   index), key 1, creature 3 (LEVEL_CREATURES index; 4 from code
 //   version 2) | line length 6 (0 = not proven), then per action 3
 //   (LINE_ACTIONS index); a fold adds axis 2 (FOLD_AXES index), index 4,
-//   side 1 (1 = after) | CRC-10 | zero padding to a whole character.
+//   side 1 (1 = after), and from code version 4 verb 1 (1 = the level's
+//   verb) | CRC-10 | zero padding to a whole character.
 //
 // Code versions (CREATURE_BITS): 1 has 3-bit creatures (the first 8
 // LEVEL_CREATURES), 2 (2.6, M1) 4-bit ones, 3 (2.9, X1) adds the material
-// and scores. encodeLevel writes the oldest version that holds the level,
+// and scores, 4 (3.8, VL1) the fold verb. encodeLevel writes the oldest
+// version that holds the level,
 // so a paper level without a newer creature keeps its version 1 code (and
 // its puzzleKey, and older games still read it); decodeLevel reads all.
 //
@@ -51,7 +57,7 @@
 
 import { createBoard, createLayer, getCell } from './board.js';
 import { TILE, ITEM, tileDef } from './tiles.js';
-import { AXES } from './fold.js';
+import { AXES, VERB_DEFS } from './fold.js';
 import { creatureDef } from './creatures.js';
 import { spiritDef, spiritHook, isSpirit } from './spirits.js';
 import { DEFAULT_RULES, createFloorState } from './turn.js';
@@ -66,11 +72,16 @@ import {
 import { LOGIC_VERSION } from '../config.js';
 
 /** The newest level code version (decodeLevel reads it and every older one). */
-export const LEVEL_CODE_VERSION = 3;
+export const LEVEL_CODE_VERSION = 4;
 /** Bits per cell creature, by level code version. */
-const CREATURE_BITS = Object.freeze({ 1: 3, 2: 4, 3: 4 });
+const CREATURE_BITS = Object.freeze({ 1: 3, 2: 4, 3: 4, 4: 4 });
 /** The first code version with a material field. */
 const MATERIAL_VERSION = 3;
+/** The first code version with a fold verb (D6, VL1). */
+const VERB_VERSION = 4;
+
+/** Fold verbs a level can lend, in code order (append only; 2 bits, 0 = none). */
+export const LEVEL_VERBS = Object.freeze(['tuck', 'flip', 'pleat'].filter((id) => VERB_DEFS[id]));
 
 /** Materials a level can be made of, in code order (append only; 2 bits). */
 export const LEVEL_MATERIALS = Object.freeze(['paper', 'foil', 'card']);
@@ -116,8 +127,13 @@ export const LEVEL_CREATURES = Object.freeze([null, 'player', 'mite', 'wasp', 'b
 /** The oldest code version that holds `level`: its creatures, and its material if not paper. */
 function codeVersionFor(level) {
   const top = Math.max(0, ...level.cells.map((c) => LEVEL_CREATURES.indexOf(c.creature)));
-  const min = materialOf(level) === DEFAULT_MATERIAL ? 1 : MATERIAL_VERSION;
+  const min = verbOfLevel(level) ? VERB_VERSION : materialOf(level) === DEFAULT_MATERIAL ? 1 : MATERIAL_VERSION;
   return Object.keys(CREATURE_BITS).map(Number).find((v) => v >= min && top < 2 ** CREATURE_BITS[v]);
+}
+
+/** A level's fold verb (a LEVEL_VERBS id), or null for none. */
+export function verbOfLevel(level) {
+  return level.verb ?? null;
 }
 
 /** A level's material id ('paper' when it has none). */
@@ -151,6 +167,7 @@ export function emptyLevel(w = 6, h = 6) {
   cells[(h - 1) * w + mid].creature = 'player';
   return {
     w, h, cells, charges: 3, spirit: null, title: '', line: null, logic: LOGIC_VERSION, material: DEFAULT_MATERIAL, scores: [],
+    verb: null,
   };
 }
 
@@ -228,6 +245,7 @@ function shapeProblem(level) {
   if (level.scores != null && (!Array.isArray(level.scores) || level.scores.some((k) => !scoreFits(k, w, h)))) {
     return 'A scored line is off the board.';
   }
+  if (level.verb != null && !LEVEL_VERBS.includes(level.verb)) return 'Unknown fold verb.';
   return null;
 }
 
@@ -250,7 +268,11 @@ export function levelSetup(level) {
     charges,
     hp,
     maxHp: hp,
-    rules: { ...spiritHook(spirit, 'rules', { ...DEFAULT_RULES }), ...materialRules(materialOf(level), levelScores(level)) },
+    rules: {
+      ...spiritHook(spirit, 'rules', { ...DEFAULT_RULES }),
+      ...materialRules(materialOf(level), levelScores(level)),
+      ...(verbOfLevel(level) ? { verb: verbOfLevel(level) } : {}),
+    },
   };
 }
 
@@ -305,6 +327,8 @@ export function encodeLevel(level, { version = null } = {}) {
   const v = version ?? codeVersionFor(level);
   if (!CREATURE_BITS[v]) return null;
   if (v < MATERIAL_VERSION && materialOf(level) !== DEFAULT_MATERIAL) return null;
+  const verb = verbOfLevel(level);
+  if (v < VERB_VERSION && verb) return null;
   const fields = [
     [v, 4], [level.logic ?? LOGIC_VERSION, 6], [w - LEVEL_MIN, 2], [h - LEVEL_MIN, 2],
     [level.charges, 4], [CODE_SPIRITS.indexOf(level.spirit), 3],
@@ -321,6 +345,7 @@ export function encodeLevel(level, { version = null } = {}) {
       }
     }
   }
+  if (v >= VERB_VERSION) fields.push([verb ? LEVEL_VERBS.indexOf(verb) + 1 : 0, 2]);
   for (const c of level.cells) {
     if (isPlainCell(c)) fields.push([0, 1]);
     else {
@@ -341,7 +366,9 @@ export function encodeLevel(level, { version = null } = {}) {
     }
     const { fold } = action;
     if (fold.pocket != null || !foldFits(fold, w, h)) return null;
+    if (fold.verb && (fold.verb !== verb || v < VERB_VERSION)) return null;
     fields.push([FOLD_AXES.indexOf(fold.axis), 2], [fold.index, 4], [fold.side === 'after' ? 1 : 0, 1]);
+    if (v >= VERB_VERSION) fields.push([fold.verb ? 1 : 0, 1]);
   }
   return fieldsToCode(fields, LEVEL_PREFIX);
 }
@@ -387,6 +414,13 @@ export function decodeLevel(text) {
         badScores = scores.some((k) => !scoreFits(k, w, h)) || sortScores(scores, w, h).join() !== scores.join();
       }
     }
+    let verb = null;
+    let badVerb = false;
+    if (version >= VERB_VERSION) {
+      const n = read(2);
+      verb = n ? LEVEL_VERBS[n - 1] ?? null : null;
+      badVerb = n > 0 && !verb;
+    }
     const cells = Array.from({ length: w * h }, () => {
       if (!read(1)) return plainCell();
       return {
@@ -405,14 +439,18 @@ export function decodeLevel(text) {
       }
       const fold = { axis: FOLD_AXES[read(2)], index: read(4), side: read(1) ? 'after' : 'before' };
       if (!foldFits(fold, w, h)) bad = true;
+      if (version >= VERB_VERSION && read(1)) {
+        if (verb) fold.verb = verb;
+        else bad = true;
+      }
       line.push(encodeAction({ type: 'fold', fold }));
     }
     if (!check()) return { ok: false, reason: 'check' };
     if (logic > LOGIC_VERSION) return { ok: false, reason: 'version' };
     if (bad || logic < 1 || spirit === undefined || cells.some((c) => c.tile === null)
-      || n > LINE_MAX || title.includes('\0') || !material || badScores) return { ok: false, reason: 'data' };
+      || n > LINE_MAX || title.includes('\0') || !material || badScores || badVerb) return { ok: false, reason: 'data' };
     level = {
-      w, h, cells, charges, spirit, title, line: n ? line : null, logic, material, scores,
+      w, h, cells, charges, spirit, title, line: n ? line : null, logic, material, scores, verb,
     };
   } catch {
     return { ok: false, reason: 'format' };
@@ -452,6 +490,6 @@ export function levelFromBuilt(built) {
   }
   return {
     w: board.w, h: board.h, cells, charges: built.charges, spirit: null, title: '', line: null, logic: LOGIC_VERSION,
-    material: DEFAULT_MATERIAL, scores: [],
+    material: DEFAULT_MATERIAL, scores: [], verb: null,
   };
 }
