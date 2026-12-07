@@ -25,6 +25,13 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.9.0', date: '2026-12-07', pr: 112,
+    title: 'Puzzles chapter 6: Fold verbs',
+    notes: [
+      'Six new puzzles in Puzzles chapter 6, two each for Tuck, Flip and Pleat. Each one lends you its fold verb, so you don\'t need to own it, and none can be solved without it.',
+    ],
+  },
+  {
     version: '3.8.0', date: '2026-12-07', pr: 111,
     title: 'Fold verbs in the level editor',
     notes: [

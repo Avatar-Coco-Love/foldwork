@@ -4,6 +4,23 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Campaign chapter 6 (VL2) (PR 112, 2026-12-07, Claude's choice
+  (creative lead)): six levels, two per verb in order. Tuck: TUCKED AWAY
+  (tuck the stairs' bank's last row under so the bank folds past a tall
+  stack, 2f 6t) and UNDER LOCK AND KEY (the same board with a key and a
+  thick lock, 2f 10t). Flip: FACE DOWN (a thick wall flipped face down
+  into floor, 1f 4t) and BELLY UP (the flip lands a wall as floor and
+  pins a Wasp under its own sheet, 1f 7t). Pleat: ONE STEP OVER (a bank
+  pleated one step so it misses you, 1f 3t) and SHIFT KEY (a key pleated
+  onto its lock in the void, 1f 5t). Notes from the search: tuck has no
+  one-fold level (a tuck can't bridge a printed void), so both tuck
+  levels tuck an edge row away and then fold; c6-2 reuses c6-1's board
+  with a lock rather than a new board; c6-6 is turned sideways (a
+  vertical crease) for variety. Other verbs also win some levels (c6-1
+  with flip or pleat, c6-2 with flip or pleat, c6-4 with pleat): that is
+  informational only, the rule tested is "no win without its verb"
+  (proveLevel 'unsolvable' with the verb removed, not capped).
+
 - Verbs in levels (VL1) (PR 111, 2026-12-07, Claude's choice (creative
   lead)): built as D6 planned. The verb choice lives in the editor's
   Spirit sheet (a "Fold verb" group under the spirits), not a seventh

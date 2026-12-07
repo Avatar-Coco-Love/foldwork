@@ -4,6 +4,14 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 109: Two more foil-only layouts (3.7.0)
+- `f4-fence` (the bridge's wall boxes you in: fold the bottom row up
+  over the wall below you) and `f6-postbox` (the key is walled off: fold
+  its row down onto the lock), found with A3b's search method; both
+  pass the foil-only test (paper's shortest line lifts a flap), fair
+  openings, tip lines; twist and par tables re-run. Decisions:
+  OPEN-QUESTIONS "More foil-only layouts". Changelog 3.7.0.
+
 ### PR 108: H5 Health check after the verbs (3.6.1)
 - Fixes: seven HUD actions (Pocket and a verb) wrap to two rows in
   portrait, the board and hint card making room (`hud-actions-crowded`,

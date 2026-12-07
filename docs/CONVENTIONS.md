@@ -336,6 +336,9 @@ working. Read this at the start of every conversation (after
   Material levels (chapter 5, X2): rows take `material` and `scores`;
   the tool prints the board's paper proof, and the test wants it refused
   by the material (or no paper win).
+  Verb levels (chapter 6, VL2): rows take `verb`; the tool prints the
+  board's proof without it, and the test wants that 'unsolvable' (no
+  win without the verb; chapters 1-5 have none).
 - Materials (2.9, X1) → `MATERIAL_DEFS` (`core/materials.js`): an
   entry's `rules` merge into the floor's rules (`materialRules`); card
   (`scored`) adds `rules.scores`, the only creases that fold (score keys,
