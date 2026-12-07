@@ -4,6 +4,18 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 107: V3 The verbs lesson (3.6.0)
+- Lesson 11 "Fold verbs" (`core/lessons.js`), three parts, each lending
+  its verb (part `verb` → `rules.verb`): Tuck a Paper Wasp under the
+  stairs, Flip buried stairs to the top, Pleat the stairs over a gap;
+  two preview the plain fold going wrong first. New need `verb` (no goal
+  line without the part's verb), proven in `tests/lessons.test.js`.
+  Show me links from the verb hints; "try a run" moved to it.
+- Lesson player: a verb fold's ghost taps the verb button, or its keys
+  start with V (`withVerbKey`); hook `armVerb`; `hud.pressButton('verb')`;
+  how lines "Tap Tuck, then drag…" / "Press V for Tuck, then F…".
+  Lessons show no verb hint card. Changelog 3.6.0.
+
 ### PR 106: V2 Verbs in runs (3.5.0)
 - Shop kind `verb` ("Fold verbs", after Spirits; `optional`: no
   starter) with Tuck 40, Flip 50, Pleat 60; its card shows the perk.

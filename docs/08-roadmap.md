@@ -1293,6 +1293,88 @@ first carries the verb) point to it.
 3. **V3 The verbs lesson** (3.6.0; built in PR 107): lesson 11 (three
    parts), Show me links from the verb hints.
 
+## Verbs in puzzles and the Fold Book (D6)
+Designed in D6 (PR 110, 2026-12-07, OPEN-QUESTIONS "Verbs in puzzles
+and the Fold Book (D6)", Claude's choice as creative lead). After the
+verbs (D5) two things were left over: the verbs reach runs and the
+lesson, but not the puzzles (a level has no verb field, D5 "The idea"),
+and the roadmap's "Further out" list starts with a bestiary / fold
+book. Both are small, player-facing, and change no run rule, so they
+come before anything bigger (a new material, Washi or Silk, needs its
+own design round and act).
+
+### Verbs in levels (VL1)
+- **Level field `verb`:** absent or null (none), or a `VERB_IDS` id. It
+  lends the verb as a lesson part does: `levelSetup` puts it in
+  `rules.verb`, so the floor screen's verb button, key V, preview, hints
+  and `uses.verb` (one per floor) all follow with no new UI.
+- **Level code version 4:** after the material field, the verb, 2 bits
+  (`LEVEL_VERBS`: none, tuck, flip, pleat; append only). From version 4
+  a fold in the stored line adds 1 bit: whether it is the level's verb
+  (a level carries one verb, so a bit is enough). `encodeLevel` writes
+  version 4 only for a level with a verb (`codeVersionFor`), so every
+  existing code, `puzzleKey` and par stays as it is.
+- **Lint:** an unknown verb is a shape problem ('Unknown fold verb.').
+  Pleat folds only straight lines; a level can still carry it.
+- **Editor:** a verb choice beside the spirit (None, Tuck, Flip, Pleat;
+  `setVerb`, one undo step), shown on the level's summary line. Prove &
+  share proves with the verb (the solver already tries verb folds when
+  `rules.verb` is set). Test play and shared links play it as any
+  level. Every verb is open to build with, owned or not: the editor is
+  a sandbox, and the Tutorial lends all three already.
+- **Not in the Puzzle of the Day:** it stays a template's variant with no
+  verb (its par table is verb-free); a run's verb stays a run's.
+
+### Campaign chapter 6 "Fold verbs" (VL2)
+- Six levels, two per verb (tuck, flip, pleat in turn), each a board
+  with **no win without its verb** (`tests/puzzleCampaign.test.js`
+  proves it: the level's verb off, the solver finds no win), and the
+  usual proofs (line wins, fair opening, needs a fold). Found by a
+  scratch search like V3's lesson boards, then trimmed of decoys.
+- The second level of each pair asks for the verb **and** something
+  earlier chapters taught (a key, a tack, foil or card), so the chapter
+  reads as "the verb in the game you know", not three more lessons.
+- Chapter 6 opens like the others (`isOpen`: the chapter before it
+  cleared). Its How to Play link is the verbs lesson (Show me).
+
+### The Fold Book (FB1, FB2)
+A title-screen row, **Fold Book**, after How to Play: one page per kind,
+everything drawn in code with the game's own painters (no assets).
+- **Pages:** Creatures (the seven enemies, then the two bosses), Tiles
+  (wall, void, lock and key, exit, plate and gate, ink, tack), Materials
+  (paper, foil, card), Fold verbs (tuck, flip, pleat). Each entry: a
+  drawing (the creature's shape, the tile's painter on a small board),
+  its name, one line of what it does (the How to Play / hint text, never
+  a second copy of the rules), and its Show me link where a lesson
+  teaches it.
+- **Met or not:** an entry opens once it has been on a floor the player
+  played (a run, a puzzle, a lesson, a shared or test-played level);
+  a verb opens once owned or tried in the lesson. Unmet entries show a
+  dashed outline and "Not met yet", plus where it lives ("Floors 5-8",
+  "The Long Fold's foil act"): a reason to go and look, never a spoiler
+  of how it works. Shape and text, never color alone.
+- **Saved:** `meta.book = { v, met: [ids] }` (ids `creature:mite`,
+  `tile:ink`, `material:foil`, `verb:tuck`), kept through older metas
+  (absent: built on first read). **Backfill:** an older player's book
+  opens what `meta.layouts` (Layouts found) shows they met, the bosses
+  their stats count (`crane`, `mantis`), and the verbs they own, so no
+  one who has played starts at zero.
+- **FB2 tallies:** each creature's page counts how often the player
+  folded one away (pinned, stranded or dropped: the events the stats'
+  `foldKills` already reads), in runs only, `meta.book.folded`. The
+  title row's note is "N of M met".
+- No telemetry (nothing new leaves the device), so the Privacy page is
+  unchanged.
+
+### Build order (PR chunks in PROGRESS.md)
+1. **VL1 Verbs in levels** (3.8.0): level `verb`, code version 4,
+   lint, editor choice, prove, play.
+2. **VL2 Campaign chapter 6** (3.9.0): six verb levels and their proofs.
+3. **FB1 Fold Book** (3.10.0): the screen, the four pages, `meta.book`,
+   met tracking from the floor screen, backfill.
+4. **FB2 Fold Book tallies** (3.11.0): folded-away counts per creature.
+5. **H6 Health check** after D6.
+
 ## Stage 5 — Fair competition
 **Parked** (PR 64, OPEN-QUESTIONS "Backend for leaderboards"): no
 backend is planned; the "no leaderboards" line stays and telemetry stays
@@ -1307,7 +1389,8 @@ on Sheets. Kept here for if that changes.
   online, and still verifies because the log replays.
 
 ## Further out
-- A bestiary / fold book drawn in code.
+- A bestiary / fold book drawn in code (designed in D6: "Verbs in
+  puzzles and the Fold Book (D6)" above).
 - App-store and Steam builds via a thin wrapper (TWA, Capacitor, Tauri).
   The browser game itself keeps needing no build step (rule 2).
 - Same-device two-player: fold each other's floors.
@@ -1329,5 +1412,6 @@ on Sheets. Kept here for if that changes.
 1.0 → 1.1 endless → solver speed → 2.0 editor and puzzle mode → 2.x
 tiles, relics, enemies → chapter 4, health check → materials (Paper,
 Foil, Card) → acts → 3.0.0 Long Fold → the tutorial (D4: TU1-TU3) →
-fold verbs (D5: V1-V3). Leaderboards
+fold verbs (D5: V1-V3) → verbs in puzzles and the Fold Book (D6:
+VL1, VL2, FB1, FB2, H6). Leaderboards
 parked (see "After 1.0: the plan").
