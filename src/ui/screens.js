@@ -1,6 +1,7 @@
 // Screen definitions. Each is registered with the router in main.js.
 // The floor screen lives in ui/floorScreen.js.
 
+import { bookCount } from '../core/book.js';
 import { el, svgIcon } from './dom.js';
 import { SETTINGS_GROUPS, rowChoices, cycleOption, optionName, defaultsFor } from './settings.js';
 import { APP_VERSION, PROJECTS_URL } from '../config.js';
@@ -125,8 +126,16 @@ export const TITLE_ROWS = [
   // Level editor (2.0, L2): make a puzzle on the game's own board.
   { id: 'editor', label: 'Level editor', go: (ctx) => ctx.router.go('editor') },
   { id: 'howto', label: 'How to Play', go: (ctx) => ctx.router.go('howto') },
+  // The Fold Book (D6, FB1, ui/book.js): everything met, a page each.
+  { id: 'book', label: 'Fold Book', note: (c) => bookNote(c.meta), go: (ctx) => ctx.router.go('book') },
   { id: 'settings', label: 'Settings', go: (ctx) => ctx.router.go('settings', { from: 'title' }) },
 ];
+
+/** The Fold Book row's note: "9 of 23 met" (nothing before any). */
+function bookNote(meta) {
+  const { met, total } = bookCount(meta);
+  return met ? `${met} of ${total} met` : null;
+}
 
 // Corner icons (24x24 line art). Back: an arrow out of a door frame.
 // Share: a box with an arrow leaving it.

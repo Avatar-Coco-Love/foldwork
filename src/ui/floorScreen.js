@@ -44,6 +44,7 @@ import { isBoss } from '../core/boss.js';
 import { moodFor } from '../audio/ambient.js';
 import { spiritDef } from '../core/spirits.js';
 import { verbInfo, isVerbId } from '../core/verbs.js';
+import { floorBookIds, bookName } from '../core/book.js';
 import { hintDef, hintsFor, boardHints, materialHints, VERB_HINTS } from '../core/hints.js';
 import { loadSeenHints, saveSeenHints } from './hintStore.js';
 import { createFloorRecorder } from '../telemetry/floorRecorder.js';
@@ -300,7 +301,11 @@ export const floorScreen = {
     // A checked twist that is off here says so in the same tag (E4).
     const offNames = [...checked.off.map((id) => twistDef(id).name), ...(verbOff ? [verbInfo(run.verb).name] : [])];
     const offText = offNames.length ? `${offNames.join(' and ')} off here` : null;
-    const tagText = [newLayout ? '✦ New layout' : null, offText].filter(Boolean).join(' · ');
+    // The Fold Book (D6, FB1): what this floor shows is met; a first
+    // meeting joins the tag (lessons stay quiet: their captions talk).
+    const freshBook = ctx.meetBook ? ctx.meetBook(floorBookIds(state)) : [];
+    const bookText = freshBook.length && !lesson ? `✦ Fold Book: ${freshBook.map(bookName).join(', ')}` : null;
+    const tagText = [newLayout ? '✦ New layout' : null, bookText, offText].filter(Boolean).join(' · ');
     if (tagText) {
       newLayout = true; // cleared at the first action
       hud.setTag(tagText);

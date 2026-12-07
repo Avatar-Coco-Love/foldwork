@@ -20,6 +20,8 @@
 //               streak (core/potdStreak.js; 2.5 P1)
 //     verb,     the fold verb picked for the last run (core/verbs.js;
 //               D5), or null: the spirit screen starts on it
+//     book,     { met: [id] }: the Fold Book's entries met on a floor
+//               (core/book.js; D6, FB1); more are derived from the rest
 //   }
 //
 // The meta only grows: later phases add fields, and parseMeta() fills any
@@ -35,6 +37,7 @@ import { createStats, parseStats } from './stats.js';
 import { parseLayouts } from './layouts.js';
 import { parsePuzzles } from './puzzles.js';
 import { emptyPotdStreak, parsePotdStreak } from './potdStreak.js';
+import { parseBook } from './book.js';
 
 export const META_VERSION = 1;
 
@@ -52,7 +55,7 @@ function emptyUnlocks() {
 /** A new player's meta. */
 export function createMeta() {
   return {
-    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(), verb: null,
+    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(), verb: null, book: { met: [] },
   };
 }
 
@@ -90,6 +93,7 @@ export function parseMeta(data) {
     puzzles: parsePuzzles(m.puzzles),
     potd: parsePotdStreak(m.potd),
     verb: typeof m.verb === 'string' ? m.verb : null, // an id this build lacks is kept (and not offered)
+    book: parseBook(m.book),
   };
 }
 

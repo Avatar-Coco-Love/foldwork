@@ -90,6 +90,8 @@ import {
   recordRun, recordEndless, metaSummary, longFoldOpen,
 } from './core/stats.js';
 import { seeLayout } from './core/layouts.js';
+import { meetBook } from './core/book.js';
+import { bookScreen } from './ui/book.js';
 import { recordPuzzle, puzzleRecord, puzzleKey, starCount } from './core/puzzles.js';
 import { recordPotdDay, potdStreak } from './core/potdStreak.js';
 import { puzzlesScreen } from './ui/puzzles.js';
@@ -260,6 +262,19 @@ const ctx = {
    * the floor shows its "New layout" tag. Saved in the meta; dev runs
    * save nothing.
    */
+  /**
+   * A floor's book ids (core/book.js floorBookIds) were met (D6, FB1):
+   * the ids met for the first time, saved in the meta (dev runs save
+   * nothing). Every kind of floor counts: runs, puzzles, lessons, levels.
+   */
+  meetBook(ids) {
+    const { meta, fresh } = meetBook(ctx.meta, ids);
+    if (fresh.length && !devRun) {
+      ctx.meta = meta;
+      metaStore.write(ctx.meta);
+    }
+    return devRun ? [] : fresh;
+  },
   seeLayout(id) {
     const { meta, fresh } = seeLayout(ctx.meta, id);
     if (fresh && !devRun) {
@@ -677,7 +692,8 @@ ctx.router
   .register('editor', editorScreen)
   .register('level', levelLinkScreen)
   .register('puzzles', puzzlesScreen)
-  .register('lessons', lessonsScreen);
+  .register('lessons', lessonsScreen)
+  .register('book', bookScreen);
 
 // --- Viewport tracking -----------------------------------------------------
 

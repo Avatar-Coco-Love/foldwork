@@ -1803,3 +1803,58 @@ body {
   font-size: 0.9rem;
   min-height: 2.6em;
 }
+
+/* The Fold Book (D6, FB1): page tabs, then a list of entries, each a
+   drawing beside its name and line. Unmet ones are a dashed outline. */
+.book-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.book-tab {
+  flex: 1 1 40%;
+  min-height: 44px;
+}
+.book-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+  text-align: left;
+}
+.book-entry {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--c-ui-border);
+  font-size: calc(15px * var(--text-scale));
+}
+.book-art {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+}
+.book-blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--c-ui-border);
+  border-radius: 8px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--c-ink-soft);
+}
+.book-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.book-text .howto-show {
+  align-self: flex-start;
+  margin-left: 0;
+}
