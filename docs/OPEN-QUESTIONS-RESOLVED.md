@@ -4,6 +4,20 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Health check (H6) (PR 115, 2026-12-07, Claude's choice (creative
+  lead)): after D6 (PRs 110-114).
+  - **Fold Book tabs in one row when wide.** From 560 px the four page
+    tabs share one row; at 640x360 two rows of tabs left room for about
+    one entry. Phones in portrait keep two rows of two (44 px tall).
+  - Audit: no unused imports; `verbOfLevel` un-exported (only level.js
+    reads it; CONVENTIONS says so); hints.js `'foil'` on its own line;
+    level.js and book.js comments corrected. Doc paths and CONVENTIONS
+    symbols all real. The editor's Spirit sheet (Fold verb group) and
+    the Fold Book checked by screenshot at 320x568 Large text and
+    640x360: no other problems. Layout audit (with `book`,
+    `book-tiles`): 1408 screen checks clean. Full suite 1580 tests,
+    ~3.1 min on 4 cores (under the ~4 min line; no sharding yet).
+
 - Fold Book tallies (FB2) (PR 114, 2026-12-07, Claude's choice
   (creative lead)): a creature's page counts the enemies of its kind the
   player's folds killed (dropped into a void, or killed by a fold's

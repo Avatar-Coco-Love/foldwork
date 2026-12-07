@@ -4,6 +4,15 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 112: VL2 Campaign chapter 6 "Fold verbs" (3.9.0)
+- Six verb levels c6-1..c6-6 (two each: tuck, flip, pleat) in
+  `tools/puzzle-campaign.js` (rows take `verb`; the tool prints each
+  verb level's proof without its verb) and `CAMPAIGN`; `CHAPTER_NAMES[6]`.
+- Tests: chapter 6 full, verbs in order, each line wins and each level
+  is 'unsolvable' without its verb; chapters 1-5 have no verb. The
+  fair-opening and needs-a-fold loops cover it. Show me: the verb's hint
+  card already links the verbs lesson. Changelog 3.9.0.
+
 ### PR 111: VL1 Verbs in levels (3.8.0)
 - Level field `verb` (`LEVEL_VERBS`: tuck, flip, pleat), lent as
   `rules.verb` by `levelSetup`; lint 'Unknown fold verb.'. Level code

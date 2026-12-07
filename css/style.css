@@ -1816,6 +1816,13 @@ body {
   flex: 1 1 40%;
   min-height: 44px;
 }
+/* Wide enough: the four tabs in one row (H6: two rows took a third of a
+   640x360 phone in landscape). */
+@media (min-width: 560px) {
+  .book-tab {
+    flex-basis: 20%;
+  }
+}
 .book-list {
   display: flex;
   flex-direction: column;

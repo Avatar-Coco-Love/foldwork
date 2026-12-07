@@ -188,7 +188,8 @@ export const HINTS = Object.freeze({
     title: 'Tack',
     text: 'A tack pins its paper to the table: no fold or lift moves it, or anything under it. Whatever stands on it stays put while the rest folds. Paper folded on top of a tack can still move.',
     on: 'start',
-  },  'foil': {
+  },
+  'foil': {
     title: 'Foil',
     text: 'Foil keeps its creases: a folded flap can\'t be lifted back off. Undo still takes back your last fold.',
     on: 'start',
