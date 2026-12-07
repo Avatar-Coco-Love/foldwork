@@ -14,7 +14,7 @@ first; search it, don't read it whole).
 
 ## Next up
 D6 (docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)"):
-FB1 done (PR 113). Next: **FB2 Fold Book tallies** (3.11.0). Then H6.
+FB2 done (PR 114). Next: **H6 Health check** after D6.
 Still optional, any time: card-only layouts and a foil tack layout
 (OPEN-QUESTIONS "More foil-only layouts"); watch the full suite's time
 (3.0 min on 4 cores at PR 110; shard or cache past ~4 min).
@@ -98,21 +98,10 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] VL1 Verbs in levels: code version 4, editor, prove (3.8.0) (PR 111)
   - [x] VL2 Campaign chapter 6 "Fold verbs" (3.9.0) (PR 112)
   - [x] FB1 Fold Book: screen, pages, met tracking (3.10.0) (PR 113)
-  - [ ] FB2 Fold Book tallies (3.11.0)
+  - [x] FB2 Fold Book tallies (3.11.0) (PR 114)
   - [ ] H6 Health check after D6
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 111: VL1 Verbs in levels (3.8.0)
-- Level field `verb` (`LEVEL_VERBS`: tuck, flip, pleat), lent as
-  `rules.verb` by `levelSetup`; lint 'Unknown fold verb.'. Level code
-  version 4: verb 2 bits, 1 bit per stored fold; written only for a
-  level with a verb, so every older code, puzzleKey and par stays.
-- Editor: `setVerb`, a Fold verb group in the Spirit sheet (the bar
-  reads "None, Tuck"); test play, shared links and Prove & share all
-  play it (the solver already tries verb folds). The tray lists a
-  level's verb. Tests: level.test.js (prove with and without the verb,
-  code round trips), editor.test.js. Changelog 3.8.0.
 
 ### PR 112: VL2 Campaign chapter 6 "Fold verbs" (3.9.0)
 - Six verb levels c6-1..c6-6 (two each: tuck, flip, pleat) in
@@ -137,3 +126,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   meets each floor's ids (`ctx.meetBook`) and tags a first meeting
   ("✦ Fold Book: Ink"; lessons stay quiet). Tests: book.test.js.
   Changelog 3.10.0.
+
+### PR 114: FB2 Fold Book tallies (3.11.0)
+- turn.js FloorState `foldKillsBy` (`{ [kind]: n }`, counted wherever
+  `foldKills` is: drops, fold effects, Crease Trap spikes; undo-safe).
+- core/book.js `tallyBook`, `meta.book.folded`; `bookPage` gives each
+  creature a `tally` ("Folded away", or "Beaten" for bosses from stats).
+- The floor screen's endFloor adds run floors' kills (`ctx.tallyBook`);
+  ui/book.js shows "Folded away: N" (`.book-tally`). Tests: book.test.js.
+  Kills only, not pins (OPEN-QUESTIONS "Fold Book tallies (FB2)").
+  Changelog 3.11.0.

@@ -1027,6 +1027,7 @@ export const floorScreen = {
       report(state.status === 'won' ? 'won' : 'lost');
       if (inRun) {
         if (!saving) ctx.run = addHints(finishFloor(run, state), floorNo, hintCount); // else persist() did
+        ctx.tallyBook?.(state.foldKillsBy); // the Fold Book's tallies (D6, FB2): run floors only
         // Cleared with more to come: the relic offer replaces the panel.
         if (ctx.run.offer) ctx.router.go('offer', params);
         else hud.showOutcome(runPanel(ctx, ctx.run, floorNo, params));

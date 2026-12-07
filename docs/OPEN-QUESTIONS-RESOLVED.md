@@ -4,6 +4,16 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Fold Book tallies (FB2) (PR 114, 2026-12-07, Claude's choice
+  (creative lead)): a creature's page counts the enemies of its kind the
+  player's folds killed (dropped into a void, or killed by a fold's
+  effects or a Crease Trap spike: the same events as `foldKills`), not
+  pins or strands. The design said pins and strands too; changed because
+  a pin can be undone or released, while kills are final at floor end.
+  Run floors only (not lessons, puzzles or dev runs). Bosses' pages show
+  "Beaten" from the stats instead. The new FloorState field
+  `foldKillsBy` changes no play, so no LOGIC_VERSION bump.
+
 - The Fold Book (FB1) (PR 113, 2026-12-07, Claude's choice (creative
   lead)): the book's text reuses the game's hint lines rather than new
   copy. Met tracking runs on every kind of floor, lessons too, so a verb

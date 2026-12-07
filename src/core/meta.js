@@ -20,8 +20,9 @@
 //               streak (core/potdStreak.js; 2.5 P1)
 //     verb,     the fold verb picked for the last run (core/verbs.js;
 //               D5), or null: the spirit screen starts on it
-//     book,     { met: [id] }: the Fold Book's entries met on a floor
-//               (core/book.js; D6, FB1); more are derived from the rest
+//     book,     { met: [id], folded }: the Fold Book's entries met on a
+//               floor (more are derived from the rest) and its fold-kill
+//               tallies by kind (core/book.js; D6, FB1-FB2)
 //   }
 //
 // The meta only grows: later phases add fields, and parseMeta() fills any
@@ -55,7 +56,7 @@ function emptyUnlocks() {
 /** A new player's meta. */
 export function createMeta() {
   return {
-    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(), verb: null, book: { met: [] },
+    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(), verb: null, book: { met: [], folded: {} },
   };
 }
 

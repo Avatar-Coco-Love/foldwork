@@ -390,6 +390,11 @@ working. Read this at the start of every conversation (after
   `{ to: 'book', page }`.
 - A new creature, tile, material or fold verb gets a `BOOK_PAGES` entry
   (`tests/book.test.js` holds each entry's `from` to the templates).
+- Tallies (FB2): FloorState `foldKillsBy` (`{ [kind]: n }`, counted
+  wherever `foldKills` is, so undo takes it back) joins
+  `meta.book.folded` through `ctx.tallyBook` (core/book.js `tallyBook`)
+  at the end of a run floor only; `bookPage` gives a creature its
+  `tally` (`{ label: 'Folded away' | 'Beaten', n }`, bosses from stats).
 
 ## Tutorial (D4)
 

@@ -29,6 +29,8 @@
 //     foldKills,        enemies the player's own folds killed this floor
 //                       (dropped or crushed; not the boss), for paper
 //                       scraps (core/scraps.js). Undo takes it back.
+//     foldKillsBy,      the same by creature kind: { [kind]: n } (the
+//                       Fold Book's tallies, D6 FB2)
 //   }
 //
 // States are values: act() works on a copy and never mutates its input. The
@@ -273,6 +275,7 @@ export function createFloorState({
     board: next, turn: 0, charges, maxCharges: charges, keys: 0, status: 'playing', outcome: null, undo: null,
     rules: floorRules,
     foldKills: 0,
+    foldKillsBy: {},
     uses: {
       wards: floorRules.wards, freeLocks: floorRules.freeLocks, landings, guard: false, echo: floorRules.echoFolds, rewinds,
       verb: floorRules.verb ? floorRules.verbFolds : 0,
@@ -777,7 +780,9 @@ function runFold(s, action, outerEmit, before) {
     if (e && e.top) emit({ type: 'strand', id, at: { col: e.col, row: e.row } });
   }
   refundFold(s, effects, emit);
-  s.foldKills = (s.foldKills || 0) + foldKills(effects);
+  const killed = foldKills(effects);
+  s.foldKills = (s.foldKills || 0) + killed.length;
+  if (killed.length) s.foldKillsBy = tally(s.foldKillsBy, killed);
   if (s.rules.tapeTurns > 0) {
     // Sticky Tape: who this fold pinned (and still is), for its undo.
     const taped = effects.filter((ev) => ev.type === 'pin' && ev.id !== PLAYER_ID && findCreature(s.board, ev.id)).map((ev) => ev.id);
@@ -793,12 +798,20 @@ function runFold(s, action, outerEmit, before) {
 
 // Enemies (not the player, not the boss) that a player's fold killed:
 // dropped into a void or killed by the fold's effects (Sharp Edge).
+// Returns their kinds, one per enemy.
 function foldKills(effects) {
-  const dead = new Set();
+  const dead = new Map();
   for (const ev of effects) {
-    if ((ev.type === 'fall' || ev.type === 'death') && ev.id !== PLAYER_ID && !isBoss(ev.creature)) dead.add(ev.id);
+    if ((ev.type === 'fall' || ev.type === 'death') && ev.id !== PLAYER_ID && !isBoss(ev.creature)) dead.set(ev.id, ev.creature.kind);
   }
-  return dead.size;
+  return [...dead.values()];
+}
+
+/** `by` ({ [kind]: n }) with one more of each of `kinds`, as a new object. */
+function tally(by, kinds) {
+  const out = { ...(by || {}) };
+  for (const k of kinds) out[k] = (out[k] || 0) + 1;
+  return out;
 }
 
 /** An undo chain cut to at most `n` folds (n = 0: none). */
@@ -1000,9 +1013,12 @@ function spikeAt(s, id, at, emit) {
     if (trap.hit.includes(id) || !trap.cells.some((c) => c.col === at.col && c.row === at.row)) continue;
     s.traps = s.traps.map((t) => (t === trap ? { ...t, hit: [...t.hit, id] } : t));
     emit({ type: 'spike', id, at: { ...at } });
-    const hp = top.creature.hp;
+    const { hp, kind } = top.creature;
     damageAt(s, at, SPIKE_DAMAGE, emit);
-    if (hp <= SPIKE_DAMAGE) s.foldKills = (s.foldKills || 0) + 1;
+    if (hp <= SPIKE_DAMAGE) {
+      s.foldKills = (s.foldKills || 0) + 1;
+      s.foldKillsBy = tally(s.foldKillsBy, [kind]);
+    }
   }
 }
 

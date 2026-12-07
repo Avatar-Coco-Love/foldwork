@@ -1858,3 +1858,7 @@ body {
   align-self: flex-start;
   margin-left: 0;
 }
+.book-tally {
+  font-weight: 600;
+  font-size: calc(14px * var(--text-scale));
+}

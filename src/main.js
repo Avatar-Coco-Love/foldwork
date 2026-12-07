@@ -90,7 +90,7 @@ import {
   recordRun, recordEndless, metaSummary, longFoldOpen,
 } from './core/stats.js';
 import { seeLayout } from './core/layouts.js';
-import { meetBook } from './core/book.js';
+import { meetBook, tallyBook } from './core/book.js';
 import { bookScreen } from './ui/book.js';
 import { recordPuzzle, puzzleRecord, puzzleKey, starCount } from './core/puzzles.js';
 import { recordPotdDay, potdStreak } from './core/potdStreak.js';
@@ -274,6 +274,14 @@ const ctx = {
       metaStore.write(ctx.meta);
     }
     return devRun ? [] : fresh;
+  },
+  /** A run floor's fold kills by kind (FB2) join the Fold Book's tallies (dev runs save nothing). */
+  tallyBook(by) {
+    const meta = tallyBook(ctx.meta, by);
+    if (meta !== ctx.meta && !devRun) {
+      ctx.meta = meta;
+      metaStore.write(ctx.meta);
+    }
   },
   seeLayout(id) {
     const { meta, fresh } = seeLayout(ctx.meta, id);

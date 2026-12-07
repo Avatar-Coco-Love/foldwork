@@ -1359,9 +1359,12 @@ everything drawn in code with the game's own painters (no assets).
   opens what `meta.layouts` (Layouts found) shows they met, the bosses
   their stats count (`crane`, `mantis`), and the verbs they own, so no
   one who has played starts at zero.
-- **FB2 tallies:** each creature's page counts how often the player
-  folded one away (pinned, stranded or dropped: the events the stats'
-  `foldKills` already reads), in runs only, `meta.book.folded`. The
+- **FB2 tallies:** each creature's page counts how many the player's
+  folds killed ("Folded away": dropped into a void, or killed by a
+  fold's effects or a Crease Trap spike, the events the stats'
+  `foldKills` already reads; not pins or strands, which can be undone or
+  released: OPEN-QUESTIONS "Fold Book tallies (FB2)"), in runs only,
+  `meta.book.folded`. Bosses' pages show "Beaten" from the stats. The
   title row's note is "N of M met".
 - No telemetry (nothing new leaves the device), so the Privacy page is
   unchanged.
