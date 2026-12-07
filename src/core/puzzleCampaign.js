@@ -32,6 +32,12 @@
 // whose far row pins a Mite, KEY KEEPER on foil (drop the Lockjaw, as
 // there's no folding back), and a finale with a straight and a diagonal
 // score. Level code version 3 (the material and scores).
+// Chapter 6, Fold verbs (3.9, VL2; core/verbs.js): each level lends one
+// verb (two each: tuck, flip, pleat) and has no win without it. Tucking
+// an edge row away so a fold fits, then the same with a key and lock;
+// flipping a wall face down into floor, then flipping a Wasp under its
+// own sheet; pleating a bank one step so it misses you, then pleating a
+// key onto its lock in the void. Level code version 4 (the verb).
 
 export const CAMPAIGN = Object.freeze([
   { id: 'c1-1', chapter: 1, code: 'FL-25A8-5191-2J9S-0MWB-1J40-0884-4221-10GG-0202-0N90-AB' }, // FIRST FOLD: 1f 2t
@@ -64,4 +70,10 @@ export const CAMPAIGN = Object.freeze([
   { id: 'c5-4', chapter: 5, code: 'FL-65E4-3H81-348K-JT0N-4210-G8G2-10G8-4210-G421-0G80-8441-1088-220G-G441-1088-220G-G008-048J-N92H-R' }, // FAR ROW: 1f 4t
   { id: 'c5-5', chapter: 5, code: 'FL-65A8-5K9T-8P06-4G20-12KG-GA42-H0GG-441G-GA42-H0GG-441J-0AC2-G0GG-40DG-GA01-1040-2880-7C78-G28T-C' }, // NO WAY BACK: 1f 7t
   { id: 'c5-6', chapter: 5, code: 'FL-65M8-64G8-WH20-WH6P-40GJ-1MJK-H208-C110-4110-G841-1008-80GG-4411-0882-20GG-4210-G440-1104-0292-MG2D-WA90-6G' }, // SCORED TWICE: 2f 9t
+  { id: 'c6-1', chapter: 6, code: 'FL-85A8-5MTG-4A20-WG0P-060G-G08R-0220-GG44-1108-80H0-0065-5AKN-72XC' }, // TUCKED AWAY: 2f 6t
+  { id: 'c6-2', chapter: 6, code: 'FL-85A8-951M-648S-1CW2-5900-T3J2-GHG6-M0MR-100R-40R0-220G-G441-1088-1080-0A54-NAEM-W81A-AG' }, // UNDER LOCK AND KEY: 2f 10t
+  { id: 'c6-3', chapter: 6, code: 'FL-8584-4H80-44J0-SSCD-4M81-00R8-240G-G441-1000-1515-4FHG' }, // FACE DOWN: 1f 4t
+  { id: 'c6-4', chapter: 6, code: 'FL-85A4-408G-PBC9-2GY8-M0R4-80GG-440G-G440-A401-00HR-AGPR-114G' }, // BELLY UP: 1f 7t
+  { id: 'c6-5', chapter: 6, code: 'FL-85A4-6KHM-9494-RGZ4-758H-2C04-8110-8822-0G82-20GG-4210-0R82-20GG-4410-G880-7A91-X40' }, // ONE STEP OVER: 1f 3t
+  { id: 'c6-6', chapter: 6, code: 'FL-85A4-4MGW-G59S-188R-6883-0022-0110-4032-0822-3011-00AA-M4MH-28' }, // SHIFT KEY: 1f 5t
 ].map(Object.freeze));

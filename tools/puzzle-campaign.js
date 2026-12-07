@@ -1,4 +1,4 @@
-// Builds the Puzzle-mode campaign (2.0, L4; chapter 3 in 2.3, chapter 4 from 2.6, chapter 5 in 2.10): the hand-made levels as
+// Builds the Puzzle-mode campaign (2.0, L4; chapter 3 in 2.3, chapter 4 from 2.6, chapter 5 in 2.10, chapter 6 in 3.9): the hand-made levels as
 // core/level.js levels, each proven by the editor's solver (PROVE_CAPS),
 // printed as level codes with their par. Paste the output into
 // src/core/puzzleCampaign.js. Design notes per level are below; the
@@ -15,6 +15,8 @@
 // standing on a tack.
 // `material` ('foil', 'card'; absent: paper) and, for card, `scores`: the
 // scored lines as score keys (core/materials.js: 'h2', 'v3', 'd5').
+// `verb` ('tuck', 'flip', 'pleat'; chapter 6, D6): the fold verb the level
+// lends (core/level.js); the tool prints its proof without the verb.
 // A 3-high cell can't take a landing or move onto anything: it pins a
 // piece of the puzzle in place (docs/02 "Max stack height").
 
@@ -32,7 +34,7 @@ const CREATURES = {
 };
 
 /** A level from map rows (spaces ignored) and optional height rows. */
-export function buildLevel({ rows, heights = null, on = null, charges, title, material = null, scores = null }) {
+export function buildLevel({ rows, heights = null, on = null, charges, title, material = null, scores = null, verb = null }) {
   const grid = rows.map((r) => r.replace(/\s/g, ''));
   const tall = heights && heights.map((r) => r.replace(/\s/g, ''));
   const under = on && on.map((r) => r.replace(/\s/g, ''));
@@ -54,6 +56,7 @@ export function buildLevel({ rows, heights = null, on = null, charges, title, ma
   const out = { ...level, charges, title };
   if (material) out.material = material;
   if (scores) out.scores = [...scores];
+  if (verb) out.verb = verb;
   return out;
 }
 
@@ -237,12 +240,50 @@ export const CAMPAIGN_SOURCE = [
     idea: 'Fold their bank down on its score, fetch the key, then fold your corner over on the diagonal score: it bridges the void to the lock.',
     rows: ['E L . o . k', '# # . o . .', '. . . o . .', 'o o o o o o', '# # . o . .', '. . . o . @'],
   },
+  // Chapter 6: Fold verbs (3.9, VL2). Each level lends one verb (tuck,
+  // flip, pleat; two each) and can't be won without it.
+  {
+    id: 'c6-1', chapter: 6, title: 'TUCKED AWAY', charges: 2, verb: 'tuck',
+    idea: 'Fold the stairs\' bank up to you, but its last row would hit the tall stack: tuck that row under first (a plain fold would bury the stairs), then fold the bank over the void.',
+    rows: ['. . . . @', '. . . . .', 'o o o o o', '. . E . .', '. . . . .'],
+    heights: ['1 1 1 1 1', '1 1 1 3 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c6-2', chapter: 6, title: 'UNDER LOCK AND KEY', charges: 2, verb: 'tuck',
+    idea: 'TUCKED AWAY with locked stairs: tuck the last row under, fold the bank up to bring the key over the void, then take it to the thick lock.',
+    rows: ['E L . . @', '# . . . .', 'o o o o o', '. k . . .', '. . . . .'],
+    heights: ['2 2 1 1 1', '1 1 1 3 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c6-3', chapter: 6, title: 'FACE DOWN', charges: 1, verb: 'flip',
+    idea: 'The wall stands on thick paper with plain floor beneath: flip its strip over and the wall lands face down, a floor beside the stairs.',
+    rows: ['. # . . @', 'o E o o o', '. . . . .', '. . . . .'],
+    heights: ['1 2 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c6-4', chapter: 6, title: 'BELLY UP', charges: 1, verb: 'flip',
+    idea: 'Ride the right side over with a flip: the thick wall lands face down as floor, and the Wasp on thick paper is pinned under its own sheet, so its column is safe.',
+    rows: ['. . W . .', '. . . E .', 'o o . o o', '. . # . .', '. . . . @'],
+    heights: ['1 1 2 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 2 1 1', '1 1 1 1 1'],
+  },
+  {
+    id: 'c6-5', chapter: 6, title: 'ONE STEP OVER', charges: 1, verb: 'pleat',
+    idea: 'A plain fold of the top bank would land its far row on you; pleat it one step down instead: its near row covers your wall and the stairs land beside you.',
+    rows: ['. . . . .', '. . . . E', 'o o o # .', 'o o # @ o', 'o o o # o'],
+  },
+  {
+    id: 'c6-6', chapter: 6, title: 'SHIFT KEY', charges: 1, verb: 'pleat',
+    idea: 'Pleat the key\'s bank one step across: the key lands on the lock in the void and the stairs slide in beside it (a plain fold would land on the tall stack).',
+    rows: ['. . o . .', '. . o . .', '. . o . @', 'E k L . .', '. . o . .'],
+    heights: ['1 1 1 3 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1', '1 1 1 1 1'],
+  },
 ];
 
 /**
  * Prove one source entry: { id, status, code, par, line, noFolds, paper }.
  * `paper` (foil and card levels only) is the same board proven as paper:
  * its par and line, so a material level can show the material matters.
+ * `plain` (verb levels only) is the same board proven without its verb.
  */
 export function proveEntry(entry) {
   const level = buildLevel(entry);
@@ -257,7 +298,15 @@ export function proveEntry(entry) {
     line: proof.level.line.join(' '),
     noFolds: flat.solvable ? 'WINS' : flat.capped ? 'capped' : 'no',
     paper: entry.material ? paperProof(level) : null,
+    plain: entry.verb ? plainProof(level) : null,
   };
+}
+
+function plainProof(level) {
+  const { verb, ...plain } = level;
+  const proof = proveLevel(plain);
+  if (proof.status !== 'won') return proof.status;
+  return `${proof.par.folds}f ${proof.par.turns}t, ${proof.level.line.join(' ')}`;
 }
 
 function paperProof(level) {
@@ -276,7 +325,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       process.exitCode = 1;
       continue;
     }
-    console.log(`${entry.id} ${entry.title}: par ${r.par.folds} folds, ${r.par.turns} turns; line ${r.line}; without folds: ${r.noFolds}${r.paper ? `; as paper: ${r.paper}` : ''}`);
+    console.log(`${entry.id} ${entry.title}: par ${r.par.folds} folds, ${r.par.turns} turns; line ${r.line}; without folds: ${r.noFolds}${r.paper ? `; as paper: ${r.paper}` : ''}${r.plain ? `; without ${entry.verb}: ${r.plain}` : ''}`);
     out.push(`  { id: '${entry.id}', chapter: ${entry.chapter}, code: '${r.code}' }, // ${entry.title}: ${r.par.folds}f ${r.par.turns}t`);
   }
   console.log(`\n${out.join('\n')}`);

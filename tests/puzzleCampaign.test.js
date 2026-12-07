@@ -16,7 +16,7 @@ const read = (entry) => {
 const enemies = (level) => level.cells.filter((c) => c.creature && c.creature !== 'player').length;
 
 test('campaign: 6 per chapter (the newest may still be filling), in order, unique ids and titles', () => {
-  assert.equal(CAMPAIGN.length, 30);
+  assert.equal(CAMPAIGN.length, 36);
   assert.equal(new Set(CAMPAIGN.map((e) => e.id)).size, CAMPAIGN.length);
   const chapters = [...new Set(CAMPAIGN.map((e) => e.chapter))];
   assert.deepEqual(chapters, chapters.map((_, i) => i + 1), 'chapters 1, 2, ... in order');
@@ -75,6 +75,26 @@ for (const entry of CAMPAIGN.filter((e) => e.chapter === 5)) {
     const paper = proveLevel({ ...level, material: 'paper', scores: [], line: null });
     if (paper.status !== 'won') return;
     assert.equal(checkLine({ ...level, line: paper.level.line }).won, false, `paper line ${paper.level.line.join(' ')}`);
+  });
+}
+
+test('campaign: chapter 6 is full, two levels per fold verb (tuck, flip, pleat in order)', () => {
+  const ch6 = CAMPAIGN.filter((e) => e.chapter === 6).map(read);
+  assert.equal(ch6.length, 6);
+  assert.deepEqual(ch6.map((level) => level.verb), ['tuck', 'tuck', 'flip', 'flip', 'pleat', 'pleat']);
+  for (const level of CAMPAIGN.filter((e) => e.chapter < 6).map(read)) assert.equal(level.verb ?? null, null, level.title);
+});
+
+// Each verb level is there for its verb (roadmap VL2): its stored line
+// wins with the verb, and with the verb taken away the solver proves no
+// win at all (unsolvable, not merely capped).
+for (const entry of CAMPAIGN.filter((e) => e.chapter === 6)) {
+  test(`campaign ${entry.id}: no win without its ${read(entry).verb}`, () => {
+    const level = read(entry);
+    assert.ok(checkLine(level).won, 'its line wins with the verb');
+    const { verb, ...plain } = level;
+    assert.ok(verb);
+    assert.equal(proveLevel({ ...plain, line: null }).status, 'unsolvable');
   });
 }
 

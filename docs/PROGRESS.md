@@ -14,10 +14,9 @@ first; search it, don't read it whole).
 
 ## Next up
 D6 (docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)"):
-VL1 done (PR 111). Next: **VL2 Campaign chapter 6 "Fold verbs"**
-(3.9.0): six levels, two per verb, each proven to have no win without
-its verb (tools/puzzle-campaign.js rows gain `verb`). Then FB1, FB2,
-H6. Still optional, any time: card-only layouts and a foil tack layout
+VL2 done (PR 112). Next: **FB1 The Fold Book** (3.10.0): the screen,
+the four pages, `meta.book`, met tracking from the floor screen,
+backfill. Then FB2, H6. Still optional, any time: card-only layouts and a foil tack layout
 (OPEN-QUESTIONS "More foil-only layouts"); watch the full suite's time
 (3.0 min on 4 cores at PR 110; shard or cache past ~4 min).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
@@ -98,20 +97,12 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   "Verbs in puzzles and the Fold Book (D6)")
   - [x] D6 Design round (3.7.1) (PR 110)
   - [x] VL1 Verbs in levels: code version 4, editor, prove (3.8.0) (PR 111)
-  - [ ] VL2 Campaign chapter 6 "Fold verbs" (3.9.0)
+  - [x] VL2 Campaign chapter 6 "Fold verbs" (3.9.0) (PR 112)
   - [ ] FB1 Fold Book: screen, pages, met tracking (3.10.0)
   - [ ] FB2 Fold Book tallies (3.11.0)
   - [ ] H6 Health check after D6
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 109: Two more foil-only layouts (3.7.0)
-- `f4-fence` (the bridge's wall boxes you in: fold the bottom row up
-  over the wall below you) and `f6-postbox` (the key is walled off: fold
-  its row down onto the lock), found with A3b's search method; both
-  pass the foil-only test (paper's shortest line lifts a flap), fair
-  openings, tip lines; twist and par tables re-run. Decisions:
-  OPEN-QUESTIONS "More foil-only layouts". Changelog 3.7.0.
 
 ### PR 110: D6 Design round: verbs in puzzles, the Fold Book (3.7.1)
 - docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)": levels
@@ -133,3 +124,12 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   play it (the solver already tries verb folds). The tray lists a
   level's verb. Tests: level.test.js (prove with and without the verb,
   code round trips), editor.test.js. Changelog 3.8.0.
+
+### PR 112: VL2 Campaign chapter 6 "Fold verbs" (3.9.0)
+- Six verb levels c6-1..c6-6 (two each: tuck, flip, pleat) in
+  `tools/puzzle-campaign.js` (rows take `verb`; the tool prints each
+  verb level's proof without its verb) and `CAMPAIGN`; `CHAPTER_NAMES[6]`.
+- Tests: chapter 6 full, verbs in order, each line wins and each level
+  is 'unsolvable' without its verb; chapters 1-5 have no verb. The
+  fair-opening and needs-a-fold loops cover it. Show me: the verb's hint
+  card already links the verbs lesson. Changelog 3.9.0.
