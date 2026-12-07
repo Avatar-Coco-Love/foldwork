@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.11.1', date: '2026-12-07', pr: 115,
+    title: 'Health check',
+    notes: [
+      'On wider screens, such as a phone held sideways, the Fold Book\'s four page tabs now sit in one row, leaving more room for the pages.',
+      'Small fixes behind the scenes.',
+    ],
+  },
+  {
     version: '3.11.0', date: '2026-12-07', pr: 114,
     title: 'Fold Book tallies',
     notes: [

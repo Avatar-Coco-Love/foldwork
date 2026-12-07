@@ -48,9 +48,9 @@
 // Code versions (CREATURE_BITS): 1 has 3-bit creatures (the first 8
 // LEVEL_CREATURES), 2 (2.6, M1) 4-bit ones, 3 (2.9, X1) adds the material
 // and scores, 4 (3.8, VL1) the fold verb. encodeLevel writes the oldest
-// version that holds the level,
-// so a paper level without a newer creature keeps its version 1 code (and
-// its puzzleKey, and older games still read it); decodeLevel reads all.
+// version that holds the level, so a paper level without a newer
+// creature keeps its version 1 code (and its puzzleKey, and older games
+// still read it); decodeLevel reads all.
 //
 // Decoding is strict: every field in range, the CRC, and the lint. A code
 // that fails any of them is refused whole, never half-loaded.
@@ -132,7 +132,7 @@ function codeVersionFor(level) {
 }
 
 /** A level's fold verb (a LEVEL_VERBS id), or null for none. */
-export function verbOfLevel(level) {
+function verbOfLevel(level) {
   return level.verb ?? null;
 }
 

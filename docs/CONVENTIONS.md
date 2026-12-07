@@ -270,7 +270,7 @@ working. Read this at the start of every conversation (after
   a foil or card level), so a paper level without a newer creature keeps its code and its `puzzleKey`; a
   later field change adds a version the same way.
 - Verbs in levels (D6, VL1) → level `verb` (`LEVEL_VERBS`, append only;
-  `verbOfLevel`), lent by `levelSetup` as `rules.verb`. Level code
+  read inside level.js by `verbOfLevel`), lent by `levelSetup` as `rules.verb`. Level code
   version 4 (`VERB_VERSION`): verb 2 bits after the material, and 1 bit
   per stored fold (the level's verb or not); written only for a level
   with a verb. The editor's `setVerb` (core/editor.js), shown in the

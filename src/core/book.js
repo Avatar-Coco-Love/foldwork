@@ -18,7 +18,8 @@
 //              turn.js foldKillsBy, added at each run floor's end)
 //
 // Entry text is the game's own hint or How to Play line (core/hints.js,
-// core/materials.js, core/verbs.js), never a second copy of the rules.
+// core/materials.js, core/verbs.js), never a second copy of the rules;
+// only the Stairs and Wall, which have no hint, carry a line of their own.
 // `from` is the first Short Run floor an entry turns up on (a test holds
 // it to the templates); `where` says it in words for unmet entries.
 

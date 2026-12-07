@@ -1370,13 +1370,13 @@ everything drawn in code with the game's own painters (no assets).
   unchanged.
 
 ### Build order (PR chunks in PROGRESS.md)
-1. **VL1 Verbs in levels** (3.8.0): level `verb`, code version 4,
+1. **VL1 Verbs in levels** (3.8.0; built in PR 111): level `verb`, code version 4,
    lint, editor choice, prove, play.
-2. **VL2 Campaign chapter 6** (3.9.0): six verb levels and their proofs.
-3. **FB1 Fold Book** (3.10.0): the screen, the four pages, `meta.book`,
+2. **VL2 Campaign chapter 6** (3.9.0; built in PR 112): six verb levels and their proofs.
+3. **FB1 Fold Book** (3.10.0; built in PR 113): the screen, the four pages, `meta.book`,
    met tracking from the floor screen, backfill.
-4. **FB2 Fold Book tallies** (3.11.0): folded-away counts per creature.
-5. **H6 Health check** after D6.
+4. **FB2 Fold Book tallies** (3.11.0; built in PR 114): folded-away counts per creature.
+5. **H6 Health check** after D6 (3.11.1; done in PR 115).
 
 ## Stage 5 — Fair competition
 **Parked** (PR 64, OPEN-QUESTIONS "Backend for leaderboards"): no
@@ -1393,7 +1393,7 @@ on Sheets. Kept here for if that changes.
 
 ## Further out
 - A bestiary / fold book drawn in code (designed in D6: "Verbs in
-  puzzles and the Fold Book (D6)" above).
+  puzzles and the Fold Book (D6)" above; built in PRs 113-114).
 - App-store and Steam builds via a thin wrapper (TWA, Capacitor, Tauri).
   The browser game itself keeps needing no build step (rule 2).
 - Same-device two-player: fold each other's floors.

@@ -13,11 +13,12 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-D6 (docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)"):
-FB2 done (PR 114). Next: **H6 Health check** after D6.
+D6 (docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)") is
+done (H6, PR 115). Next: Claude's pick of new work (creative lead): a
+design round for the next stage, or the optional items below.
 Still optional, any time: card-only layouts and a foil tack layout
 (OPEN-QUESTIONS "More foil-only layouts"); watch the full suite's time
-(3.0 min on 4 cores at PR 110; shard or cache past ~4 min).
+(3.1 min on 4 cores at PR 115; shard or cache past ~4 min).
 Any template change also needs `node tools/twist-table.js <id>` (~30 s on
 4 cores; the fast test `twistCheck.test.js` says so) and
 `node tools/par-table.js` (a few minutes; `potd.test.js` says so).
@@ -87,30 +88,22 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] TU3 Lessons 7-10, Show me links, first-launch offer (3.3.0) (PR 102)
 - [x] **H4 Health check** after 3.x (3.3.1) (PR 103)
 - [x] **H5 Health check** after the verbs (3.6.1) (PR 108)
+- [x] **H6 Health check** after D6 (3.11.1) (PR 115)
 - [x] **Fold verbs** (D5; docs/08-roadmap.md "Fold verbs (D5)")
   - [x] D5 Design round: fold verbs (3.3.2) (PR 104)
   - [x] V1 Verbs engine: tuck, flip, pleat (3.4.0) (PR 105)
   - [x] V2 Verbs in runs: shop, spirit screen, save codes (3.5.0) (PR 106)
   - [x] V3 The verbs lesson (3.6.0) (PR 107)
-- [ ] **Verbs in puzzles and the Fold Book** (D6; docs/08-roadmap.md
+- [x] **Verbs in puzzles and the Fold Book** (D6; docs/08-roadmap.md
   "Verbs in puzzles and the Fold Book (D6)")
   - [x] D6 Design round (3.7.1) (PR 110)
   - [x] VL1 Verbs in levels: code version 4, editor, prove (3.8.0) (PR 111)
   - [x] VL2 Campaign chapter 6 "Fold verbs" (3.9.0) (PR 112)
   - [x] FB1 Fold Book: screen, pages, met tracking (3.10.0) (PR 113)
   - [x] FB2 Fold Book tallies (3.11.0) (PR 114)
-  - [ ] H6 Health check after D6
+  - [x] H6 Health check after D6 (3.11.1) (PR 115)
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 112: VL2 Campaign chapter 6 "Fold verbs" (3.9.0)
-- Six verb levels c6-1..c6-6 (two each: tuck, flip, pleat) in
-  `tools/puzzle-campaign.js` (rows take `verb`; the tool prints each
-  verb level's proof without its verb) and `CAMPAIGN`; `CHAPTER_NAMES[6]`.
-- Tests: chapter 6 full, verbs in order, each line wins and each level
-  is 'unsolvable' without its verb; chapters 1-5 have no verb. The
-  fair-opening and needs-a-fold loops cover it. Show me: the verb's hint
-  card already links the verbs lesson. Changelog 3.9.0.
 
 ### PR 113: FB1 The Fold Book (3.10.0)
 - `core/book.js` (pure): `BOOK_PAGES` (creatures, tiles, materials,
@@ -136,3 +129,16 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   ui/book.js shows "Folded away: N" (`.book-tally`). Tests: book.test.js.
   Kills only, not pins (OPEN-QUESTIONS "Fold Book tallies (FB2)").
   Changelog 3.11.0.
+
+### PR 115: H6 Health check after D6 (3.11.1)
+- Fixes: the Fold Book's four page tabs sit in one row from 560 px wide
+  (two rows took a third of a 640x360 landscape phone); hints.js
+  `'foil'` gets its own line; level.js code-versions comment reflowed;
+  `verbOfLevel` no longer exported (used only inside level.js); book.js
+  header notes Stairs and Wall carry their own line.
+- Audit of PRs 110-114: no unused imports; doc paths and CONVENTIONS
+  symbols all real. Screenshots (320x568 Large text, 640x360): the
+  editor's Spirit sheet with its Fold verb group and the bar's "None,
+  Pleat" fit. Layout audit with `book` and `book-tiles`: 1408/1408
+  clean. Full suite 1580 tests, ~3.1 min on 4 cores. Decisions:
+  OPEN-QUESTIONS "Health check (H6)". Changelog 3.11.1.
