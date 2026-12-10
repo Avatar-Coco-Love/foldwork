@@ -4,6 +4,16 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 114: FB2 Fold Book tallies (3.11.0)
+- turn.js FloorState `foldKillsBy` (`{ [kind]: n }`, counted wherever
+  `foldKills` is: drops, fold effects, Crease Trap spikes; undo-safe).
+- core/book.js `tallyBook`, `meta.book.folded`; `bookPage` gives each
+  creature a `tally` ("Folded away", or "Beaten" for bosses from stats).
+- The floor screen's endFloor adds run floors' kills (`ctx.tallyBook`);
+  ui/book.js shows "Folded away: N" (`.book-tally`). Tests: book.test.js.
+  Kills only, not pins (OPEN-QUESTIONS "Fold Book tallies (FB2)").
+  Changelog 3.11.0.
+
 ### PR 113: FB1 The Fold Book (3.10.0)
 - `core/book.js` (pure): `BOOK_PAGES` (creatures, tiles, materials,
   fold verbs; text from the game's own hints, `from` held to the

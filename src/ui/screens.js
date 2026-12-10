@@ -19,6 +19,7 @@ import { SCRAP_RATES, runScraps } from '../core/scraps.js';
 import { takeOffer, runTag, REST_HEAL, CLEAN_HEAL } from '../core/run.js';
 import { saveSummary } from '../core/save.js';
 import { shareGame, shareUrl, challengeUrl, copyText, codeField } from './share.js';
+import { clampGrade, gradeOf } from '../core/grades.js';
 import { encodeSaveCode, decodeSaveCode, isCodeSeed } from '../core/saveCode.js';
 import { relicDef, RARITY_NAMES, GROUP_NAMES } from '../core/relics.js';
 import { affordable, unlockCost } from '../core/unlocks.js';
@@ -247,7 +248,8 @@ export const titleScreen = {
      */
     function challengeCard() {
       const seed = ctx.challenge;
-      const accept = () => ctx.router.go('spirit', { challenge: seed });
+      // A graded challenge (D7) starts at its grade, open or not.
+      const accept = () => ctx.router.go('spirit', { challenge: seed, ...(ctx.challengeGrade ? { grade: ctx.challengeGrade } : {}) });
       const card = el('section', { class: 'challenge-card', 'aria-labelledby': 'challenge-title' },
         el('h2', { class: 'challenge-title', id: 'challenge-title', text: 'You\'ve been challenged' }),
         el('p', { class: 'save-summary', text: 'A friend sent you their run: the same floors and relic offers. Pick any spirit.' }),
@@ -656,8 +658,8 @@ export const saveCodeScreen = {
  * Share link opens the share sheet, else copies it; the link also shows
  * in a box to copy by hand.
  */
-export function challengePanel(ctx, seed, onBack) {
-  const url = challengeUrl(seed);
+export function challengePanel(ctx, seed, onBack, grade = 0) {
+  const url = challengeUrl(seed, undefined, grade);
   const status = el('p', { class: 'code-status', role: 'status' });
   const SAID = { shared: 'Challenge sent.', copied: 'Link copied.', manual: 'Select the link above and copy it.' };
   return el('div', { class: 'menu settings challenge' },
@@ -729,6 +731,8 @@ export const spiritScreen = {
       ctx.setVerb(verb);
       ctx.startRun({
         spirit: id, seed, retry: !params.challenge && (!!params.retry || !!fromSummary), openPool, daily, long, verb,
+        // D7: a challenge's or retry's grade (D7b adds the picker).
+        ...(params.grade !== undefined ? { grade: clampGrade(params.grade) } : {}),
       });
       if (seed) ctx.clearChallenge();
       ctx.telemetry.track('spirit.pick', { ...runTag(ctx.run), index, offered: spirits.map((d) => d.id), verb: verb || null });
@@ -1127,7 +1131,7 @@ export const summaryScreen = {
       (panel.querySelector('.btn-primary') || panel.querySelector('button'))?.focus({ preventScroll: true });
     };
     const showSummary = () => show(summaryPanel(), toMenu);
-    const showChallenge = () => show(challengePanel(ctx, run.seed, showSummary), showSummary);
+    const showChallenge = () => show(challengePanel(ctx, run.seed, showSummary, gradeOf(run)), showSummary);
 
     function summaryPanel() {
       const rows = summary.rows.map((r) => el('div', { class: 'summary-row' },
@@ -1147,7 +1151,7 @@ export const summaryScreen = {
           canKeepFolding(run) ? button('Keep folding', () => ctx.keepFolding(), true) : null,
           // A Long Fold run's New run and Retry stay Long Fold (3.0.0).
           button('New run', () => startNewRun(ctx, long ? { long } : {}), !canKeepFolding(run)),
-          button('Retry this seed', () => ctx.router.go('spirit', run.daily ? { daily: run.daily, from: 'summary' } : { retry: run.seed, long })),
+          button('Retry this seed', () => ctx.router.go('spirit', run.daily ? { daily: run.daily, from: 'summary' } : { retry: run.seed, long, grade: gradeOf(run) })),
           // A daily is everyone's run already; only plain seeds make a
           // challenge link, and a challenge is a Short Run.
           isCodeSeed(run.seed) && !long ? button('Challenge a friend', showChallenge) : null,

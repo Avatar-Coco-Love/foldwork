@@ -1500,7 +1500,7 @@ rule and no new proof.
 - Full `npm test` on each chunk (run rules change: CLAUDE.md).
 
 ### Build order (PR chunks in PROGRESS.md)
-1. **D7a Grades engine** (3.12.0): `core/grades.js`, `run.grade`,
+1. **D7a Grades engine** (3.12.0; built in PR 117): `core/grades.js`, `run.grade`,
    `twistsOf` / `endlessTwists`, scraps line, `meta.grade` with backfill
    and `raiseGrade`, stats fields, save code version 10, challenge link
    `grade`; playable behind a dev param (`?grade=N`), as A1 was.

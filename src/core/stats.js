@@ -21,9 +21,10 @@
 //                 here; 1.1) and the deepest one's EndlessRecord, or null
 //     best,       null, or the run that cleared the most floors (the first
 //                 to reach that many): RunRecord
-//     spirits,    { [spirit id, or 'none']: { runs, won, best, deepest? } };
-//                 best is the most floors that spirit cleared in one run,
-//                 deepest its deepest endless point { loop, floor }
+//     spirits,    { [spirit id, or 'none']: { runs, won, best, deepest?,
+//                 grade? } }; best is the most floors that spirit cleared
+//                 in one run, deepest its deepest endless point { loop,
+//                 floor }, grade the highest grade it won (D7; absent: 0)
 //     recent,     [RunRecord], newest first, at most RECENT_RUNS
 //   }
 //   RunRecord = {
@@ -41,6 +42,7 @@
 //     practice,   a practice daily
 //     act,        a Long Fold run's act when it ended (3.0.0; absent for
 //                 a Short Run: then floor is within that act)
+//     grade,      a graded run's grade (D7, core/grades.js; absent: 0)
 //   }
 //
 // User's choices (7e): totals, best run, per spirit and recent runs; the
@@ -57,7 +59,8 @@ import { spiritDef, SPIRIT_DEFS } from './spirits.js';
 import { dailyDate, dailyLabel, dailyResultText, dayNumber } from './daily.js';
 import { layoutsFound } from './layouts.js';
 import { endlessReach, cranesAgain, loopLabel } from './endless.js';
-import { twistsOf } from './twists.js';
+import { endlessTwists } from './twists.js';
+import { clampGrade, gradeOf } from './grades.js';
 
 /** The Long Fold act whose boss is the Grand Mantis (B1: act 3, card). */
 const MANTIS_ACT = 3;
@@ -86,7 +89,7 @@ const count = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
 /** A RunRecord read back, or null when it isn't one. */
 function parseRecord(r) {
   if (!r || typeof r !== 'object' || !RECORD_OUTCOMES.includes(r.outcome)) return null;
-  return {
+  const out = {
     ...r,
     ...(r.outcome === 'endless' ? { loop: Math.max(2, count(r.loop)), twists: count(r.twists) } : {}),
     at: Number.isFinite(r.at) ? r.at : 0,
@@ -98,7 +101,10 @@ function parseRecord(r) {
     daily: typeof r.daily === 'string' ? r.daily : null,
     practice: !!r.practice,
     ...(count(r.act) ? { act: Math.min(ACT_COUNT, r.act) } : {}),
+    grade: clampGrade(r.grade),
   };
+  if (!out.grade) delete out.grade;
+  return out;
 }
 
 /** meta.stats.long read back (Long Fold, 3.0.0): zeros when missing. */
@@ -132,9 +138,10 @@ export function parseStats(data) {
     for (const [id, s] of Object.entries(data.spirits)) {
       if (s && typeof s === 'object') {
         spirits[id] = {
-          ...s, runs: count(s.runs), won: count(s.won), best: count(s.best), deepest: parseReach(s.deepest),
+          ...s, runs: count(s.runs), won: count(s.won), best: count(s.best), deepest: parseReach(s.deepest), grade: clampGrade(s.grade),
         };
         if (!spirits[id].deepest) delete spirits[id].deepest;
+        if (!spirits[id].grade) delete spirits[id].grade;
       }
     }
   }
@@ -169,6 +176,7 @@ export function runRecord(run, outcome, scraps = 0, at = 0) {
     daily: run.daily || null,
     practice: !!run.practice,
     ...(isLongRun(run) ? { act: actOf(run) } : {}),
+    ...(gradeOf(run) ? { grade: gradeOf(run) } : {}),
   };
 }
 
@@ -200,6 +208,8 @@ export function recordRun(meta, run, outcome, scraps = 0, at = 0) {
   const key = rec.spirit || NO_SPIRIT;
   const sp = s.spirits[key] || { runs: 0, won: 0, best: 0 };
   const won = outcome === 'won';
+  // D7: a spirit's highest grade won (core/grades.js raiseGrade keeps the ladder).
+  const grade = won && rec.grade && rec.grade > (sp.grade || 0) ? { grade: rec.grade } : {};
   const stats = {
     ...s,
     runs: s.runs + 1,
@@ -219,7 +229,7 @@ export function recordRun(meta, run, outcome, scraps = 0, at = 0) {
     spirits: {
       ...s.spirits,
       [key]: {
-        ...sp, runs: sp.runs + 1, won: sp.won + (won ? 1 : 0), best: Math.max(sp.best, rec.cleared),
+        ...sp, runs: sp.runs + 1, won: sp.won + (won ? 1 : 0), best: Math.max(sp.best, rec.cleared), ...grade,
       },
     },
     recent: [rec, ...s.recent].slice(0, RECENT_RUNS),
@@ -244,7 +254,7 @@ export function recordEndless(meta, run, scraps = 0, at = 0) {
     floor: reach.floor,
     loop: reach.loop,
     cleared: Math.max(0, run.cleared - won.cleared),
-    twists: twistsOf(run).length,
+    twists: endlessTwists(run).length, // taken on loop screens, not a grade's (D7)
   };
   const key = rec.spirit || NO_SPIRIT;
   const sp = s.spirits[key] || { runs: 0, won: 0, best: 0 };

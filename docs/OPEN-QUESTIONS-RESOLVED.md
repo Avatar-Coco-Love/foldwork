@@ -4,6 +4,25 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Grades engine (D7a) (PR 117, 2026-12-10, Claude's choice (creative
+  lead)): details the D7 design left open, settled while building it.
+  - **Backfill also counts won runs:** `parseGrades` opens grade 1 for
+    `stats.crane > 0` or `stats.won > 0`, as `longFoldOpen` does (every
+    won run beat the Crane; stats before PR 48 had no Crane count).
+  - **Best per spirit kept twice:** `meta.grade.best` (the ladder's own
+    record, keyed `'none'` for a run with no spirit) and
+    `stats.spirits[id].grade` (the Stats screen's, D7c), so either reads
+    alone. A won challenge above the open grade counts as a best but
+    opens nothing.
+  - **`?grade=N` is not a dev run** (as `?mode=long`): those runs save,
+    bank and open grades, so the ladder can be tried before D7b's
+    picker. Beside `?challenge=` the same param is that challenge's
+    grade; Retry this seed and Challenge a friend keep the run's grade.
+  - **Grade burdens run their `gain` hooks after the spirit's** and
+    before dev relics, as a twist taken in endless runs after both.
+  - **Save code grade field: 4 bits**, written as 0 for daily and Long
+    Fold runs (a graded one of those is refused, never written wrong).
+
 - Grades (D7) (PR 116, 2026-12-10, Claude's choice (creative lead)):
   the next stage after D6; the design is docs/08-roadmap.md "Grades
   (D7)".

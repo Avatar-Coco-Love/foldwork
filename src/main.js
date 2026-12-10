@@ -32,6 +32,10 @@
 //   ?spirit=frog    spirit for runs started without the select screen
 //   ?verb=tuck      fold verb for those runs (D5: tuck, flip, pleat)
 //                   (?screen=floor, ?screen=offer); default none
+//   ?grade=3        every new Short Run (not a daily or Long Fold) starts
+//                   at that grade, 0-8 (D7a, core/grades.js; until D7b's
+//                   picker). Not a dev run: they save and open grades.
+//                   Beside ?challenge= it is the challenge's grade
 //   ?unlocks=all    own every unlock this session (shop, spirits, relic
 //                   pool, palettes); nothing is bought or saved
 //   ?challenge=123  a friend's challenge link (not a dev param): the title
@@ -68,8 +72,9 @@ import { editorScreen } from './ui/editor.js';
 import { levelLinkScreen, openLevelLink } from './ui/levelLink.js';
 import { startingSeen, LATEST_VERSION } from './core/changelog.js';
 import {
-  challengeSeed, CHALLENGE_PARAM, readLevelLink, LEVEL_PARAM,
+  challengeSeed, CHALLENGE_PARAM, challengeGrade, GRADE_PARAM, readLevelLink, LEVEL_PARAM,
 } from './ui/share.js';
+import { raiseGrade } from './core/grades.js';
 import { setupTelemetry, telemetryActive } from './telemetry/browser.js';
 import { feedbackData } from './telemetry/feedback.js';
 import { TELEMETRY } from './config.js';
@@ -169,6 +174,9 @@ const devRelics = params.relics === 'all'
 const devSpirit = isSpirit(params.spirit) ? params.spirit : null;
 // ?verb=tuck: the fold verb for runs started without the spirit screen (D5).
 const devVerb = isVerbId(params.verb) ? params.verb : null;
+// ?grade=N (D7a): the grade new Short Runs start at; beside ?challenge= it
+// is that challenge's grade instead.
+const devGrade = challengeSeed(params) ? 0 : challengeGrade(params);
 // Dev params that change how runs start or play. Such runs are never
 // saved, so testing with them can't overwrite the player's run.
 const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'verb', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks', 'act', 'lesson'];
@@ -186,6 +194,8 @@ const ctx = {
   seed: newSeed(),
   /** The seed a friend's challenge link offers (title screen), or null. */
   challenge: challengeSeed(params),
+  /** The grade (D7) the challenge link asks for (0: none). */
+  challengeGrade: challengeSeed(params) ? challengeGrade(params) : 0,
   /**
    * The level a shared link (?level=CODE) opens (ui/share.js
    * readLevelLink: read, or why not), or null.
@@ -361,15 +371,16 @@ const ctx = {
    * the scored run if the day hasn't been played, else practice.
    * `long` (the title's Long Fold row, 3.0.0) starts a Long Fold run
    * (core/acts.js) instead; under ?mode=long every non-daily run is one.
+   * `grade` (D7, core/grades.js) starts a Short Run at that grade.
    */
   startRun({
     floor = 1, spirit = devSpirit, seed = null, retry = false, openPool = false, daily = null, long = false,
-    verb = devVerb,
+    verb = devVerb, grade = devGrade,
   } = {}) {
     ctx.seed = daily || seed || newSeed();
     const pool = openPool ? RELIC_POOL_ALL : ctx.relicPool();
     ctx.run = createRun({
-      seed: ctx.seed, relics: devRelics, floor, spirit, pool, daily, long: long || longMode, verb,
+      seed: ctx.seed, relics: devRelics, floor, spirit, pool, daily, long: long || longMode, verb, grade,
     });
     ctx.claimDaily();
     ctx.runId = newRunId();
@@ -391,7 +402,9 @@ const ctx = {
   /** Drop the challenge (taken, or Not now), and its link from the address bar. */
   clearChallenge() {
     ctx.challenge = null;
+    ctx.challengeGrade = 0;
     dropParam(CHALLENGE_PARAM);
+    if (!devGrade) dropParam(GRADE_PARAM);
   },
   /** Done with a shared level's link (left for the title or the editor): drop it from the address bar. */
   clearLevelLink() {
@@ -545,6 +558,8 @@ const ctx = {
       if (!devRun) {
         const before = ctx.meta;
         ctx.meta = recordRun(finishDaily(bankScraps(ctx.meta, scraps), run, outcome, scraps), run, outcome, scraps, Date.now());
+        // A won Short Run opens the next grade (D7, core/grades.js).
+        ctx.meta = raiseGrade(ctx.meta, run, BOSS_FLOOR);
         metaStore.write(ctx.meta);
         unlocks = newlyAffordable(before, ctx.meta);
         // The first Crane win opens Long Fold (3.0.0): the summary says so.

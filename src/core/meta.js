@@ -23,6 +23,8 @@
 //     book,     { met: [id], folded }: the Fold Book's entries met on a
 //               floor (more are derived from the rest) and its fold-kill
 //               tallies by kind (core/book.js; D6, FB1-FB2)
+//     grade,    { open, last, best }: the grades ladder (core/grades.js;
+//               D7): absent, built with the backfill (Crane wins open 1)
 //   }
 //
 // The meta only grows: later phases add fields, and parseMeta() fills any
@@ -39,6 +41,7 @@ import { parseLayouts } from './layouts.js';
 import { parsePuzzles } from './puzzles.js';
 import { emptyPotdStreak, parsePotdStreak } from './potdStreak.js';
 import { parseBook } from './book.js';
+import { emptyGrades, parseGrades } from './grades.js';
 
 export const META_VERSION = 1;
 
@@ -56,7 +59,7 @@ function emptyUnlocks() {
 /** A new player's meta. */
 export function createMeta() {
   return {
-    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(), verb: null, book: { met: [], folded: {} },
+    v: META_VERSION, scraps: 0, earned: 0, runs: 0, unlocks: emptyUnlocks(), daily: {}, stats: createStats(), layouts: [], puzzles: {}, potd: emptyPotdStreak(), verb: null, book: { met: [], folded: {} }, grade: emptyGrades(),
   };
 }
 
@@ -81,6 +84,7 @@ export function parseMeta(data) {
     const step = META_MIGRATIONS[v];
     m = { ...(step ? step(m) : m), v: v + 1 };
   }
+  const stats = parseStats(m.stats);
   return {
     ...m, // fields this build doesn't know yet
     v: Math.max(m.v, META_VERSION),
@@ -89,12 +93,13 @@ export function parseMeta(data) {
     runs: count(m.runs),
     unlocks: parseUnlocks(m.unlocks),
     daily: parseDaily(m.daily),
-    stats: parseStats(m.stats),
+    stats,
     layouts: parseLayouts(m.layouts, count(m.runs)),
     puzzles: parsePuzzles(m.puzzles),
     potd: parsePotdStreak(m.potd),
     verb: typeof m.verb === 'string' ? m.verb : null, // an id this build lacks is kept (and not offered)
     book: parseBook(m.book),
+    grade: parseGrades(m.grade, stats),
   };
 }
 

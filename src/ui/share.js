@@ -8,6 +8,7 @@
 // text"). Link previews take the blurb from index.html's og:description.
 
 import { isCodeSeed } from '../core/saveCode.js';
+import { clampGrade } from '../core/grades.js';
 import { decodeLevel } from '../core/level.js';
 import { levelStatus, codeProblemText } from '../core/prove.js';
 import { el } from './dom.js';
@@ -25,11 +26,21 @@ export function shareUrl(doc = document, loc = location) {
 /** The query parameter a challenge link carries the run seed in. */
 export const CHALLENGE_PARAM = 'challenge';
 
-/** A link that challenges a friend to the run seed `seed`. */
-export function challengeUrl(seed, base = shareUrl()) {
+/** The query parameter a challenge link carries the run's grade in (D7; absent: 0). */
+export const GRADE_PARAM = 'grade';
+
+/** A link that challenges a friend to the run seed `seed`, at `grade` (D7) when 1+. */
+export function challengeUrl(seed, base = shareUrl(), grade = 0) {
   const url = new URL(base);
   url.searchParams.set(CHALLENGE_PARAM, seed);
+  const g = clampGrade(grade);
+  if (g) url.searchParams.set(GRADE_PARAM, String(g));
   return url.href;
+}
+
+/** The grade a page's query `params` carry (a challenge's, or dev ?grade=N; D7): 0-8. */
+export function challengeGrade(params) {
+  return clampGrade(params && params[GRADE_PARAM]);
 }
 
 /** The seed a page's query `params` challenge the player to, or null. */

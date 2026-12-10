@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.12.0', date: '2026-12-10', pr: 117,
+    title: 'Grades, behind the scenes',
+    notes: [
+      'The rules for grades are in: a Short Run at grade 1 to 8 carries that many burdens from endless mode, and each burden pays +2 paper scraps per floor.',
+      'Your first Great Crane win opens grade 1, and each win at a grade opens the next. Choosing a grade arrives in the next update; challenge links will carry their grade.',
+    ],
+  },
+  {
     version: '3.11.2', date: '2026-12-10', pr: 116,
     title: 'Planning grades',
     notes: [
