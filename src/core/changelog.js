@@ -25,6 +25,14 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.11.2', date: '2026-12-10', pr: 116,
+    title: 'Planning grades',
+    notes: [
+      'No change to play yet: this update plans grades, a ladder of harder Short Runs for after you beat the Great Crane.',
+      'Each of eight grades adds one burden from endless mode and pays more paper scraps; win at a grade to open the next. They arrive over the next three updates.',
+    ],
+  },
+  {
     version: '3.11.1', date: '2026-12-07', pr: 115,
     title: 'Health check',
     notes: [

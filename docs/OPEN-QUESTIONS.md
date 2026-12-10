@@ -29,5 +29,5 @@ Decisions the roadmap still needs; each is settled in that stage's own
 design round. The post-1.0 round (PR 64) settled the order, endless, the
 2.0 headline, editor levels, the backend, `LOGIC_VERSION` and storage
 (OPEN-QUESTIONS-RESOLVED "Post-1.0 direction" and the entries after it).
-- (none open: fold verbs were settled in D5, PR 104, OPEN-QUESTIONS
-  "Fold verbs (D5)".)
+- (none open: the next stage, grades, was settled in D7, PR 116,
+  OPEN-QUESTIONS "Grades (D7)".)

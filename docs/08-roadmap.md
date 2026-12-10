@@ -46,6 +46,10 @@ direction", Claude's choice as creative lead). PR chunks in `PROGRESS.md`.
    with a new final boss; 3.0.0.
 7. **Later, with its own design round:** fold verbs (Stage 4; designed
    in D5, PR 104: "Fold verbs (D5)").
+8. **Verbs in puzzles and the Fold Book** (designed in D6, PR 110:
+   "Verbs in puzzles and the Fold Book (D6)"; built in PRs 111-115).
+9. **Grades** (designed in D7, PR 116: "Grades (D7)"): a difficulty
+   ladder for Short Runs built from endless's proven twists.
    **Parked:** fair competition (Stage 5).
 
 ## Stage 0 — Finish Phase 9 and ship 1.0
@@ -1378,6 +1382,136 @@ everything drawn in code with the game's own painters (no assets).
 4. **FB2 Fold Book tallies** (3.11.0; built in PR 114): folded-away counts per creature.
 5. **H6 Health check** after D6 (3.11.1; done in PR 115).
 
+## Grades (D7)
+Designed in D7 (PR 116, 2026-12-10, OPEN-QUESTIONS "Grades (D7)",
+Claude's choice as creative lead). After D6 the game has five modes,
+six puzzle chapters, a tutorial and a Fold Book, but a Short Run is the
+same run after the first Crane win as before it: the only way to ask
+more of a winning player is endless, which starts after the Crane. A
+roguelike's usual answer is a difficulty ladder, and Foldwork already
+has the burdens for one: endless's eight twists, every one proven never
+to make a floor unwinnable (the two checked ones per floor variant, in
+`core/twistTable.js`). So D7 is a ladder built from them, with no new
+rule and no new proof.
+
+### The idea
+- **Grades 1-8.** A Short Run can be started at a **grade** (paper
+  grades: heavier paper is harder to fold). Grade 0 is today's run and
+  stays the default. Each grade adds one burden on top of the grade
+  below, in a fixed order (`GRADE_TWISTS`, easiest first):
+  1. Brittle Paper (no +1 HP for a clean floor)
+  2. Lean Offers (one fewer relic offered)
+  3. Quiet Spirits (the Hint button is off)
+  4. No Rest (no rest after floors 4 and 7)
+  5. Swarm (one more Scrap Mite, where proven: checked)
+  6. Sharp Teeth (enemy hits +1)
+  7. Glass Heart (max HP -1)
+  8. Foil (no lifts, where proven: checked)
+  A grade's burdens are endless twists (`TWIST_DEFS`), so they behave,
+  show and are recorded exactly as twists do: the tray lists them
+  ("Swarm (grade 5)"), a checked one that is off says so in the floor's
+  tag, loadouts and replays carry them as `twists`.
+- **Spirits a burden would cancel** (a twist's `excludes`: Foil and the
+  Crab) skip that rung: the Crab's grade 8 carries seven burdens, and the
+  grade picker says "Foil: not for the Crab (its perk)". No substitute
+  burden: an invented one would need its own proof.
+- **Opening grades.** Grade 1 opens with the first Short Run Crane win
+  (backfill: a meta with `stats.crane > 0` opens grade 1). Winning a
+  Short Run at grade g opens grade g + 1 (up to 8), with any spirit: one
+  ladder, not one per spirit (five ladders of eight would be 40 wins to
+  see the top; per-spirit bests are shown instead). A win only raises
+  the ladder from a grade that was already open, so a challenge link at
+  a higher grade can be played but does not skip rungs.
+- **Pay.** Each grade burden pays like a twist: `TWIST_SCRAPS` (+2)
+  paper scraps per floor cleared, so grade 8 adds +16 a floor. Scraps
+  only buy variety, so this is a faster shop, not power. Derived at the
+  run's end (burdens held times floors cleared): no new run counter.
+- **Endless after a graded win** keeps the grade's burdens; the loop's
+  twist offer leaves them out (they are already held), so a grade 8 run
+  has no twists left to take and endless loops go on without offers.
+- **Not graded:** the daily seed (one shared run, always grade 0),
+  Puzzles, lessons, and the Long Fold (rejected for D7: it is already
+  the long, harder mode, and its foil and card acts would double up with
+  Foil; revisit if players ask).
+
+### Data shapes
+- `core/grades.js` (pure): `GRADE_TWISTS` (the eight ids, append
+  only), `MAX_GRADE` (8), `gradeTwists(grade, spirit)` (the first
+  `grade` ids minus the spirit's excludes), `parseGrades(data)`,
+  `gradeOpen(meta)`, `raiseGrade(meta, run)` (after a won run).
+- **Run:** `run.grade` (0-8; absent reads 0, so every older save is a
+  grade 0 run). `createRun(..., { grade })` runs the burdens' `gain`
+  hooks (Glass Heart) at the start, as `addTwist` does in endless.
+- **twists.js:** `twistsOf(run)` returns the grade's burdens first, then
+  endless twists, so rules, offers, clean heal and checked twists need
+  no other change. New `endlessTwists(run)` for what only endless's own
+  twists do (`twistFloors`, the endless stats' "Twists held" count and
+  the loop offer's held list, which uses `twistsOf`).
+- **Scraps:** a breakdown line "Grade N (per floor each)", count =
+  burdens x floors cleared, each `TWIST_SCRAPS`.
+- **Meta:** `meta.grade = { open, last, best: { [spirit]: g } }`: the
+  highest grade open, the grade last picked (the picker's default, never
+  above `open`), and each spirit's highest grade won. Absent: built on
+  read with the backfill above. No META_VERSION bump (an added field,
+  as `book` was).
+- **Save codes, version 10:** grade 4 bits after the verb (room to 15).
+  Older codes read grade 0. Challenge links add `grade=<g>` beside
+  `challenge=<seed>` (absent: 0).
+- **Stats:** `RunRecord.grade` (absent 0); `stats.spirits[id].grade`
+  highest grade won; a "Highest grade won" row.
+- **Telemetry:** `run.start` and `run.end` carry `grade` (dv bump); the
+  Privacy page names it. `LOGIC_VERSION` is unchanged: no rule changes,
+  and replays already rebuild a floor from its loadout's `twists`.
+
+### Screens
+- **Spirit screen** (Short Runs only, and only once grade 1 is open): a
+  Grade row under the spirits, a stepper (- and +, 44 px buttons; Left
+  and Right or - and + keys; the number read out by its label), showing
+  "Grade 3" and its burdens as glyph + name lines (shape and text, never
+  color). Grade 0 reads "Plain paper: no burdens".
+- **Run screens:** the HUD's run line adds "G3" beside the floor; the
+  tray lists the burdens; the win screen says "Grade 4 is open" the
+  first time; the run summary's scraps list has the grade line.
+- **Per-spirit stamps** (D7c): each spirit card shows its best grade won
+  as a small drawn seal with the number ("G5"), and the Stats screen a
+  row per spirit. Drawn in code, like the Fold Book's swatches.
+- **How to Play:** one line under "Keep folding": "After a Crane win,
+  start Short Runs at a grade: each grade adds a burden and pays more
+  scraps."
+
+### Tests
+- `tests/grades.test.js`: `gradeTwists` is cumulative, in order, and
+  drops the Crab's Foil; a grade g run's floor rules, offers and clean
+  heal match holding those twists in endless; Glass Heart's max HP at
+  the start; the scraps line; endless's offer leaves grade burdens out
+  and `twistFloors` counts only endless twists.
+- Meta: backfill from `stats.crane`; `raiseGrade` from a won run at an
+  open grade, not from a higher (challenge) grade, not from a daily, a
+  loss or a Long Fold run, capped at 8; `last` clamped to `open`.
+- Save codes: version 10 round trips with each grade; version 9 codes
+  read grade 0; CRC still catches one mistyped character.
+- Determinism: a scripted grade 8 run on a fixed seed replays to the
+  same end state (`tests/playback.test.js` style), and every floor's
+  checked burdens come from the twist table (the table's existing
+  coverage test covers every Short Run template).
+- UI (D7b, D7c): menus test for the stepper (hidden at open 0, keys,
+  44 px targets); the layout audit gains `spirit-grade` and the stamps
+  (320x568 Large text, 640x360).
+- Full `npm test` on each chunk (run rules change: CLAUDE.md).
+
+### Build order (PR chunks in PROGRESS.md)
+1. **D7a Grades engine** (3.12.0): `core/grades.js`, `run.grade`,
+   `twistsOf` / `endlessTwists`, scraps line, `meta.grade` with backfill
+   and `raiseGrade`, stats fields, save code version 10, challenge link
+   `grade`; playable behind a dev param (`?grade=N`), as A1 was.
+2. **D7b Grade picker** (3.13.0): the spirit screen's Grade row, the
+   HUD's "G3", the tray, "Grade N is open" on the win screen, How to
+   Play line, telemetry `grade` (dv bump) and the Privacy page; the dev
+   param goes.
+3. **D7c Grade stamps** (3.14.0): per-spirit best-grade seals on the
+   spirit cards, Stats rows, layout audit.
+4. **H7 Health check** after D7.
+
 ## Stage 5 — Fair competition
 **Parked** (PR 64, OPEN-QUESTIONS "Backend for leaderboards"): no
 backend is planned; the "no leaderboards" line stays and telemetry stays
@@ -1416,5 +1550,5 @@ on Sheets. Kept here for if that changes.
 tiles, relics, enemies → chapter 4, health check → materials (Paper,
 Foil, Card) → acts → 3.0.0 Long Fold → the tutorial (D4: TU1-TU3) →
 fold verbs (D5: V1-V3) → verbs in puzzles and the Fold Book (D6:
-VL1, VL2, FB1, FB2, H6). Leaderboards
+VL1, VL2, FB1, FB2, H6) → grades (D7: D7a, D7b, D7c, H7). Leaderboards
 parked (see "After 1.0: the plan").

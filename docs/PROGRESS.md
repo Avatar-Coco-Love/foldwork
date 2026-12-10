@@ -13,9 +13,11 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-D6 (docs/08-roadmap.md "Verbs in puzzles and the Fold Book (D6)") is
-done (H6, PR 115). Next: Claude's pick of new work (creative lead): a
-design round for the next stage, or the optional items below.
+**D7a Grades engine** (docs/08-roadmap.md "Grades (D7)", build order 1):
+`core/grades.js`, `run.grade`, `twistsOf` / `endlessTwists`, the scraps
+line, `meta.grade` with backfill and `raiseGrade`, stats fields, save
+code version 10, challenge link `grade`; behind `?grade=N` (3.12.0).
+Run rules change, so full `npm test`. Then D7b, D7c, H7.
 Still optional, any time: card-only layouts and a foil tack layout
 (OPEN-QUESTIONS "More foil-only layouts"); watch the full suite's time
 (3.1 min on 4 cores at PR 115; shard or cache past ~4 min).
@@ -102,23 +104,14 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] FB1 Fold Book: screen, pages, met tracking (3.10.0) (PR 113)
   - [x] FB2 Fold Book tallies (3.11.0) (PR 114)
   - [x] H6 Health check after D6 (3.11.1) (PR 115)
+- [ ] **Grades** (D7; docs/08-roadmap.md "Grades (D7)")
+  - [x] D7 Design round: grades (3.11.2) (PR 116)
+  - [ ] D7a Grades engine (behind `?grade=N`) (3.12.0)
+  - [ ] D7b Grade picker, HUD, win screen, telemetry (3.13.0)
+  - [ ] D7c Grade stamps per spirit, Stats rows (3.14.0)
+  - [ ] H7 Health check after D7
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 113: FB1 The Fold Book (3.10.0)
-- `core/book.js` (pure): `BOOK_PAGES` (creatures, tiles, materials,
-  fold verbs; text from the game's own hints, `from` held to the
-  templates by a test), `floorBookIds(state)`, `meetBook`, `metIds`
-  (recorded `meta.book.met` plus `derivedMet`: Layouts found, boss
-  stats, Long Fold acts, owned verbs), `bookCount`, `bookPage`.
-- Screen `ui/book.js` (route `book`, title row "Fold Book", note "N of
-  M met"): page tabs, each entry drawn with the game's painters
-  (`drawSwatch`, renderer.js; `drawCreature`), unmet ones a dashed "?"
-  with where to look; Show me opens the entry's lesson, which returns
-  to the page (`lessonBack` `{ to: 'book', page }`). The floor screen
-  meets each floor's ids (`ctx.meetBook`) and tags a first meeting
-  ("✦ Fold Book: Ink"; lessons stay quiet). Tests: book.test.js.
-  Changelog 3.10.0.
 
 ### PR 114: FB2 Fold Book tallies (3.11.0)
 - turn.js FloorState `foldKillsBy` (`{ [kind]: n }`, counted wherever
@@ -142,3 +135,13 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   Pleat" fit. Layout audit with `book` and `book-tiles`: 1408/1408
   clean. Full suite 1580 tests, ~3.1 min on 4 cores. Decisions:
   OPEN-QUESTIONS "Health check (H6)". Changelog 3.11.1.
+
+### PR 116: D7 Design round: grades (3.11.2)
+- docs/08-roadmap.md "Grades (D7)": a difficulty ladder for Short Runs,
+  grades 1-8, each adding one of endless's proven twists in a fixed
+  order (Brittle Paper ... Foil); one ladder opened by wins at the grade
+  below (backfill: a Crane win opens grade 1); +2 scraps per floor per
+  burden; not daily, Puzzles, lessons or Long Fold. Data: `core/grades.js`,
+  `run.grade`, `meta.grade`, save code version 10, telemetry `grade`.
+  Build order D7a, D7b, D7c, H7. Decisions: OPEN-QUESTIONS "Grades
+  (D7)". Changelog 3.11.2.
