@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from './harness.js';
 import {
-  GRADE_TWISTS, MAX_GRADE, gradeTwists, gradeOf, clampGrade, parseGrades, gradeOpen, raiseGrade, pickGrade, emptyGrades,
+  GRADE_TWISTS, MAX_GRADE, gradeTwists, gradeOf, clampGrade, parseGrades, gradeOpen, raiseGrade, pickGrade, emptyGrades, canGrade,
 } from '../src/core/grades.js';
 import {
   TWIST_DEFS, twistsOf, endlessTwists, twistChoices, addTwist,
@@ -223,4 +223,75 @@ test('grades: a scripted grade 8 run replays to the same end state; checked burd
   // Swarm and Foil are both held: each floor has them on or says they're off.
   for (const c of a.checks) assert.equal(!!c.swarm + c.foil + c.off.length >= 2, true, JSON.stringify(c));
   assert.ok(CHECKED_TWISTS.every((id) => GRADE_TWISTS.includes(id)));
+});
+
+// --- D7b: the picker, the summary, How to Play, Privacy ---
+
+test('grade picker: burdens as glyph + name per rung; Foil names the Crab; grade 0 is plain', async () => {
+  const { gradeLines, gradeLabel, PLAIN_GRADE } = await import('../src/ui/gradePicker.js');
+  assert.deepEqual(gradeLines(0), []);
+  const lines = gradeLines(MAX_GRADE);
+  assert.deepEqual(lines.map((l) => l.id), GRADE_TWISTS);
+  assert.deepEqual(lines.map((l) => l.rung), GRADE_TWISTS.map((_, i) => i + 1));
+  for (const l of lines) {
+    assert.ok(l.glyph && l.name, `${l.id}: a glyph and a name (shape and text, never color)`);
+  }
+  assert.equal(lines.find((l) => l.id === 'foil').skips, 'Foil: not for the Crab (its perk)');
+  assert.ok(lines.filter((l) => l.id !== 'foil').every((l) => l.skips === null));
+  assert.equal(gradeLabel(0), `Grade 0. ${PLAIN_GRADE}.`);
+  assert.equal(gradeLabel(2), 'Grade 2: Brittle Paper, Lean Offers.');
+});
+
+test('grade picker: steps stay within 0..open; Left/Right and -/+ keys step', async () => {
+  const { stepGrade, gradeKeyStep } = await import('../src/ui/gradePicker.js');
+  assert.equal(stepGrade(0, -1, 3), 0);
+  assert.equal(stepGrade(2, 1, 3), 3);
+  assert.equal(stepGrade(3, 1, 3), 3);
+  assert.equal(stepGrade(5, 0, 3), 3, 'a remembered grade above open clamps');
+  assert.equal(stepGrade(1, -1, 0), 0, 'nothing open: grade 0 only');
+  assert.equal(stepGrade(8, 1, 8), 8);
+  for (const k of ['ArrowLeft', '-']) assert.equal(gradeKeyStep(k), -1);
+  for (const k of ['ArrowRight', '+', '=']) assert.equal(gradeKeyStep(k), 1);
+  for (const k of ['1', 'Enter', 'ArrowUp', 'Escape']) assert.equal(gradeKeyStep(k), 0, `${k} does not step (number keys pick spirits)`);
+});
+
+test('grade picker: shown only for Short Runs with grade 1 open', () => {
+  assert.equal(gradeOpen(createMeta()), 0, 'a new player has no picker');
+  assert.equal(gradeOpen(pickGrade({ ...createMeta(), grade: { open: 2, last: 0, best: {} } }, 2)), 2);
+  assert.equal(canGrade({ daily: '2026-12-10' }), false);
+  assert.equal(canGrade({ long: true }), false);
+  assert.equal(canGrade({}), true);
+});
+
+test('grade picker: the 44 px stepper buttons in the stylesheet', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../css/style.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.grade-step \{([^}]*)\}/);
+  assert.ok(rule, '.grade-step rule');
+  assert.match(rule[1], /min-width: 44px/);
+  assert.match(rule[1], /min-height: 44px/);
+});
+
+test('grades: the summary shows a graded run\'s grade and a newly open grade', async () => {
+  const { runSummary } = await import('../src/core/summary.js');
+  const run = { ...createRun({ seed: 's', spirit: 'crab', grade: 8 }), status: 'won', cleared: 10, floor: BOSS_FLOOR };
+  const earned = runScraps(run);
+  const sum = runSummary(run, {
+    earned, total: 50, banked: true, gradeOpened: 3,
+  });
+  const row = sum.rows.find((r) => r.id === 'grade');
+  assert.ok(row.value.startsWith('8: Brittle Paper'));
+  assert.ok(!row.value.includes('Foil'), 'the Crab carries no Foil');
+  assert.equal(sum.rows.find((r) => r.id === 'grade-opened').value, 'Grade 3 is open: pick it on the spirit screen');
+  const plain = runSummary({ ...createRun({ seed: 's' }), status: 'won', cleared: 10, floor: BOSS_FLOOR }, { earned, total: 50, banked: true });
+  assert.ok(!plain.rows.some((r) => r.id === 'grade' || r.id === 'grade-opened'));
+});
+
+test('grades: How to Play and the Privacy page name grades', async () => {
+  const { HOWTO_MODES } = await import('../src/ui/screens.js');
+  const { PRIVACY_SECTIONS } = await import('../src/ui/privacy.js');
+  const i = HOWTO_MODES.findIndex((m) => m.title === 'Grades');
+  assert.ok(i > 0 && HOWTO_MODES[i - 1].title === 'Keep folding', 'Grades follows Keep folding');
+  assert.match(HOWTO_MODES[i].text, /burden/);
+  assert.ok(PRIVACY_SECTIONS.flatMap((s) => s.paras).join(' ').includes('the grade a Short Run was played at'));
 });

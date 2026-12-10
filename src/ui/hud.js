@@ -81,7 +81,7 @@ function createRelicTray() {
 }
 
 export function createHud(root, {
-  floor, lastFloor = null, loop = 1, label = null, shortLabel = null, onMenu, onUndo, onCancel, onWait, onHint = null, onConfirmFold = null, onPocket = null, onVerb = null, verb = null,
+  floor, lastFloor = null, loop = 1, grade = 0, label = null, shortLabel = null, onMenu, onUndo, onCancel, onWait, onHint = null, onConfirmFold = null, onPocket = null, onVerb = null, verb = null,
   onReserve = null,
 }) {
   const hp = createMeter('hud-hp', HEART, 'HP');
@@ -98,8 +98,9 @@ export function createHud(root, {
         // shared level's title, which may be long: it shortens with "…").
         // `shortLabel` (a lesson's title alone) stands in on narrow
         // portrait phones (CSS .hud-label-short), the full one elsewhere.
-        text: shortLabel ? null : label || (loop > 1 ? `Loop ${loop} · Floor ${floor}` : (lastFloor ? `Floor ${floor}/${lastFloor}` : `Floor ${floor}`)),
-        'aria-label': label || `${loop > 1 ? `Loop ${loop}, ` : ''}${lastFloor ? `Floor ${floor} of ${lastFloor}` : `Floor ${floor}`}`,
+        // A graded run (D7b) adds "G3" after the floor.
+        text: shortLabel ? null : label || `${loop > 1 ? `Loop ${loop} · Floor ${floor}` : (lastFloor ? `Floor ${floor}/${lastFloor}` : `Floor ${floor}`)}${grade ? ` · G${grade}` : ''}`,
+        'aria-label': label || `${loop > 1 ? `Loop ${loop}, ` : ''}${lastFloor ? `Floor ${floor} of ${lastFloor}` : `Floor ${floor}`}${grade ? `, grade ${grade}` : ''}`,
       },
       shortLabel && label ? [
         el('span', { class: 'hud-label-full', 'aria-hidden': 'true', text: label }),

@@ -19,7 +19,10 @@ import { SCRAP_RATES, runScraps } from '../core/scraps.js';
 import { takeOffer, runTag, REST_HEAL, CLEAN_HEAL } from '../core/run.js';
 import { saveSummary } from '../core/save.js';
 import { shareGame, shareUrl, challengeUrl, copyText, codeField } from './share.js';
-import { clampGrade, gradeOf } from '../core/grades.js';
+import {
+  clampGrade, gradeOf, gradeOpen, canGrade,
+} from '../core/grades.js';
+import { gradePicker, gradeLines, gradeKeyStep } from './gradePicker.js';
 import { encodeSaveCode, decodeSaveCode, isCodeSeed } from '../core/saveCode.js';
 import { relicDef, RARITY_NAMES, GROUP_NAMES } from '../core/relics.js';
 import { affordable, unlockCost } from '../core/unlocks.js';
@@ -334,6 +337,8 @@ export const HOWTO_MODES = Object.freeze([
   { title: 'Short Run', text: 'New Run: 9 floors that get harder, then the Great Crane. Pick a relic (or rest) after each floor. About 15 minutes.' },
   { title: 'Daily Seed', text: 'Everyone gets the same floors and relic offers today, with every spirit and relic open. Your first daily run of the day is the one that counts.' },
   { title: 'Keep folding', text: 'After you beat the Great Crane in a Short Run, the run can go on as endless loops of harder floors, each loop adding a twist.' },
+  // D7b: one line under Keep folding (docs/08-roadmap.md "Grades (D7)").
+  { title: 'Grades', text: 'After a Crane win, start Short Runs at a grade: each grade adds a burden and pays more scraps.' },
   { title: 'Long Fold', text: `Opens after your first Great Crane win. Three acts of ${ACT_FLOORS} floors and a boss: paper, then foil (folds can't be lifted back), then card (only the scored lines fold), ending at the Grand Mantis. Between acts: +${ACT_HEAL} HP and a relic. About 40 minutes, saved as you go.` },
   { title: 'Puzzles', text: 'Hand-made boards with stars for fewer folds and turns, a Puzzle of the Day, and a Level editor to make and share your own.' },
 ]);
@@ -722,17 +727,29 @@ export const spiritScreen = {
     const verbs = VERB_IDS.filter((v) => daily || ctx.owns('verb', v));
     let verb = verbs.includes(ctx.meta.verb) ? ctx.meta.verb : null;
     if (params.verb !== undefined) verb = isVerbId(params.verb) && verbs.includes(params.verb) ? params.verb : null;
+    // The grade (D7b, core/grades.js): Short Runs only, once grade 1 is
+    // open. A challenge brings its own grade (no picker); a retry starts
+    // the picker at the retried run's grade, and one above the open grade
+    // (a retried challenge) stays fixed too.
+    const open = gradeOpen(ctx.meta);
+    const asked = params.grade !== undefined ? clampGrade(params.grade) : null;
+    const fixedGrade = !canGrade({ daily, long }) ? 0
+      : params.challenge || (asked !== null && asked > open) ? (asked || 0) : null;
+    const picker = fixedGrade === null && open > 0
+      ? gradePicker({ grade: asked ?? ctx.meta.grade?.last ?? 0, open })
+      : null;
+    const gradeNow = () => (picker ? picker.grade() : fixedGrade || 0);
     const choose = (id, index) => {
       if (locked(id)) {
-        ctx.router.go('unlocks', { from: 'spirit', back: params, focus: `spirit:${id}` });
+        // The unlocks shop's Back returns here with the grade picked so far.
+        ctx.router.go('unlocks', { from: 'spirit', back: { ...params, ...(picker ? { grade: picker.grade() } : {}) }, focus: `spirit:${id}` });
         return;
       }
       ctx.abandonRun(); // the title screen already asked
       ctx.setVerb(verb);
+      if (picker) ctx.setGrade(picker.grade());
       ctx.startRun({
-        spirit: id, seed, retry: !params.challenge && (!!params.retry || !!fromSummary), openPool, daily, long, verb,
-        // D7: a challenge's or retry's grade (D7b adds the picker).
-        ...(params.grade !== undefined ? { grade: clampGrade(params.grade) } : {}),
+        spirit: id, seed, retry: !params.challenge && (!!params.retry || !!fromSummary), openPool, daily, long, verb, grade: gradeNow(),
       });
       if (seed) ctx.clearChallenge();
       ctx.telemetry.track('spirit.pick', { ...runTag(ctx.run), index, offered: spirits.map((d) => d.id), verb: verb || null });
@@ -760,6 +777,7 @@ export const spiritScreen = {
         el('p', { class: 'subtitle', text: 'It sets your HP and gives one perk for the whole run.' }),
         seedNote() ? el('p', { class: 'save-summary', text: seedNote() }) : null,
         verbRow(),
+        picker ? picker.node : null,
         el('div', { class: 'offer-cards', role: 'group', 'aria-label': 'Spirits' }, cards),
         el('div', { class: 'menu-buttons' },
           el('button', { class: 'btn btn-secondary', type: 'button', onclick: back }, 'Back')),
@@ -804,8 +822,9 @@ export const spiritScreen = {
     function seedNote() {
       if (daily && practice) return `${dailyName(daily)}, practice: you've played today's scored run. Same floors and relic offers, no paper scraps.`;
       if (daily) return `${dailyName(daily)}: everyone gets these floors and relic offers today, with every spirit and relic open. Your first daily run of the day is the one that counts.`;
-      if (params.challenge) return 'Challenge run: your friend\'s floors and relic offers.';
-      if (seed) return `Same seed: the floors and relic offers of your last run${long ? ' (Long Fold)' : ''}.`;
+      const atGrade = fixedGrade ? ` At grade ${fixedGrade}: ${gradeLines(fixedGrade).map((l) => l.name).join(', ')}.` : '';
+      if (params.challenge) return `Challenge run: your friend's floors and relic offers.${atGrade}`;
+      if (seed) return `Same seed: the floors and relic offers of your last run${long ? ' (Long Fold)' : ''}.${atGrade}`;
       if (long) return `Long Fold: ${ACT_COUNT} acts of ${ACT_FLOORS} floors and a boss, on paper, then foil, then card. Between acts: +${ACT_HEAL} HP and a relic.`;
       return null;
     }
@@ -815,6 +834,9 @@ export const spiritScreen = {
       if (Number.isInteger(n) && n >= 1 && n <= spirits.length && !e.repeat) {
         e.preventDefault();
         choose(spirits[n - 1].id, n - 1);
+      } else if (picker && gradeKeyStep(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        picker.step(gradeKeyStep(e.key));
       } else if (e.key === 'Escape') {
         back();
       }

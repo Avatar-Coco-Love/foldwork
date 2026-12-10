@@ -3,9 +3,10 @@
 //
 // Usage (needs Playwright, not a game dependency):
 //   npm start &                      # the dev server on :8080
-//   node tools/layout-audit.js [baseUrl] [--shots dir] [--only device]
+//   node tools/layout-audit.js [baseUrl] [--shots dir] [--only device] [--screen name]
 //
-// --only keeps the devices whose name contains the text (e.g. `tablet`).
+// --only keeps the devices whose name contains the text (e.g. `tablet`);
+// --screen the screens (e.g. `spirit`).
 // A full run is ~600 page loads (several minutes); it prints a line per
 // device as it goes, and every failure.
 //
@@ -38,6 +39,9 @@ const shotsAt = args.indexOf('--shots');
 const shots = shotsAt >= 0 ? args[shotsAt + 1] : null;
 const onlyAt = args.indexOf('--only');
 const only = onlyAt >= 0 ? args[onlyAt + 1] : null;
+// --screen keeps the screens whose name contains the text (e.g. `spirit`).
+const screenAt = args.indexOf('--screen');
+const onlyScreen = screenAt >= 0 ? args[screenAt + 1] : null;
 
 // CSS viewports as the browser reports them (address and nav bars already
 // taken off on phones). The Galaxy S-Ultra rows come first: the user's
@@ -100,6 +104,9 @@ const SCREENS = [
   // The Fold Book (3.10.0, D6 FB1): a new player's (all unmet) and the tiles page.
   { name: 'book', url: '', steps: [['click', 'Fold Book']] },
   { name: 'book-tiles', url: '', steps: [['click', 'Fold Book'], ['click', 'Tiles']] },
+  // Grades (3.13.0, D7b): the spirit screen's Grade row at grade 8, every
+  // grade open (a stored meta: `meta` is written before the page loads).
+  { name: 'spirit-grade', url: '?unlocks=all', meta: { v: 1, stats: { runs: 1, won: 1, crane: 1 }, grade: { open: 8, last: 8, best: {} } }, steps: [['click', 'New Run']] },
 ];
 
 const TEXT = [
@@ -202,13 +209,15 @@ for (const d of DEVICES) {
       // Handedness only changes landscape layouts.
       if (hand.name === 'left' && d.w <= d.h) continue;
       for (const s of SCREENS) {
+        if (onlyScreen && !s.name.includes(onlyScreen)) continue;
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
-        await page.addInitScript((settings) => {
+        await page.addInitScript(([settings, meta]) => {
           localStorage.setItem('foldwork.settings', JSON.stringify(settings));
           localStorage.setItem('foldwork.telemetry.asked', '1');
-        }, { ...t.settings, ...hand.settings });
+          if (meta) localStorage.setItem('foldwork.meta', JSON.stringify(meta));
+        }, [{ ...t.settings, ...hand.settings }, s.meta || null]);
         const url = base + s.url + (s.url ? '&' : '?') + 'telemetry=off&audit=1';
         await page.goto(url);
         await page.waitForTimeout(250);

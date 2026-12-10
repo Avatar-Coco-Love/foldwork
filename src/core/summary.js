@@ -14,6 +14,7 @@ import { shopKind } from './unlocks.js';
 import { dailyLabel } from './daily.js';
 import { endlessReach, loopLabel } from './endless.js';
 import { twistsOf, twistDef } from './twists.js';
+import { gradeOf, runGradeTwists } from './grades.js';
 import { isLongRun, runFloors, ACT_COUNT } from './acts.js';
 
 /** How a lost run ended, by the floor's defeat cause (core/turn.js). */
@@ -65,6 +66,7 @@ export function runSummary(run, scraps = null) {
       ...(long ? [{ id: 'act', label: 'Long Fold', value: won ? `All ${ACT_COUNT} acts` : `Act ${run.act.act} of ${ACT_COUNT}` }] : []),
       { id: 'spirit', label: 'Spirit', value: spirit ? `${spirit.glyph} ${spirit.name}` : 'None' },
       ...verbRow(run),
+      ...gradeRow(run),
       { id: 'floors', label: 'Floors cleared', value: `${run.cleared} / ${runFloors(run)}` },
       { id: 'hp', label: 'HP', value: `${won ? run.hp : 0} / ${run.maxHp}` },
       { id: 'relics', label: 'Relics', value: relics.length ? String(relics.length) : 'None', items: relics },
@@ -72,6 +74,8 @@ export function runSummary(run, scraps = null) {
       ...(scraps && scraps.affordable && scraps.affordable.length ? [unlocksRow(scraps.affordable)] : []),
       // The first Crane win opens Long Fold (3.0.0; main.js endRun sets it).
       ...(scraps && scraps.longFold ? [{ id: 'opened', label: 'Now open', value: 'Long Fold, on the title screen: three acts, on paper, foil and card' }] : []),
+      // A win that opens the next grade (D7b; main.js endRun sets it).
+      ...(scraps && scraps.gradeOpened ? [{ id: 'grade-opened', label: 'Now open', value: `Grade ${scraps.gradeOpened} is open: pick it on the spirit screen` }] : []),
       { id: 'seed', label: 'Seed', value: run.seed },
     ],
   };
@@ -81,6 +85,14 @@ export function runSummary(run, scraps = null) {
 function verbRow(run) {
   const verb = run.verb && VERBS[run.verb];
   return verb ? [{ id: 'verb', label: 'Fold verb', value: `${verb.glyph} ${verb.name}` }] : [];
+}
+
+// The run's grade (D7b), when it had one: "3: Brittle Paper, Lean Offers, Quiet Spirits".
+function gradeRow(run) {
+  const g = gradeOf(run);
+  if (!g) return [];
+  const burdens = runGradeTwists(run).map((id) => twistDef(id).name);
+  return [{ id: 'grade', label: 'Grade', value: burdens.length ? `${g}: ${burdens.join(', ')}` : `${g}` }];
 }
 
 // "+27 (140 saved)": the run's scraps and the bank after it. The list
