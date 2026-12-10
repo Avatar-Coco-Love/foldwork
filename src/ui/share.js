@@ -38,7 +38,7 @@ export function challengeUrl(seed, base = shareUrl(), grade = 0) {
   return url.href;
 }
 
-/** The grade a page's query `params` carry (a challenge's, or dev ?grade=N; D7): 0-8. */
+/** The grade a challenge link's query `params` carry (D7): 0-8. */
 export function challengeGrade(params) {
   return clampGrade(params && params[GRADE_PARAM]);
 }

@@ -1804,6 +1804,54 @@ body {
   min-height: 2.6em;
 }
 
+/* The Grade row (D7b, ui/gradePicker.js): a - / + stepper with the
+   grade between, then the grade's burdens as glyph + name. */
+.grade-pick {
+  width: min(720px, 100%);
+  margin: 4px 0 4px;
+  text-align: center;
+}
+.grade-stepper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.grade-step {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.grade-value {
+  min-width: 5.5em;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.grade-burdens {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: 0.9rem;
+}
+.grade-burden {
+  white-space: nowrap;
+}
+.grade-glyph {
+  display: inline-block;
+  min-width: 1.2em;
+  font-weight: 700;
+}
+.grade-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}
+
 /* The Fold Book (D6, FB1): page tabs, then a list of entries, each a
    drawing beside its name and line. Unmet ones are a dashed outline. */
 .book-tabs {

@@ -32,10 +32,6 @@
 //   ?spirit=frog    spirit for runs started without the select screen
 //   ?verb=tuck      fold verb for those runs (D5: tuck, flip, pleat)
 //                   (?screen=floor, ?screen=offer); default none
-//   ?grade=3        every new Short Run (not a daily or Long Fold) starts
-//                   at that grade, 0-8 (D7a, core/grades.js; until D7b's
-//                   picker). Not a dev run: they save and open grades.
-//                   Beside ?challenge= it is the challenge's grade
 //   ?unlocks=all    own every unlock this session (shop, spirits, relic
 //                   pool, palettes); nothing is bought or saved
 //   ?challenge=123  a friend's challenge link (not a dev param): the title
@@ -74,7 +70,9 @@ import { startingSeen, LATEST_VERSION } from './core/changelog.js';
 import {
   challengeSeed, CHALLENGE_PARAM, challengeGrade, GRADE_PARAM, readLevelLink, LEVEL_PARAM,
 } from './ui/share.js';
-import { raiseGrade } from './core/grades.js';
+import {
+  raiseGrade, gradeOpen, gradeOf, pickGrade,
+} from './core/grades.js';
 import { setupTelemetry, telemetryActive } from './telemetry/browser.js';
 import { feedbackData } from './telemetry/feedback.js';
 import { TELEMETRY } from './config.js';
@@ -174,9 +172,6 @@ const devRelics = params.relics === 'all'
 const devSpirit = isSpirit(params.spirit) ? params.spirit : null;
 // ?verb=tuck: the fold verb for runs started without the spirit screen (D5).
 const devVerb = isVerbId(params.verb) ? params.verb : null;
-// ?grade=N (D7a): the grade new Short Runs start at; beside ?challenge= it
-// is that challenge's grade instead.
-const devGrade = challengeSeed(params) ? 0 : challengeGrade(params);
 // Dev params that change how runs start or play. Such runs are never
 // saved, so testing with them can't overwrite the player's run.
 const DEV_RUN_PARAMS = ['screen', 'floor', 'seed', 'relics', 'spirit', 'verb', 'charges', 'mites', 'map', 'size', 'demo', 'unlocks', 'act', 'lesson'];
@@ -336,6 +331,12 @@ const ctx = {
     ctx.meta = { ...ctx.meta, verb: verb || null };
     metaStore.write(ctx.meta);
   },
+  /** Remember the grade picked on the spirit screen (D7b, core/grades.js pickGrade). */
+  setGrade(grade) {
+    if (devRun || (ctx.meta.grade && ctx.meta.grade.last === grade)) return;
+    ctx.meta = pickGrade(ctx.meta, grade);
+    metaStore.write(ctx.meta);
+  },
   /** The relics a run on the player's own unlocks may offer. */
   relicPool() {
     return relicPool(ctx.meta, unlockOpts);
@@ -375,7 +376,7 @@ const ctx = {
    */
   startRun({
     floor = 1, spirit = devSpirit, seed = null, retry = false, openPool = false, daily = null, long = false,
-    verb = devVerb, grade = devGrade,
+    verb = devVerb, grade = 0,
   } = {}) {
     ctx.seed = daily || seed || newSeed();
     const pool = openPool ? RELIC_POOL_ALL : ctx.relicPool();
@@ -396,7 +397,9 @@ const ctx = {
       mode: runMode(ctx.run),
       // dv 3 (3.5.0): the run's fold verb (D5), or null.
       verb: ctx.run.verb || null,
-    }, { dv: 3 });
+      // dv 4 (3.13.0): the run's grade (D7, core/grades.js; 0: ungraded).
+      grade: gradeOf(ctx.run),
+    }, { dv: 4 });
     ctx.saveRun();
   },
   /** Drop the challenge (taken, or Not now), and its link from the address bar. */
@@ -404,7 +407,7 @@ const ctx = {
     ctx.challenge = null;
     ctx.challengeGrade = 0;
     dropParam(CHALLENGE_PARAM);
-    if (!devGrade) dropParam(GRADE_PARAM);
+    dropParam(GRADE_PARAM);
   },
   /** Done with a shared level's link (left for the title or the editor): drop it from the address bar. */
   clearLevelLink() {
@@ -555,6 +558,7 @@ const ctx = {
       scraps = earned.total;
       let unlocks = [];
       let opened = false;
+      let gradeOpened = 0;
       if (!devRun) {
         const before = ctx.meta;
         ctx.meta = recordRun(finishDaily(bankScraps(ctx.meta, scraps), run, outcome, scraps), run, outcome, scraps, Date.now());
@@ -564,10 +568,14 @@ const ctx = {
         unlocks = newlyAffordable(before, ctx.meta);
         // The first Crane win opens Long Fold (3.0.0): the summary says so.
         opened = !longFoldOpen(before) && longFoldOpen(ctx.meta);
+        // A newly open grade (D7b): the win screen says "Grade N is open".
+        // `before` is the meta before this run, so the first Crane win's
+        // grade 1 (the backfill in parseGrades) counts too.
+        if (gradeOpen(ctx.meta) > gradeOpen(before)) gradeOpened = gradeOpen(ctx.meta);
       }
       ctx.lastRun = run;
       ctx.lastScraps = {
-        earned, total: ctx.meta.scraps, banked: !devRun, affordable: unlocks, practice: !!run.practice, longFold: opened,
+        earned, total: ctx.meta.scraps, banked: !devRun, affordable: unlocks, practice: !!run.practice, longFold: opened, gradeOpened,
       };
     } else if (!devRun) {
       ctx.meta = recordRun(finishDaily(ctx.meta, run, outcome), run, outcome, 0, Date.now());
@@ -589,7 +597,9 @@ const ctx = {
       // the bosses beaten (floor and lastFloor count within the act).
       mode: runMode(run),
       act: isLongRun(run) ? { act: actOf(run), bosses: bossesBeaten(run) } : null,
-    }, { dv: 3 });
+      // dv 4 (3.13.0): the run's grade (D7; 0: ungraded).
+      grade: gradeOf(run),
+    }, { dv: 4 });
     ctx.telemetry.flush();
     ctx.telemetry.setRun(null);
   },

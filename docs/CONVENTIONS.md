@@ -6,7 +6,7 @@ working. Read this at the start of every conversation (after
 
 ## Everywhere
 
-- Dev URL params: `?screen=lesson&lesson=fold&part=1` (a Tutorial lesson; `?screen=lessons` the list), `?mode=long&screen=act&act=2` (`&screen=floor&act=3&floor=7`), `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?grade=8` (D7a: new Short Runs at that grade; not a dev run), `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
+- Dev URL params: `?screen=lesson&lesson=fold&part=1` (a Tutorial lesson; `?screen=lessons` the list), `?mode=long&screen=act&act=2` (`&screen=floor&act=3&floor=7`), `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
 - Rule change that alters replays → bump `LOGIC_VERSION` (`src/config.js`).
   A telemetry event's changed `data` shape → bump its `dv`.
 - New random streams → `fork(runRng, 'label')`; never use `Math.random` in logic.
@@ -206,6 +206,18 @@ working. Read this at the start of every conversation (after
   version 10 holds it (4 bits); challenge links add `grade=<g>`
   (ui/share.js `challengeUrl(seed, base, grade)`, `challengeGrade`).
   Scraps: the `grade` line (burdens x floors cleared, `TWIST_SCRAPS`).
+- Grade picker (D7b) → `ui/gradePicker.js`: pure `gradeLines(grade)`
+  (glyph, name, rung, `skips` for a twist's `excludes`), `stepGrade`,
+  `gradeKeyStep`, `gradeLabel`; `gradePicker({ grade, open })` builds the
+  spirit screen's row (shown for `canGrade` runs once `gradeOpen` is 1+;
+  a challenge's grade is fixed). The run starts with `ctx.setGrade`
+  (main.js, `pickGrade`) then `startRun({ grade })` (default 0; no dev
+  param). HUD: `createHud({ grade })` adds " · G3"; the tray labels a
+  grade's burdens "(grade N)" by `GRADE_TWISTS` rung. Win screen:
+  `ctx.lastScraps.gradeOpened` → summary row `grade-opened`; graded runs
+  get a `grade` row. Telemetry `run.start` / `run.end` `grade` (dv 4).
+  Layout audit screen `spirit-grade` (a screen's `meta` is stored before
+  load; `--screen` filters).
 
 ## Acts (Long Fold, D3)
 

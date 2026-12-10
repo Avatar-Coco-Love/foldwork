@@ -25,6 +25,15 @@
 
 export const CHANGELOG = Object.freeze([
   {
+    version: '3.13.0', date: '2026-12-10', pr: 118,
+    title: 'Grades',
+    notes: [
+      'After your first Great Crane win, New Run has a Grade row: step it up with − and + (or the arrow keys) to start a Short Run at grade 1 to 8. Each grade adds one burden and pays +2 paper scraps a floor for each.',
+      'A graded run shows its grade by the floor ("G3") and lists its burdens with your relics. Win at your highest grade and the run summary says the next grade is open.',
+      'Challenge links and Retry this seed keep the run\'s grade. Play data now records a run\'s grade (see Privacy).',
+    ],
+  },
+  {
     version: '3.12.0', date: '2026-12-10', pr: 117,
     title: 'Grades, behind the scenes',
     notes: [

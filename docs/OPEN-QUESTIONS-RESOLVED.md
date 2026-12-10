@@ -4,6 +4,30 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Grade picker (D7b) (PR 118, 2026-12-10, Claude's choice (creative
+  lead)): details the D7 design left open, settled while building it.
+  - **The Grade row sits above the spirit cards** (under the Fold verb
+    row), not under them as D7 wrote: picking a spirit card starts the
+    run, so the grade has to be set first, and on a phone a row under
+    five cards would be off screen.
+  - **The burdens show for every spirit;** Foil's rung adds "Foil: not
+    for the Crab (its perk)" to the note under them, since the spirit
+    isn't picked yet.
+  - **A challenge's grade is fixed** (no picker; the note under the
+    heading says "At grade N: ..."). Retry this seed starts the picker
+    at the retried run's grade; a retried challenge above the open grade
+    stays fixed like the challenge. Daily and Long Fold show no row.
+  - **The pick is remembered when a run starts** (`ctx.setGrade`, not on
+    each step), as the fold verb is; the unlocks shop's Back keeps the
+    grade picked so far.
+  - **The win screen's "Grade N is open"** compares `gradeOpen` before the
+    run was banked with after `raiseGrade`, so the first Crane win (whose
+    grade 1 comes from the stats backfill) says so too. The summary also
+    gets a "Grade" row (the grade and its burdens) for graded runs.
+  - **Keys:** Left / Right and - / + (= for + without Shift). Number
+    keys still pick spirits. `?grade=N` is gone; `?grade=` stays only on
+    challenge links.
+
 - Grades engine (D7a) (PR 117, 2026-12-10, Claude's choice (creative
   lead)): details the D7 design left open, settled while building it.
   - **Backfill also counts won runs:** `parseGrades` opens grade 1 for
@@ -14,7 +38,9 @@ Search this file for the entry you need; don't read it whole.
     `stats.spirits[id].grade` (the Stats screen's, D7c), so either reads
     alone. A won challenge above the open grade counts as a best but
     opens nothing.
-  - **`?grade=N` is not a dev run** (as `?mode=long`): those runs save,
+  - **`?grade=N` is not a dev run** (settled 2026-12-10, PR 118: the
+    param was removed with D7b's picker; challenge links keep `grade=`)
+    (as `?mode=long`): those runs save,
     bank and open grades, so the ladder can be tried before D7b's
     picker. Beside `?challenge=` the same param is that challenge's
     grade; Retry this seed and Challenge a friend keep the run's grade.

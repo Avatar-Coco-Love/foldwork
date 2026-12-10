@@ -1504,7 +1504,7 @@ rule and no new proof.
    `twistsOf` / `endlessTwists`, scraps line, `meta.grade` with backfill
    and `raiseGrade`, stats fields, save code version 10, challenge link
    `grade`; playable behind a dev param (`?grade=N`), as A1 was.
-2. **D7b Grade picker** (3.13.0): the spirit screen's Grade row, the
+2. **D7b Grade picker** (3.13.0; built in PR 118): the spirit screen's Grade row, the
    HUD's "G3", the tray, "Grade N is open" on the win screen, How to
    Play line, telemetry `grade` (dv bump) and the Privacy page; the dev
    param goes.

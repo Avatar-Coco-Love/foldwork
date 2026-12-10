@@ -25,7 +25,7 @@ import { parseMap, DEV_MAPS } from '../core/maps.js';
 import { templateFloors } from '../core/floors.js';
 import { atGate, beginLoop, loopFloor, loopOf, loopTwists } from '../core/endless.js';
 import { twistsOf, twistDef } from '../core/twists.js';
-import { gradeOf } from '../core/grades.js';
+import { gradeOf, runGradeTwists, GRADE_TWISTS } from '../core/grades.js';
 import {
   atActGate, beginAct, actFloor, actOf, actLabel, ACT_LENGTH,
 } from '../core/acts.js';
@@ -267,9 +267,12 @@ export const floorScreen = {
       if (run.spirit) relicList.push(relicList.shift()); // the spirit stays first
     }
     if (inRun) {
+      // A grade's burdens (D7b) read "Swarm (grade 5)": the rung that adds it.
+      const burdens = runGradeTwists(run);
       for (const t of twistsOf(run).map(twistDef)) {
         const off = checked.off.includes(t.id);
-        relicList.push({ id: `twist-${t.id}`, name: `${t.name} (twist${off ? ', off this floor' : ''})`, text: t.text, glyph: t.glyph });
+        const kind = burdens.includes(t.id) ? `grade ${GRADE_TWISTS.indexOf(t.id) + 1}` : 'twist';
+        relicList.push({ id: `twist-${t.id}`, name: `${t.name} (${kind}${off ? ', off this floor' : ''})`, text: t.text, glyph: t.glyph });
       }
     }
     const hud = createHud(root, {
@@ -282,6 +285,7 @@ export const floorScreen = {
       shortLabel: lesson ? lesson.title : null,
       lastFloor: inRun ? run.lastFloor : null,
       loop: inRun ? loop : 1,
+      grade: inRun ? gradeOf(run) : 0,
       onMenu: () => openPause(),
       onUndo: () => play({ type: 'undo' }),
       onWait: () => play({ type: 'wait' }),
@@ -672,7 +676,7 @@ export const floorScreen = {
       hud.showOutcome({
         title: 'Paused',
         text: testLevel ? `${campaign ? levelLabel() : `${shared ? 'Shared level' : 'Test play'}${testLevel.title ? `: ${testLevel.title}` : ''}`}${puzzleMode && puzzlePar() ? ` · Par: ${parText(puzzlePar())}` : ''}`
-          : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}${actNo ? `Act ${actNo} · ` : ''}Floor ${floorNo} of ${run.lastFloor}` : `Floor ${floorNo}`,
+          : runFloor ? `${loop > 1 ? `Loop ${loop} · ` : ''}${actNo ? `Act ${actNo} · ` : ''}Floor ${floorNo} of ${run.lastFloor}${gradeOf(run) ? ` · Grade ${gradeOf(run)}` : ''}` : `Floor ${floorNo}`,
         actions: [
           { label: 'Resume', primary: true, onclick: resumePlay },
           { label: 'Restart Floor', onclick: confirmRestart },

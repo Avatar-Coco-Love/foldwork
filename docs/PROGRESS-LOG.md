@@ -4,6 +4,19 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 115: H6 Health check after D6 (3.11.1)
+- Fixes: the Fold Book's four page tabs sit in one row from 560 px wide
+  (two rows took a third of a 640x360 landscape phone); hints.js
+  `'foil'` gets its own line; level.js code-versions comment reflowed;
+  `verbOfLevel` no longer exported (used only inside level.js); book.js
+  header notes Stairs and Wall carry their own line.
+- Audit of PRs 110-114: no unused imports; doc paths and CONVENTIONS
+  symbols all real. Screenshots (320x568 Large text, 640x360): the
+  editor's Spirit sheet with its Fold verb group and the bar's "None,
+  Pleat" fit. Layout audit with `book` and `book-tiles`: 1408/1408
+  clean. Full suite 1580 tests, ~3.1 min on 4 cores. Decisions:
+  OPEN-QUESTIONS "Health check (H6)". Changelog 3.11.1.
+
 ### PR 114: FB2 Fold Book tallies (3.11.0)
 - turn.js FloorState `foldKillsBy` (`{ [kind]: n }`, counted wherever
   `foldKills` is: drops, fold effects, Crease Trap spikes; undo-safe).

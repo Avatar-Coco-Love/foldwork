@@ -13,14 +13,11 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**D7b Grade picker** (docs/08-roadmap.md "Grades (D7)", build order 2):
-the spirit screen's Grade row (stepper, Short Runs only, once grade 1 is
-open; `pickGrade` keeps `meta.grade.last`), the HUD's "G3", the tray's
-"(grade N)" labels, "Grade N is open" on the win screen (compare
-`gradeOpen` before and after `raiseGrade` in main.js endRun), the How to
-Play line, telemetry `grade` on run.start and run.end (dv bump) and the
-Privacy page; the `?grade=N` dev param goes (the challenge link's
-`grade` stays) (3.13.0). Then D7c, H7.
+**D7c Grade stamps** (docs/08-roadmap.md "Grades (D7)", build order 3):
+each spirit card shows its best grade won as a small drawn seal ("G5",
+`meta.grade.best` / `stats.spirits[id].grade`), a Stats row per spirit
+and "Highest grade won"; the layout audit gains the stamps (320x568
+Large text, 640x360; `spirit-grade` is already in it) (3.14.0). Then H7.
 Still optional, any time: card-only layouts and a foil tack layout
 (OPEN-QUESTIONS "More foil-only layouts"); watch the full suite's time
 (3.1 min on 4 cores at PR 115; shard or cache past ~4 min).
@@ -110,24 +107,11 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
 - [ ] **Grades** (D7; docs/08-roadmap.md "Grades (D7)")
   - [x] D7 Design round: grades (3.11.2) (PR 116)
   - [x] D7a Grades engine (behind `?grade=N`) (3.12.0) (PR 117)
-  - [ ] D7b Grade picker, HUD, win screen, telemetry (3.13.0)
+  - [x] D7b Grade picker, HUD, win screen, telemetry (3.13.0) (PR 118)
   - [ ] D7c Grade stamps per spirit, Stats rows (3.14.0)
   - [ ] H7 Health check after D7
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 115: H6 Health check after D6 (3.11.1)
-- Fixes: the Fold Book's four page tabs sit in one row from 560 px wide
-  (two rows took a third of a 640x360 landscape phone); hints.js
-  `'foil'` gets its own line; level.js code-versions comment reflowed;
-  `verbOfLevel` no longer exported (used only inside level.js); book.js
-  header notes Stairs and Wall carry their own line.
-- Audit of PRs 110-114: no unused imports; doc paths and CONVENTIONS
-  symbols all real. Screenshots (320x568 Large text, 640x360): the
-  editor's Spirit sheet with its Fold verb group and the bar's "None,
-  Pleat" fit. Layout audit with `book` and `book-tiles`: 1408/1408
-  clean. Full suite 1580 tests, ~3.1 min on 4 cores. Decisions:
-  OPEN-QUESTIONS "Health check (H6)". Changelog 3.11.1.
 
 ### PR 116: D7 Design round: grades (3.11.2)
 - docs/08-roadmap.md "Grades (D7)": a difficulty ladder for Short Runs,
@@ -152,3 +136,16 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   Challenge links carry `grade`; Retry keeps it. Playable via
   `?grade=N`. Tests: grades.test.js. Decisions: OPEN-QUESTIONS "Grades
   engine (D7a)". Changelog 3.12.0.
+
+### PR 118: D7b Grade picker (3.13.0)
+- `ui/gradePicker.js`: the spirit screen's Grade row (Short Runs, once
+  grade 1 is open), above the spirit cards: a - / + stepper (44 px;
+  Left / Right, - / + keys; a live label reads the grade and burdens)
+  and the burdens as glyph + name. A challenge's grade is fixed; Retry
+  keeps the run's. `ctx.setGrade` remembers the pick (`pickGrade`).
+- HUD "Floor 3/9 · G3" (and the pause line); the tray's "(grade N)";
+  summary rows `grade` and `grade-opened` ("Grade N is open"); How to
+  Play "Grades"; telemetry `grade` on run.start / run.end (dv 4); the
+  Privacy page names it. `?grade=N` removed. Layout audit
+  `spirit-grade` (132/132 clean; `--screen`). Tests in grades.test.js.
+  Decisions: OPEN-QUESTIONS "Grade picker (D7b)". Changelog 3.13.0.
