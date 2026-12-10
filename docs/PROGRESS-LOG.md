@@ -4,6 +4,21 @@ Every PR's log entry except the last 3 (those are in `docs/PROGRESS.md`),
 newest first. Search it for a PR or a module; don't read it whole. The
 full phase checklist (to PR 75) is the last section.
 
+### PR 113: FB1 The Fold Book (3.10.0)
+- `core/book.js` (pure): `BOOK_PAGES` (creatures, tiles, materials,
+  fold verbs; text from the game's own hints, `from` held to the
+  templates by a test), `floorBookIds(state)`, `meetBook`, `metIds`
+  (recorded `meta.book.met` plus `derivedMet`: Layouts found, boss
+  stats, Long Fold acts, owned verbs), `bookCount`, `bookPage`.
+- Screen `ui/book.js` (route `book`, title row "Fold Book", note "N of
+  M met"): page tabs, each entry drawn with the game's painters
+  (`drawSwatch`, renderer.js; `drawCreature`), unmet ones a dashed "?"
+  with where to look; Show me opens the entry's lesson, which returns
+  to the page (`lessonBack` `{ to: 'book', page }`). The floor screen
+  meets each floor's ids (`ctx.meetBook`) and tags a first meeting
+  ("✦ Fold Book: Ink"; lessons stay quiet). Tests: book.test.js.
+  Changelog 3.10.0.
+
 ### PR 112: VL2 Campaign chapter 6 "Fold verbs" (3.9.0)
 - Six verb levels c6-1..c6-6 (two each: tuck, flip, pleat) in
   `tools/puzzle-campaign.js` (rows take `verb`; the tool prints each

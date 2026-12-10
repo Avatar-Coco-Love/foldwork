@@ -4,6 +4,37 @@ Decisions, newest first, moved here from `docs/OPEN-QUESTIONS.md` once
 settled. Code comments and docs cite them as OPEN-QUESTIONS "Name".
 Search this file for the entry you need; don't read it whole.
 
+- Grades (D7) (PR 116, 2026-12-10, Claude's choice (creative lead)):
+  the next stage after D6; the design is docs/08-roadmap.md "Grades
+  (D7)".
+  - **Why a difficulty ladder:** after the first Crane win a Short Run
+    asks nothing new of the player (endless only starts after the
+    Crane). A ladder gives every later run a goal, and endless's eight
+    twists are ready-made, proven burdens (never unwinnable; Swarm and
+    Foil checked per floor variant), so it needs no new rule or proof.
+  - **Grades 1-8, cumulative, fixed order:** Brittle Paper, Lean Offers,
+    Quiet Spirits, No Rest, Swarm, Sharp Teeth, Glass Heart, Foil. A
+    grade's burdens are twists in `twistsOf(run)`, so rules, offers,
+    the tray, loadouts and replays need no new path.
+  - **One ladder, not one per spirit:** grade g + 1 opens by winning at
+    grade g with any spirit; per-spirit bests are shown as stamps.
+    Only a win at an already open grade raises it (challenge links
+    can't skip rungs). Backfill: any Crane win opens grade 1.
+  - **Pay:** +2 scraps per floor per burden, as twists pay. The Crab
+    skips Foil's rung (its `excludes`), with no substitute burden.
+  - **Not graded:** daily seed (shared, grade 0), Puzzles, lessons, and
+    the Long Fold (already the long, harder mode; its foil act would
+    double up with Foil).
+  - Build order D7a engine (3.12.0, behind `?grade=N`), D7b picker and
+    display, telemetry (3.13.0), D7c per-spirit stamps (3.14.0), H7.
+  - Rejected: new grade-only burdens (each would need its own solver
+    proof across every template), per-spirit ladders (40 wins to see the
+    top), a Washi or Silk act (D2 dropped Washi, pleat now covers
+    Silk's slide), same-device two-player (shared links already let
+    friends fold each other's floors), live solver-generated floors
+    (passing boards run 1 in 30-100 in the scratch searches: too slow on
+    a phone).
+
 - Health check (H6) (PR 115, 2026-12-07, Claude's choice (creative
   lead)): after D6 (PRs 110-114).
   - **Fold Book tabs in one row when wide.** From 560 px the four page
