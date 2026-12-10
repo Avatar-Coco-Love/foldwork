@@ -13,11 +13,14 @@ oldest to the top of `docs/PROGRESS-LOG.md` (the full history, newest
 first; search it, don't read it whole).
 
 ## Next up
-**D7a Grades engine** (docs/08-roadmap.md "Grades (D7)", build order 1):
-`core/grades.js`, `run.grade`, `twistsOf` / `endlessTwists`, the scraps
-line, `meta.grade` with backfill and `raiseGrade`, stats fields, save
-code version 10, challenge link `grade`; behind `?grade=N` (3.12.0).
-Run rules change, so full `npm test`. Then D7b, D7c, H7.
+**D7b Grade picker** (docs/08-roadmap.md "Grades (D7)", build order 2):
+the spirit screen's Grade row (stepper, Short Runs only, once grade 1 is
+open; `pickGrade` keeps `meta.grade.last`), the HUD's "G3", the tray's
+"(grade N)" labels, "Grade N is open" on the win screen (compare
+`gradeOpen` before and after `raiseGrade` in main.js endRun), the How to
+Play line, telemetry `grade` on run.start and run.end (dv bump) and the
+Privacy page; the `?grade=N` dev param goes (the challenge link's
+`grade` stays) (3.13.0). Then D7c, H7.
 Still optional, any time: card-only layouts and a foil tack layout
 (OPEN-QUESTIONS "More foil-only layouts"); watch the full suite's time
 (3.1 min on 4 cores at PR 115; shard or cache past ~4 min).
@@ -106,22 +109,12 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   - [x] H6 Health check after D6 (3.11.1) (PR 115)
 - [ ] **Grades** (D7; docs/08-roadmap.md "Grades (D7)")
   - [x] D7 Design round: grades (3.11.2) (PR 116)
-  - [ ] D7a Grades engine (behind `?grade=N`) (3.12.0)
+  - [x] D7a Grades engine (behind `?grade=N`) (3.12.0) (PR 117)
   - [ ] D7b Grade picker, HUD, win screen, telemetry (3.13.0)
   - [ ] D7c Grade stamps per spirit, Stats rows (3.14.0)
   - [ ] H7 Health check after D7
 
 ## Log (last 3; older in docs/PROGRESS-LOG.md)
-
-### PR 114: FB2 Fold Book tallies (3.11.0)
-- turn.js FloorState `foldKillsBy` (`{ [kind]: n }`, counted wherever
-  `foldKills` is: drops, fold effects, Crease Trap spikes; undo-safe).
-- core/book.js `tallyBook`, `meta.book.folded`; `bookPage` gives each
-  creature a `tally` ("Folded away", or "Beaten" for bosses from stats).
-- The floor screen's endFloor adds run floors' kills (`ctx.tallyBook`);
-  ui/book.js shows "Folded away: N" (`.book-tally`). Tests: book.test.js.
-  Kills only, not pins (OPEN-QUESTIONS "Fold Book tallies (FB2)").
-  Changelog 3.11.0.
 
 ### PR 115: H6 Health check after D6 (3.11.1)
 - Fixes: the Fold Book's four page tabs sit in one row from 560 px wide
@@ -145,3 +138,17 @@ at the end of `docs/PROGRESS-LOG.md` ("Phase checklist archive").
   `run.grade`, `meta.grade`, save code version 10, telemetry `grade`.
   Build order D7a, D7b, D7c, H7. Decisions: OPEN-QUESTIONS "Grades
   (D7)". Changelog 3.11.2.
+
+### PR 117: D7a Grades engine (3.12.0)
+- `core/grades.js` (pure): `GRADE_TWISTS` (eight endless twists, easiest
+  first), `MAX_GRADE`, `gradeTwists(grade, spirit)` (the Crab skips
+  Foil), `gradeOf`, `parseGrades` (backfill: Crane wins open grade 1),
+  `gradeOpen`, `raiseGrade`, `pickGrade`.
+- `createRun({ grade })` (Short Runs only; Glass Heart's `gain` at the
+  start); `twistsOf` lists the grade's burdens first; new
+  `endlessTwists` for `twistFloors` and "Twists held". Scraps line
+  "Grade N (per floor each)". `meta.grade`, `RunRecord.grade`,
+  `stats.spirits[id].grade`. Save code version 10 (grade 4 bits).
+  Challenge links carry `grade`; Retry keeps it. Playable via
+  `?grade=N`. Tests: grades.test.js. Decisions: OPEN-QUESTIONS "Grades
+  engine (D7a)". Changelog 3.12.0.

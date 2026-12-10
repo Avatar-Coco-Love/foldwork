@@ -34,6 +34,8 @@
 //     endless,    endless runs only (core/endless.js): { loop, twists,
 //                 gate?, won }; absent: loop 1, the normal run
 //     verb,       the run's fold verb (D5, core/verbs.js), or absent: none
+//     grade,      a graded Short Run's grade 1-8 (D7, core/grades.js; its
+//                 burdens are twists: core/twists.js twistsOf), or absent: 0
 //     act,        Long Fold runs only (core/acts.js): { act, gate? }; its
 //                 floor and lastFloor count within the act. Absent: a
 //                 Short Run (older saves too)
@@ -54,7 +56,8 @@ import { applyRelics, relicDef, runHooks, RELIC_DEFS, RARITY_WEIGHTS } from './r
 import { spiritDef, spiritHook } from './spirits.js';
 import { applyVerb, isVerbId } from './verbs.js';
 import { createRng, fork, pickWeighted } from './rng.js';
-import { twistsOf, twistHooks } from './twists.js';
+import { twistsOf, twistHooks, twistDef, endlessTwists } from './twists.js';
+import { canGrade, clampGrade, gradeTwists } from './grades.js';
 import {
   ACT_LENGTH, ACT_REST_FLOORS, actOfferStream, isLongRun, nextAct, offerAct,
 } from './acts.js';
@@ -109,13 +112,17 @@ export function runLength(floors = templateFloors()) {
  * every relic; `practice` marks a practice run (core/daily.js claimDaily
  * decides). `long` makes it a Long Fold run (core/acts.js), on act `act`;
  * never a daily one. `verb` is the run's fold verb (D5, core/verbs.js;
- * kept as run.verb only when set).
+ * kept as run.verb only when set). `grade` (D7, core/grades.js) starts a
+ * Short Run at that grade (kept as run.grade only when 1+; never a daily
+ * or Long Fold run): its burdens' `gain` hooks run after the spirit's, as
+ * addTwist's do in endless.
  */
 export function createRun({
   seed, relics = [], spirit = null, floor = 1, lastFloor: last = runLength(), pool = RELIC_POOL_ALL,
-  daily = null, practice = false, long = false, act = 1, verb = null,
+  daily = null, practice = false, long = false, act = 1, verb = null, grade = 0,
 } = {}) {
   const acts = long && !daily;
+  const g = canGrade({ daily, long: acts }) ? clampGrade(grade) : 0;
   const lastFloor = acts ? ACT_LENGTH : last;
   const hp = spirit ? spiritDef(spirit).hp : CREATURE_DEFS.player.hp;
   let run = {
@@ -139,8 +146,13 @@ export function createRun({
     ...(daily ? { daily, practice: !!practice } : {}),
     ...(acts ? { act: { act } } : {}),
     ...(isVerbId(verb) ? { verb } : {}),
+    ...(g ? { grade: g } : {}),
   };
   run = spiritHook(spirit, 'gain', run);
+  for (const id of gradeTwists(g, spirit)) {
+    const { gain } = twistDef(id).hooks;
+    if (gain) run = gain(run);
+  }
   for (const id of relics) run = addRelic(run, id);
   return run;
 }
@@ -210,9 +222,11 @@ export function finishFloor(run, floorState) {
     clean,
   };
   next = runHooks(next.relics, 'cleared', next);
-  // Endless: each twist held earns TWIST_SCRAPS for this floor (core/scraps.js).
-  if (run.endless && twists.length) {
-    next = { ...next, endless: { ...run.endless, twistFloors: (run.endless.twistFloors || 0) + twists.length } };
+  // Endless: each twist taken on a loop screen earns TWIST_SCRAPS for this
+  // floor (core/scraps.js); a grade's burdens are paid from run.grade.
+  const taken = endlessTwists(run).length;
+  if (run.endless && taken) {
+    next = { ...next, endless: { ...run.endless, twistFloors: (run.endless.twistFloors || 0) + taken } };
   }
   if (run.floor >= run.lastFloor) {
     // Endless (core/endless.js): a Crane win wraps to the next loop's

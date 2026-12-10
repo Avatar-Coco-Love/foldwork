@@ -10,6 +10,7 @@ import { BOSS_FLOOR } from './run.js';
 import { runHooks } from './relics.js';
 import { cranesAgain } from './endless.js';
 import { TWIST_SCRAPS } from './twists.js';
+import { gradeOf, runGradeTwists } from './grades.js';
 import { isLongRun, bossesBeaten } from './acts.js';
 
 export const SCRAP_RATES = Object.freeze({
@@ -29,13 +30,18 @@ export function runScraps(run, rates = SCRAP_RATES) {
   // for each Crane beaten again.
   const since = (run.endless && run.endless.won) || { cleared: 0, foldKills: 0 };
   // Long Fold (core/acts.js): the boss bonus for each act's boss beaten.
+  // A graded run (D7, core/grades.js): each burden pays like a twist, per
+  // floor cleared (since the win, for an endless run).
+  const floors = Math.max(0, (run.cleared || 0) - since.cleared);
+  const burdens = runGradeTwists(run).length;
   const cranes = run.endless ? cranesAgain(run) : isLongRun(run) ? bossesBeaten(run) : (bossWon ? 1 : 0);
   const lines = [
-    { id: 'floors', label: 'Floors cleared', count: Math.max(0, (run.cleared || 0) - since.cleared), each: rates.floor },
+    { id: 'floors', label: 'Floors cleared', count: floors, each: rates.floor },
     { id: 'foldKills', label: 'Fold kills', count: Math.max(0, (run.foldKills || 0) - since.foldKills), each: rates.foldKill },
     { id: 'boss', label: run.endless ? 'Great Crane again' : isLongRun(run) ? 'Act bosses' : 'Great Crane', count: cranes, each: rates.boss },
     // Endless twists (core/twists.js): per floor cleared per twist held.
     { id: 'twists', label: 'Twists (per floor each)', count: (run.endless && run.endless.twistFloors) || 0, each: rates.twist ?? TWIST_SCRAPS },
+    { id: 'grade', label: `Grade ${gradeOf(run)} (per floor each)`, count: burdens * floors, each: rates.twist ?? TWIST_SCRAPS },
   ]
     .map((line) => ({ ...line, amount: line.count * line.each }))
     .filter((line) => line.amount > 0);

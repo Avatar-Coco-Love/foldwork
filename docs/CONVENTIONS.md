@@ -6,7 +6,7 @@ working. Read this at the start of every conversation (after
 
 ## Everywhere
 
-- Dev URL params: `?screen=lesson&lesson=fold&part=1` (a Tutorial lesson; `?screen=lessons` the list), `?mode=long&screen=act&act=2` (`&screen=floor&act=3&floor=7`), `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
+- Dev URL params: `?screen=lesson&lesson=fold&part=1` (a Tutorial lesson; `?screen=lessons` the list), `?mode=long&screen=act&act=2` (`&screen=floor&act=3&floor=7`), `?screen=floor&loop=3&floor=2&twists=swarm,foil`, `?screen=offer&cleared=4`, `?spirit=frog`, `?grade=8` (D7a: new Short Runs at that grade; not a dev run), `?screen=floor&floor=2&map=courier&size=7&seed=abc&palette=night-ink&demo=1&speed=slow&motion=on&charges=3&mites=2&relics=all&telemetry=console`.
 - Rule change that alters replays → bump `LOGIC_VERSION` (`src/config.js`).
   A telemetry event's changed `data` shape → bump its `dv`.
 - New random streams → `fork(runRng, 'label')`; never use `Math.random` in logic.
@@ -190,6 +190,22 @@ working. Read this at the start of every conversation (after
   changes; a new checked twist needs a column there). New ids are appended to `CODE_TWISTS`
   (`saveCode.js`, 4 bits: room for 16). Floors get them via
   `floorSetupFor` (`twistsOf(run)`, also a loadout's `twists`).
+  `twistsOf` includes a graded run's burdens (D7); what only loop-screen
+  twists do (`twistFloors`, "Twists held") uses `endlessTwists(run)`.
+
+## Grades (D7)
+
+- `core/grades.js` (pure): `GRADE_TWISTS` (twist ids, easiest first;
+  append only), `gradeTwists(grade, spirit)` (minus a twist's
+  `excludes`), `gradeOf(run)`, `canGrade({ daily, long })` (Short Runs
+  only), `parseGrades(data, stats)`, `gradeOpen(meta)`, `raiseGrade(meta,
+  run, BOSS_FLOOR)` (main.js endRun, after `recordRun`), `pickGrade`.
+  `run.grade` (absent: 0) comes in through `createRun({ grade })`; a
+  grade's burdens are twists everywhere through `twistsOf`, so a new
+  rule for them goes in `TWIST_DEFS`, never in grades.js. Save code
+  version 10 holds it (4 bits); challenge links add `grade=<g>`
+  (ui/share.js `challengeUrl(seed, base, grade)`, `challengeGrade`).
+  Scraps: the `grade` line (burdens x floors cleared, `TWIST_SCRAPS`).
 
 ## Acts (Long Fold, D3)
 

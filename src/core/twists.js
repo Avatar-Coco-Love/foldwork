@@ -8,7 +8,8 @@
 // do, and are on only for floors proven winnable with them.
 //
 // Like relics (core/relics.js), a twist is data plus hooks; the run stores
-// only ids (run.endless.twists, in the order taken). Hooks:
+// only ids (run.endless.twists, in the order taken; a graded Short Run's
+// burdens, D7, come from run.grade: core/grades.js). Hooks:
 //
 //   gain(run)        → run     once, when the twist is taken
 //   rules(rules)     → rules   the turn engine's rules for each floor
@@ -21,6 +22,8 @@
 // solver-checked per floor, applied by core/twistCheck.js, not by hooks).
 
 import { createRng, fork, shuffle } from './rng.js';
+// A cycle (grades.js reads TWIST_DEFS): both only use each other at call time.
+import { runGradeTwists } from './grades.js';
 
 /** Paper scraps per floor cleared for each twist held (core/scraps.js). */
 export const TWIST_SCRAPS = 2;
@@ -104,8 +107,24 @@ export function twistDef(id) {
   return def;
 }
 
-/** The twist ids a run (or a telemetry loadout) holds, in the order taken. */
+/**
+ * The twist ids a run (or a telemetry loadout) holds: its grade's burdens
+ * first (D7, core/grades.js), then endless twists in the order taken. A
+ * loadout's `twists` already list both (it is recorded from this).
+ */
 export function twistsOf(run) {
+  if (!run) return [];
+  const grade = runGradeTwists(run);
+  const own = endlessTwists(run);
+  return grade.length ? [...grade, ...own.filter((id) => !grade.includes(id))] : own;
+}
+
+/**
+ * The twists taken on endless loop screens only (not a grade's): what
+ * twistFloors counts and the endless stats' "Twists held". A loadout's
+ * `twists` (no run.endless) read as is.
+ */
+export function endlessTwists(run) {
   if (!run) return [];
   if (run.endless && Array.isArray(run.endless.twists)) return run.endless.twists;
   return Array.isArray(run.twists) ? run.twists : [];
@@ -139,7 +158,7 @@ export function twistChoices(run, loop) {
 /** The run with twist `id` taken (its `gain` hook run). Held twists are ignored. */
 export function addTwist(run, id) {
   twistDef(id);
-  if (!run.endless || run.endless.twists.includes(id)) return run;
+  if (!run.endless || twistsOf(run).includes(id)) return run;
   const next = { ...run, endless: { ...run.endless, twists: [...run.endless.twists, id] } };
   return twistDef(id).hooks.gain ? twistDef(id).hooks.gain(next) : next;
 }

@@ -37,6 +37,8 @@
 //   its cleared field is then the floors cleared in this act (floor - 1),
 //   the total being derived) |
 //   verb 2 (version 9+: the run's fold verb, CODE_VERBS index; 0 = none) |
+//   grade 4 (version 10+: the run's grade, D7 core/grades.js; 0 = none;
+//   never with daily or act) |
 //   hint floors 4, then floor 4 + presses 6 each (capped at 63) |
 //   CRC-10 of everything before it | zero padding to a whole character
 //
@@ -48,7 +50,8 @@
 // 4 no relic gave rewinds, so older codes read 0. Before version 5
 // there were no daily runs, before version 6 no endless runs, before
 // version 7 no twists (read: none held), before version 8 no Long Fold
-// runs (read: a Short Run), before version 9 no fold verbs (read: none).
+// runs (read: a Short Run), before version 9 no fold verbs (read: none),
+// before version 10 no grades (read: grade 0).
 //
 // Room to grow: 6 bits per relic index (64 relics) and a 5-bit relic
 // count (31 held). Content past that takes a new version with wider
@@ -68,8 +71,9 @@ import {
 } from './acts.js';
 import { fieldsToCode, codeToBits, bitReader } from './codeBits.js';
 import { VERBS } from './verbs.js';
+import { MAX_GRADE, gradeOf } from './grades.js';
 
-export const SAVE_CODE_VERSION = 9;
+export const SAVE_CODE_VERSION = 10;
 
 /**
  * Code order for spirits and relics. Append only: an id's position is
@@ -119,6 +123,8 @@ export function encodeSaveCode(run) {
   const act = isLongRun(run) ? run.act : null;
   const cleared = endless || act ? run.floor - 1 : run.cleared;
   if (act && (endless || daily || run.cleared !== clearedBefore(act.act, run.floor))) return null;
+  const grade = gradeOf(run);
+  if (grade && (daily || act)) return null;
   const kills = (run.foldKills || 0) - (won ? won.foldKills : 0);
   if (endless && run.cleared !== won.cleared + (endless.loop - FIRST_LOOP) * run.lastFloor + run.floor - 1) return null;
   const fields = [
@@ -136,6 +142,7 @@ export function encodeSaveCode(run) {
     ] : []),
     [act ? 1 : 0, 1], ...(act ? [[act.act, 2], [atActGate(run) ? 1 : 0, 1]] : []),
     [CODE_VERBS.indexOf(run.verb ?? null), 2],
+    [grade, 4],
     [hints.length, 4], ...hints.flatMap(([floor, n]) => [[floor, 4], [n, 6]]),
   ];
   // Anything that doesn't fit (or is unknown) means no code, never a wrong one.
@@ -178,6 +185,7 @@ export function decodeSaveCode(text, { floors = templateFloors(), pool = RELIC_P
     }
     f.act = version >= 8 && read(1) ? { act: read(2), gate: read(1) } : null;
     f.verb = version >= 9 ? read(2) : 0;
+    f.grade = version >= 10 ? read(4) : 0;
     f.hints = Array.from({ length: read(4) }, () => [read(4), read(6)]);
     if (!check()) return { ok: false, reason: 'check' };
   } catch {
@@ -212,6 +220,7 @@ function toRun(f, floors) {
     || (e.gate && (f.floor !== 1 || f.offer)))) return null;
   const verb = CODE_VERBS[f.verb];
   if (verb === undefined || (verb && !VERBS[verb])) return null;
+  if (f.grade > MAX_GRADE || (f.grade && (daily || a))) return null;
   const twists = e ? e.twists.map((t) => CODE_TWISTS[t]) : [];
   if (twists.some((id) => !id || !TWIST_DEFS[id]) || new Set(twists).size !== twists.length) return null;
   const run = {
@@ -241,6 +250,7 @@ function toRun(f, floors) {
     } : {}),
     ...(a ? { act: { act: a.act, ...(a.gate ? { gate: true } : {}) } } : {}),
     ...(verb ? { verb } : {}),
+    ...(f.grade ? { grade: f.grade } : {}),
   };
   // The offer waiting after the floor before this one (core/run.js
   // finishFloor), or between acts the one after the last act's boss.

@@ -48,7 +48,7 @@ test('save code: a new run round-trips, short and readable', () => {
   const run = createRun({ seed: '4294967295', spirit: 'turtle' });
   const code = encodeSaveCode(run);
   assert.match(code, CODE_CHARS);
-  assert.ok(code.length <= 27, code); // 24 before fold kills (v2), 25 before rewinds (v4), 26 before the verb (v9)
+  assert.ok(code.length <= 29, code); // 24 before fold kills (v2), 25 before rewinds (v4), 26 before the verb (v9), 27 before the grade (v10: one more group)
   assert.deepEqual(decodeSaveCode(code), { ok: true, run });
 });
 
@@ -57,7 +57,7 @@ test('save code: relics (in order), hints, landings and clean round-trip', () =>
   for (const id of ['soft-landing', 'paper-heart', 'origami-luck', 'extra-crease', 'mender', 'wax-coat']) run = addRelic(run, id);
   run = { ...run, floor: 4, cleared: 3, hp: 2, clean: true, hints: { 1: 2, 3: 70 } };
   const code = encodeSaveCode(run);
-  assert.ok(code.replace(/-/g, '').length <= 33, code); // 31 before the pool bit (v3), 32 before the act bit (v8)
+  assert.ok(code.replace(/-/g, '').length <= 34, code); // 31 before the pool bit (v3), 32 before the act bit (v8), 33 before the grade (v10)
   const back = decodeSaveCode(code);
   assert.ok(back.ok);
   assert.deepEqual(back.run, { ...run, hints: { 1: 2, 3: 63 } }, 'hint presses cap at 63');

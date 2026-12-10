@@ -25,6 +25,7 @@ import { parseMap, DEV_MAPS } from '../core/maps.js';
 import { templateFloors } from '../core/floors.js';
 import { atGate, beginLoop, loopFloor, loopOf, loopTwists } from '../core/endless.js';
 import { twistsOf, twistDef } from '../core/twists.js';
+import { gradeOf } from '../core/grades.js';
 import {
   atActGate, beginAct, actFloor, actOf, actLabel, ACT_LENGTH,
 } from '../core/acts.js';
@@ -885,7 +886,7 @@ export const floorScreen = {
     }
 
     function openChallenge() {
-      hud.showSheet(challengePanel(ctx, run.seed, openPause), { onEscape: openPause });
+      hud.showSheet(challengePanel(ctx, run.seed, openPause, gradeOf(run)), { onEscape: openPause });
     }
 
     // Relics (PR 59): the spirit's perk and each owned relic, readable on
